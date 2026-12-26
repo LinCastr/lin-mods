@@ -57,11 +57,7 @@ fn icon_path() -> std::path::PathBuf {
     apps_dir().parent().unwrap().join("icons/hicolor/scalable/apps/linmods.svg")
 }
 
-/// On start: creates the applications-menu entry (with icon) if it doesn't exist yet.
-/// If it exists but points to a program that is gone (moved), rewrites it with the
-/// current path. Only in those cases: always rewriting made any copy that was opened
-/// (e.g. the development one) take the links for itself.
-pub fn refresh_desktop_file() {
+fn write_icon() {
     let icon = icon_path();
     // Also when an update of the app brings another one.
     if fs::read(&icon).ok().as_deref() != Some(ICON_SVG.as_bytes()) {
@@ -71,14 +67,27 @@ pub fn refresh_desktop_file() {
         let theme = icon.ancestors().nth(3).unwrap();
         let _ = fs::File::open(theme).and_then(|d| d.set_modified(std::time::SystemTime::now()));
     }
+}
+
+/// The entry with the icon by its path. By its name, a panel that was open since before the app was installed
+/// doesn't find it: it reads the cache of the icon theme only once. An icon the user chose stays.
+fn with_icon(entry: &str, icon: &str) -> String {
+    let ours = |i: &str| ["linmods", "applications-games"].contains(&i) || i.ends_with("/icons/hicolor/scalable/apps/linmods.svg");
+    entry.split_inclusive('\n').map(|l| if l.trim_end().strip_prefix("Icon=").is_some_and(ours) { format!("Icon={icon}\n") } else { l.into() }).collect()
+}
+
+/// On start: creates the applications-menu entry (with icon) if it doesn't exist yet.
+/// If it exists but points to a program that is gone (moved), rewrites it with the
+/// current path. Only in those cases: always rewriting made any copy that was opened
+/// (e.g. the development one) take the links for itself.
+pub fn refresh_desktop_file() {
+    write_icon();
     let file = apps_dir().join(DESKTOP_ID);
     let exists = file.is_file();
-    // Entry from an old version (generic icon): swap the icon, keep the rest.
-    // Entry from an older version: generic icon, or only nxm:// links. Patch those lines
+    // Entry from an older version: icon by its name, or only nxm:// links. Patch those lines
     // and keep the Exec (rewriting it would hand the links to whichever copy is running).
     if let Ok(txt) = fs::read_to_string(&file) {
-        let new = txt
-            .replace("Icon=applications-games", "Icon=linmods")
+        let new = with_icon(&txt, &icon_path().to_string_lossy())
             .replace("MimeType=x-scheme-handler/nxm;\n", &format!("{MIME_LINE}\n"));
         if new != txt {
             let _ = fs::write(&file, new);
@@ -135,7 +144,7 @@ fn argument(s: &str) -> String {
 }
 
 pub fn add_profile(g: &Game, key: &str, label: &str) -> Result<()> {
-    let icon = crate::steam::icon(g.steam.appid).map_or("linmods".into(), |p| p.to_string_lossy().into_owned());
+    let icon = crate::steam::icon(g.steam.appid).unwrap_or_else(icon_path).to_string_lossy().into_owned();
     let line = |s: &str| s.replace('\\', "\\\\").replace(['\n', '\r'], " ");
     fs::create_dir_all(apps_dir())?;
     let text = format!(
@@ -153,6 +162,8 @@ pub fn add_profile(g: &Game, key: &str, label: &str) -> Result<()> {
 fn write_desktop(exe: &str) -> Result<()> {
     // Quotes only when there is a space: xdg-mime doesn't understand Exec="..." and, not
     // finding the program, ignores the choice and sends the link to another handler.
+    write_icon();
+    let icon = icon_path();
     let exec = if exe.contains(char::is_whitespace) { format!("\"{exe}\"") } else { exe.to_string() };
     let dir = apps_dir();
     fs::create_dir_all(&dir)?;
@@ -165,11 +176,12 @@ fn write_desktop(exe: &str) -> Result<()> {
              Comment=Mod manager\n\
              Comment[pt_BR]=Gerenciador de mods\n\
              Exec={exec} %u\n\
-             Icon=linmods\n\
+             Icon={}\n\
              Terminal=false\n\
              Categories=Game;Utility;\n\
              {MIME_LINE}\n\
-             StartupWMClass=linmods\n"
+             StartupWMClass=linmods\n",
+            icon.display()
         ),
     )?;
     Ok(())
@@ -196,8 +208,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn names_survive_the_entry() {
+    fn names_and_icons_of_the_entry() {
         assert_eq!(argument("My mods"), "\"My mods\"");
+        let of = |i: &str| format!("[Desktop Entry]\nIcon={i}\nTerminal=false\n");
+        for old in ["linmods", "applications-games", "/old/icons/hicolor/scalable/apps/linmods.svg"] {
+            assert_eq!(with_icon(&of(old), "/h/linmods.svg"), of("/h/linmods.svg"));
+        }
+        assert_eq!(with_icon(&of("mine"), "/h/linmods.svg"), of("mine"));
         assert_eq!(argument(r#"50% "x" $a \b"#), r#""50%% \\"x\\" \\$a \\\\b""#);
     }
 }
