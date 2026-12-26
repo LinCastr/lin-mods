@@ -2453,8 +2453,13 @@ fn reloaded_mods_bring_what_they_need() {
     let fix = h.zip("Fix.zip", &[("Fix/ModConfig.json", &config("fix", "", "")), ("Fix/fix.dll", "x"), ("readme.txt", "x")]);
     h.ok(&["install", "p3r", fix.to_str().unwrap()]);
     assert_eq!(json(&app)["EnabledMods"], serde_json::json!(["deep", "my.lib", "fix", "femc"]));
+    // Without this line the ASI loader finds nothing when Steam starts the game. An install from before gets it too.
+    let ini = bin.join("scripts/global.ini");
+    assert!(read(ini.clone()).contains("\nLoadExtraPlugins=\n"));
+    fs::write(&ini, read(ini.clone()).replace("LoadExtraPlugins=\n", "").replace("DisableCrashDumps=0", "DisableCrashDumps=1")).unwrap();
     // Turning off the library takes out the ones that need it, and says so.
     let out = h.ok(&["disable", "p3r", "The my.lib"]);
+    assert!(read(ini.clone()).contains("[GlobalSets]\nLoadExtraPlugins=\n") && read(ini).contains("DisableCrashDumps=1"));
     assert!(out.contains("Femc"), "{out}");
     assert_eq!(json(&app)["EnabledMods"], serde_json::json!(["deep", "fix"]));
     h.ok(&["enable", "p3r", "The my.lib"]);

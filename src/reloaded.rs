@@ -29,7 +29,11 @@ const MARK: &str = "linmods.json";
 const BACKUP: &str = "ReloadedII.json.linmods-backup";
 /// The DLLs whose place the ASI loader can take. Not the ones of Direct3D, which Proton has its own of.
 const PROXIES: [&str; 9] = ["winmm.dll", "version.dll", "dinput8.dll", "dsound.dll", "wininet.dll", "winhttp.dll", "xinput1_3.dll", "xinput1_4.dll", "xinput9_1_0.dll"];
-const ASI: &str = "[GlobalSets]\nLoadPlugins=1\nLoadFromScriptsOnly=1\nLoadRecursively=1\nDontLoadFromDllMain=1\nLoadFromAPI=GetStartupInfoW\nDisableCrashDumps=0\n\n[FileLoader]\nOverloadFromFolder=update\n";
+/// Empty, because of a mistake in the ASI loader (seen in 9.7.2): after looking for these it goes back to the folder
+/// the game was started from, and with `LoadFromScriptsOnly` it looks for `scripts` there. Steam starts Persona 3
+/// Reload from the root of the game, so nothing loaded.
+const NO_EXTRA: &str = "LoadExtraPlugins=\n";
+const ASI: &str = "[GlobalSets]\nLoadExtraPlugins=\nLoadPlugins=1\nLoadFromScriptsOnly=1\nLoadRecursively=1\nDontLoadFromDllMain=1\nLoadFromAPI=GetStartupInfoW\nDisableCrashDumps=0\n\n[FileLoader]\nOverloadFromFolder=update\n";
 
 /// Servers of the tests' own.
 fn server(var: &str, real: &str) -> String {
@@ -661,6 +665,24 @@ fn with(old: &str, new: Value) -> Option<String> {
     (v != before).then(|| serde_json::to_string_pretty(&v).unwrap_or_default())
 }
 
+/// The settings of the ASI loader with `NO_EXTRA`, when they lack it.
+fn without_extra(ini: &str) -> Option<String> {
+    let at = low(ini).find("[globalsets]")?;
+    let next = at + ini[at..].find('\n')? + 1;
+    (!low(ini).contains("loadextraplugins")).then(|| format!("{}{NO_EXTRA}{}", &ini[..next], &ini[next..]))
+}
+
+/// Puts this text in a file of the loader's.
+fn rewrite(g: &Game, rel: &str, text: &str) -> Result<()> {
+    let tmp = TempDir::new()?;
+    fs::write(tmp.0.join("new"), text)?;
+    let mut tx = Deploy::new(g.dir());
+    tx.copy(&tmp.0.join("new"), &g.dir().join(rel))?;
+    tx.commit();
+    mods::remove_empty(&g.dir().join(crate::deploy::KEPT));
+    Ok(())
+}
+
 /// Before "Play": .NET is in the prefix, which the user may have made again.
 pub fn before_play(g: &Game) -> Result<()> {
     if there(g) && records::load(g.steam.appid).mods.iter().any(|r| r.off.is_none() && is_loader(r)) {
@@ -691,12 +713,14 @@ pub fn sync(g: &Game) -> Result<()> {
     let new = json!({"AppId": program, "AppName": g.steam.name, "AppLocation": windows(&exe), "EnabledMods": load, "SortedMods": load});
     if let Some(text) = with(&old, new) {
         closed()?;
-        let tmp = TempDir::new()?;
-        fs::write(tmp.0.join("app"), text)?;
-        let mut tx = Deploy::new(g.dir());
-        tx.copy(&tmp.0.join("app"), &g.dir().join(app))?;
-        tx.commit();
-        mods::remove_empty(&g.dir().join(crate::deploy::KEPT));
+        rewrite(g, app, &text)?;
+    }
+    // Installed by a version of the app that didn't write it.
+    if let Some(ini) = loader.files.iter().find(|f| low(f).ends_with("/scripts/global.ini") && is_safe(f))
+        && let Some(text) = fs::read_to_string(g.dir().join(ini)).ok().and_then(|t| without_extra(&t))
+    {
+        closed()?;
+        rewrite(g, ini, &text)?;
     }
 
     let (file, mark) = (at.join("ReloadedII.json"), at.join(MARK));
