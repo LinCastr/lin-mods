@@ -760,7 +760,10 @@ fn loose(def: &GameDef, file: &Path, stem: &str) -> Option<PathBuf> {
         return Some(Path::new(crate::patches::PAKS).join(stem).join(file));
     }
     // "partsbnd.dcx" says more than "dcx".
-    let hit = def.loose.iter().filter(|(ext, _)| name.ends_with(&format!(".{}", ext.to_lowercase())));
+    let hit = def.loose.iter().filter(|(ext, _)| match ext.to_lowercase().split_once('*') {
+        Some((start, end)) => name.len() >= start.len() + end.len() && name.starts_with(start) && name.ends_with(end),
+        None => name.ends_with(&format!(".{}", ext.to_lowercase())),
+    });
     hit.max_by_key(|(ext, _)| ext.len()).map(|(_, dir)| Path::new(dir).join(name_of(file)))
 }
 
@@ -954,6 +957,10 @@ fn plan_files(def: &GameDef, root: &Path, stem: &str) -> Result<Plan> {
     let rels: Vec<PathBuf> = files.iter().map(|f| rel(f)).collect();
     if crate::hades::is_for_hell2modding(def.nexus.as_deref(), &rels) {
         bail!("{}", tr!("this mod is for Hell2Modding, another mod loader, which the app doesn't install", "este mod é para o Hell2Modding, outro carregador de mods, que o app não instala"));
+    }
+    // It changes lists that every mod changes, in the game's own copies of them.
+    if rels.iter().any(|r| r.components().any(|c| c.as_os_str().eq_ignore_ascii_case("tslpatchdata"))) {
+        return Err(needs_tool("TSLPatcher"));
     }
     // The files of an archive of GTA, in folders with its name: the archive itself has to change.
     if rels.iter().any(|r| r.ancestors().skip(1).any(|a| a.extension().is_some_and(|e| e.eq_ignore_ascii_case("rpf")))) {

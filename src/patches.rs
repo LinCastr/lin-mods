@@ -128,7 +128,7 @@ fn bundles<'a>(g: &Game, files: impl Iterator<Item = &'a String>) -> Result<()> 
     }
     old.sort();
     // The three files of a patch are together only by name: in the order of the mods, whatever the order of the files.
-    let mut patches: Vec<((String, String, u32), [Option<&String>; 3])> = Vec::new();
+    let mut patches: Vec<(_, [Option<&String>; 3])> = Vec::new();
     for f in files {
         let (at, name) = f.rsplit_once('/').unwrap_or(("", f));
         let Some((id, n, part)) = bundle(name) else { continue };

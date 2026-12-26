@@ -3344,3 +3344,46 @@ fn armored_core_mods_are_for_me3() {
         assert!(g.join("Game").join(f).is_file(), "{f}");
     }
 }
+
+/// XCOM 2 loads the mods that `DefaultModOptions.ini` names.
+#[test]
+fn xcom_mods_are_turned_on() {
+    let h = Home::new("xcom2");
+    let g = h.game(268500, "XCOM 2", &["XCom2-WarOfTheChosen/XComGame/Config/DefaultGame.ini"]);
+    let own = g.join("XCom2-WarOfTheChosen/XComGame");
+    let list = own.join("Config/DefaultModOptions.ini");
+    let install = |n: &str, files: &[(&str, &str)]| h.ok(&["install", "268500", h.zip(&format!("{n}.zip"), files).to_str().unwrap()]);
+    install("Evac", &[("EvacAll/EvacAll.XComMod", "m"), ("EvacAll/Config/XComGame.ini", "i")]);
+    assert!(own.join("Mods/EvacAll/Config/XComGame.ini").is_file());
+    assert_eq!(read(list.clone()), "[Engine.XComModOptions]\nActiveMods=\"EvacAll\"\n");
+    h.ok(&["remove", "268500", "Evac"]);
+    assert!(!list.exists());
+    fs::write(&list, "[Engine.XComModOptions]\r\nActiveMods=\"Hers\"\r\n").unwrap();
+    install("Camera", &[("FreeCamera/FreeCamera.XComMod", "m")]);
+    assert_eq!(read(list.clone()), "[Engine.XComModOptions]\r\nActiveMods=\"Hers\"\r\nActiveMods=\"FreeCamera\"\r\n");
+    h.ok(&["restore", "268500"]);
+    assert_eq!(read(list), "[Engine.XComModOptions]\r\nActiveMods=\"Hers\"\r\n");
+}
+
+/// State of Decay 2 reads .pak files and loose ones from the user's folder; KOTOR takes loose files, not patches of its lists.
+#[test]
+fn games_with_folders_of_their_own() {
+    let h = Home::new("own-folders");
+    h.game(495420, "State of Decay 2", &["StateOfDecay2/Content/Paks/a.pak", "StateOfDecay2/Binaries/Win64/a.exe"]);
+    let user = prefix(&h, 495420).join("drive_c/users/steamuser/AppData/Local/StateOfDecay2");
+    fs::create_dir_all(&user).unwrap();
+    let install = |app: &str, n: &str, files: &[(&str, &str)]| h.run(&["install", app, h.zip(&format!("{n}.zip"), files).to_str().unwrap()]);
+    let cooked = "Saved/Cooked/WindowsNoEditor/StateOfDecay2/Content";
+    assert!(install("495420", "Menu", &[("002-Menu_P.pak", "p")]).0);
+    assert!(install("495420", "Bounties", &[(&format!("StateOfDecay2/{cooked}/b.uasset"), "b")]).0);
+    assert!(install("495420", "Night", &[("Content/Art/n.uasset", "n")]).0);
+    for f in ["Saved/Paks/002-Menu_P.pak", &format!("{cooked}/b.uasset"), &format!("{cooked}/Art/n.uasset")] {
+        assert!(user.join(f).is_file(), "{f}");
+    }
+
+    let g = h.game(32370, "swkotor", &["swkotor.exe", "Override/a.txt", "modules/a.rim"]);
+    assert!(install("32370", "Skins", &[("Skins/PFBN01.tga", "t"), ("Skins/PFBN01.txi", "x")]).0);
+    assert!(g.join("Override/PFBN01.tga").is_file());
+    let (ok, out) = install("32370", "Patch", &[("tslpatchdata/changes.ini", "i"), ("tslpatchdata/a.uti", "u"), ("Install.exe", "e")]);
+    assert!(!ok && out.contains("only TSLPatcher installs"), "{out}");
+}

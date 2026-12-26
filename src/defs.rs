@@ -316,7 +316,11 @@ fn expand(d: &'static GameDef, dir: &Path) -> &'static GameDef {
     if n.mods.is_empty() {
         n.mods = format!("{paks}/~mods");
     }
-    n.roots.extend([p.clone(), "Engine".into()]);
+    n.roots.push("Engine".into());
+    // The user's folder of the game has folders of the same names, and some read mods there.
+    if d.user.is_none() {
+        n.roots.push(p.clone());
+    }
     for (k, to) in [("LogicMods/", &paks), ("~mods/", &paks), ("Paks/", &format!("{p}/Content")), ("Content/", &p), ("Binaries/", &p), ("dwmapi.dll", &bin), ("ue4ss/", &bin)] {
         n.beside.entry(k.into()).or_insert_with(|| to.clone());
     }
@@ -332,7 +336,7 @@ fn expand(d: &'static GameDef, dir: &Path) -> &'static GameDef {
         n.dlls.push(format!("{bin}/{dll}"));
     }
     n.beside.entry("*.asi".into()).or_insert_with(|| bin.clone());
-    for ext in ["pak", "ucas", "utoc"] {
+    for ext in ["pak", "ucas", "utoc", "sig"] {
         n.loose.entry(ext.into()).or_insert_with(|| format!("{paks}/~mods"));
     }
     if n.marker.is_none() {

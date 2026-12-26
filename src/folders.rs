@@ -1,8 +1,8 @@
 //! Games where each mod has a folder of its own, and the game keeps the list that says which one goes first:
 //! The Witcher 3 (`mods.settings`, the lowest number wins), Kingdom Come: Deliverance (`Mods/mod_order.txt`,
 //! the last line wins), Lenny's Mod Loader of Red Dead Redemption 2 (`lml/mods.xml`, the last one wins), Darktide
-//! (`mods/mod_load_order.txt`, the last line wins) and the games of Owlcat. This brings those lists in line with the
-//! order of the app.
+//! (`mods/mod_load_order.txt`, the last line wins), the games of Owlcat, Kenshi (`data/mods.cfg`) and XCOM 2
+//! (`DefaultModOptions.ini`). This brings those lists in line with the order of the app.
 
 use crate::deploy::Deploy;
 use crate::games::{Game, Loader};
@@ -25,6 +25,7 @@ enum Kind {
     Darktide,
     Owlcat,
     Kenshi,
+    Xcom,
 }
 
 /// Kingdom Come II isn't here: its list has to name the mods of the Steam Workshop too, or they don't load.
@@ -38,6 +39,7 @@ fn kind(g: &Game) -> Option<Kind> {
         "kingdomcomedeliverance" => Some(Kind::KingdomCome),
         "warhammer40kdarktide" => Some(Kind::Darktide),
         "kenshi" => Some(Kind::Kenshi),
+        "xcom2" => Some(Kind::Xcom),
         "pathfinderwrathoftherighteous" | "warhammer40kroguetrader" => Some(Kind::Owlcat),
         _ => None,
     }
@@ -86,6 +88,7 @@ pub fn sync(g: &Game) -> Result<()> {
         Some(Kind::Darktide) => darktide(g),
         Some(Kind::Owlcat) => owlcat(g),
         Some(Kind::Kenshi) => kenshi(g),
+        Some(Kind::Xcom) => xcom(g),
         None => Ok(()),
     }
 }
@@ -324,29 +327,49 @@ fn darktide(g: &Game) -> Result<()> {
     crate::darktide::undo(g)
 }
 
-/// Kenshi loads the files that `data/mods.cfg` names, one after the other: what its launcher writes when a mod is
-/// ticked. The lines of the user and of the Steam Workshop stay.
-fn kenshi(g: &Game) -> Result<()> {
-    let recs = records::load(g.steam.appid);
+/// The names of the mods that are on, by the file `<name>.<ext>` that each has in its folder in `mods`, the first of the
+/// list last.
+fn named(recs: &Records, mods: &str, ext: &str) -> Vec<String> {
     let name = |f: &String| {
-        let mut parts = f.split('/');
-        let there = parts.next().is_some_and(|t| same(t, "mods")) && parts.next().is_some();
-        let file = parts.next().filter(|n| there && parts.next().is_none() && n.to_lowercase().ends_with(".mod"))?;
-        Some(file.to_string())
+        let rest = f.get(..mods.len()).filter(|d| same(d, mods)).and_then(|_| f[mods.len()..].strip_prefix('/'))?;
+        let (_, file) = rest.split_once('/').filter(|(_, file)| !file.contains('/'))?;
+        let (name, end) = file.rsplit_once('.')?;
+        same(end, ext).then(|| name.to_string())
     };
-    let mine: Vec<String> = recs.mods.iter().filter(|r| r.off.is_none()).flat_map(|r| r.files.iter().filter(|f| !r.hidden.contains_key(*f)).filter_map(name)).collect();
-    let at = g.dir().join(crate::deploy::Names::new(g.dir()).fit(std::path::Path::new("data/mods.cfg")));
+    recs.mods.iter().filter(|r| r.off.is_none()).flat_map(|r| r.files.iter().filter(|f| !r.hidden.contains_key(*f)).filter_map(name)).collect()
+}
+
+/// A list that the game's launcher writes, with a line for each mod that is on, the last one over the others. The
+/// lines of the user and of the Steam Workshop stay. `head`: how one that the app makes starts.
+fn launcher_list(g: &Game, at: &str, head: &str, recs: Records, mine: Vec<String>) -> Result<()> {
+    if mine.is_empty() && recs.listed.is_empty() {
+        return Ok(());
+    }
+    let at = g.dir().join(crate::deploy::Names::new(g.dir()).fit(std::path::Path::new(at)));
     let old = match fs::read(&at) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         r => Some(crate::fomod::decode(&r.with_context(|| at.display().to_string())?)),
     };
-    if mine.is_empty() && recs.listed.is_empty() {
-        return Ok(());
-    }
-    let text = order_list(Some(old.as_deref().unwrap_or("\n")), false, &recs.listed, &mine, &[]).unwrap_or_default();
-    let new = Some(text).filter(|t| !t.trim().is_empty() || !recs.order_file && old.is_some());
+    let start = old.clone().filter(|t| t.contains(head.trim())).unwrap_or_else(|| format!("{}{head}\n", old.as_deref().unwrap_or_default()));
+    let text = order_list(Some(&start), false, &recs.listed, &mine, &[]).unwrap_or_default();
+    // Nothing left but what the app wrote.
+    let new = Some(text).filter(|t| !recs.order_file || t.trim() != head.trim());
     let own = new.is_some() && (recs.order_file || old.is_none());
     put(g, recs, &at, old, new, own, mine)
+}
+
+/// Kenshi loads the files that `data/mods.cfg` names.
+fn kenshi(g: &Game) -> Result<()> {
+    let recs = records::load(g.steam.appid);
+    let mine = named(&recs, "mods", "mod").into_iter().map(|n| format!("{n}.mod")).collect();
+    launcher_list(g, "data/mods.cfg", "", recs, mine)
+}
+
+/// XCOM 2 loads the mods that this file names, by their .XComMod.
+fn xcom(g: &Game) -> Result<()> {
+    let recs = records::load(g.steam.appid);
+    let mine = named(&recs, "XCom2-WarOfTheChosen/XComGame/Mods", "XComMod").into_iter().map(|n| format!("ActiveMods=\"{n}\"")).collect();
+    launcher_list(g, "XCom2-WarOfTheChosen/XComGame/Config/DefaultModOptions.ini", "[Engine.XComModOptions]", recs, mine)
 }
 
 const OWLCAT_MODS: &str = "Modifications";

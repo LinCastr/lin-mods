@@ -1230,3 +1230,255 @@ inside = ["*.dll", "Assets"]
 needs = [
     { name = "MSCLoader", mods = "Mods/", has = ["mywintercar_Data/Managed/MSCLoader.dll"], page = "https://github.com/piotrulos/MSCModLoader/releases" },
 ]
+
+[[game]]
+name = "CODE VEIN"
+steam = [678960]
+loader = "files"
+nexus = "codevein"
+unreal = true
+
+[[game]]
+name = "ACE COMBAT 7: SKIES UNKNOWN"
+steam = [502500]
+loader = "files"
+nexus = "acecombat7skiesunknown"
+unreal = true
+
+[[game]]
+name = "KINGDOM HEARTS III + Re Mind (DLC)"
+steam = [2552450]
+loader = "files"
+nexus = "kingdomhearts3"
+unreal = true
+
+[[game]]
+name = "Sifu"
+steam = [2138710]
+loader = "files"
+nexus = "sifu"
+unreal = true
+
+[[game]]
+name = "STAR WARS Jedi: Fallen Order"
+steam = [1172380]
+loader = "files"
+nexus = "starwarsjedifallenorder"
+unreal = true
+
+[[game]]
+name = "STAR WARS Jedi: Survivor"
+steam = [1774580]
+loader = "files"
+nexus = "starwarsjedisurvivor"
+unreal = true
+
+[[game]]
+name = "DRAGON BALL: Sparking! ZERO"
+steam = [1790600]
+loader = "files"
+nexus = "dragonballsparkingzero"
+unreal = true
+
+[[game]]
+name = "DRAGON BALL Z: KAKAROT"
+steam = [851850]
+loader = "files"
+nexus = "dragonballzkakarot"
+unreal = true
+
+[[game]]
+name = "WUCHANG: Fallen Feathers"
+steam = [2277560]
+loader = "files"
+nexus = "wuchangfallenfeathers"
+unreal = true
+
+[[game]]
+name = "Lies of P"
+steam = [1627720]
+loader = "files"
+nexus = "liesofp"
+unreal = true
+
+[[game]]
+name = "State of Decay 2: Juggernaut Edition"
+steam = [495420]
+loader = "files"
+nexus = "stateofdecay2"
+unreal = true
+# It reads mods from the user's folder: .pak files, and loose ones in Cooked.
+user = "AppData/Local/StateOfDecay2"
+mods = ".linmods-user/Saved/Paks"
+loose = { "pak" = ".linmods-user/Saved/Paks" }
+beside = { "Saved/" = ".linmods-user", "Cooked/" = ".linmods-user/Saved", "Paks/" = ".linmods-user/Saved", "Content/" = ".linmods-user/Saved/Cooked/WindowsNoEditor/StateOfDecay2" }
+
+[[game]]
+name = "MechWarrior 5: Mercenaries"
+steam = [784080]
+loader = "files"
+nexus = "mechwarrior5mercenaries"
+unreal = true
+markers = [{ has = "mod.json", to = "MW5Mercs/Mods" }]
+
+[[game]]
+name = "STAR WARS: Knights of the Old Republic"
+steam = [32370]
+loader = "files"
+nexus = "kotor"
+mods = "Override"
+roots = ["Override", "Modules", "Movies", "Lips", "StreamMusic", "StreamSounds", "StreamWaves", "TexturePacks"]
+loose = { "tga" = "Override", "tpc" = "Override", "txi" = "Override", "mdl" = "Override", "mdx" = "Override", "uti" = "Override", "utc" = "Override", "utp" = "Override", "utd" = "Override", "dlg" = "Override", "2da" = "Override", "ncs" = "Override", "are" = "Override", "wok" = "Override", "lip" = "Override", "mod" = "Modules", "bik" = "Movies" }
+
+[[game]]
+name = "STAR WARS: Knights of the Old Republic II - The Sith Lords"
+steam = [208580]
+loader = "files"
+nexus = "kotor2"
+mods = "Override"
+roots = ["Override", "Modules", "Movies", "Lips", "StreamMusic", "StreamSounds", "StreamVoice", "TexturePacks"]
+loose = { "tga" = "Override", "tpc" = "Override", "txi" = "Override", "mdl" = "Override", "mdx" = "Override", "uti" = "Override", "utc" = "Override", "utp" = "Override", "utd" = "Override", "dlg" = "Override", "2da" = "Override", "ncs" = "Override", "are" = "Override", "wok" = "Override", "lip" = "Override", "mod" = "Modules", "bik" = "Movies" }
+
+[[game]]
+name = "X4: Foundations"
+steam = [392160]
+loader = "files"
+nexus = "x4foundations"
+mods = "extensions"
+roots = ["extensions"]
+markers = [{ has = "content.xml", to = "extensions" }]
+
+[[game]]
+name = "Jurassic World Evolution 2"
+steam = [1244460]
+loader = "files"
+nexus = "jurassicworldevolution2"
+mods = "Win64/ovldata"
+roots = ["Win64"]
+beside = { "ovldata/" = "Win64" }
+markers = [{ has = "Manifest.xml", to = "Win64/ovldata" }]
+
+[[game]]
+name = "The Witcher 2: Assassins of Kings Enhanced Edition"
+steam = [20920]
+loader = "files"
+nexus = "witcher2"
+mods = "CookedPC"
+roots = ["CookedPC"]
+inside = ["*.dzip", "characters", "cutscenes", "engine", "environment", "environment_levels", "fx", "game", "globals", "items", "levels", "gui"]
+
+[[game]]
+name = "The Witcher: Enhanced Edition Director's Cut"
+steam = [20900]
+loader = "files"
+nexus = "witcher"
+mods = "Data/Override"
+roots = ["Data"]
+beside = { "Override/" = "Data", "d3d9.dll" = "System" }
+loose = { "2da" = "Data/Override", "dds" = "Data/Override", "mdb" = "Data/Override", "utc" = "Data/Override", "uti" = "Data/Override", "ncs" = "Data/Override", "wav" = "Data/Override", "tga" = "Data/Override", "xml" = "Data/Override", "bik" = "Data/movies" }
+dlls = ["System/d3d9.dll"]
+
+[[game]]
+name = "XCOM 2"
+steam = [268500]
+loader = "files"
+nexus = "xcom2"
+mods = "XCom2-WarOfTheChosen/XComGame/Mods"
+roots = ["XCom2-WarOfTheChosen", "XComGame"]
+markers = [{ has = "*.XComMod", to = "XCom2-WarOfTheChosen/XComGame/Mods" }]
+
+[[game]]
+name = "Divinity: Original Sin 2 - Definitive Edition"
+steam = [435150]
+loader = "files"
+nexus = "divinityoriginalsin2definitiveedition"
+user = "Documents/Larian Studios/Divinity Original Sin 2 Definitive Edition"
+mods = ".linmods-user/Mods"
+roots = ["DefEd"]
+beside = { "bink2w64.dll" = "DefEd/bin", "NativeMods/" = "DefEd/bin", "Public/" = "DefEd/Data" }
+inside = ["*.pak"]
+loose = { "dll" = "DefEd/bin/NativeMods" }
+dlls = ["DefEd/bin/bink2w64.dll"]
+
+[[game]]
+name = "NieR:Automata"
+steam = [524220]
+loader = "files"
+nexus = "nierautomata"
+mods = "data"
+roots = ["data", "SK_Res"]
+inside = ["pl", "wp", "em", "et", "bg", "it", "ui", "movie", "sound", "core", "effect", "misctex", "shader"]
+beside = { "dinput8.dll" = "", "dxgi.dll" = "", "d3d11.dll" = "", "xinput1_4.dll" = "", "xinput1_3.dll" = "" }
+loose = { "usm" = "data/movie", "pl*.dat" = "data/pl", "pl*.dtt" = "data/pl", "wp*.dat" = "data/wp", "wp*.dtt" = "data/wp", "em*.dat" = "data/em", "em*.dtt" = "data/em", "et*.dat" = "data/et", "et*.dtt" = "data/et", "bg*.dat" = "data/bg", "bg*.dtt" = "data/bg", "ui*.dat" = "data/ui", "ui*.dtt" = "data/ui" }
+dlls = ["dinput8.dll", "dxgi.dll", "d3d11.dll", "xinput1_4.dll", "xinput1_3.dll"]
+
+[[game]]
+name = "Dying Light"
+steam = [239140]
+loader = "files"
+nexus = "dyinglight"
+roots = ["DW", "DW_DLC1"]
+beside = { "dxgi.dll" = "", "d3d11.dll" = "" }
+loose = { "pak" = "DW" }
+dlls = ["dxgi.dll", "d3d11.dll"]
+
+[[game]]
+name = "Dying Light 2 Stay Human: Reloaded Edition"
+steam = [534380]
+loader = "files"
+nexus = "dyinglight2"
+roots = ["ph"]
+beside = { "source/" = "ph", "dxgi.dll" = "ph/work/bin/x64", "*.asi" = "ph/work/bin/x64" }
+loose = { "pak" = "ph/source" }
+dlls = ["ph/work/bin/x64/dxgi.dll"]
+
+[[game]]
+name = "Mount & Blade: Warband"
+steam = [48700]
+loader = "files"
+nexus = "mbwarband"
+mods = "Modules"
+roots = ["Modules"]
+markers = [{ has = "module.ini", to = "Modules" }]
+
+[[game]]
+name = "God of War"
+steam = [1593500]
+loader = "files"
+nexus = "godofwar"
+roots = ["exec", "mods"]
+beside = { "patch/" = "exec", "cinematics/" = "exec", "wad/" = "exec", "ShaderFixes/" = "", "d3d11.dll" = "", "dxgi.dll" = "", "winmm.dll" = "" }
+dlls = ["d3d11.dll", "dxgi.dll", "winmm.dll"]
+
+[[game]]
+name = "Anno 1800"
+steam = [916440]
+loader = "files"
+nexus = "anno1800"
+mods = "mods"
+roots = ["mods", "Bin"]
+markers = [{ has = "modinfo.json", to = "mods" }, { has = "data", to = "mods" }]
+
+[[game]]
+name = "DARK SOULS: REMASTERED"
+steam = [570940]
+loader = "files"
+nexus = "darksoulsremastered"
+roots = ["chr", "event", "font", "map", "menu", "msg", "mtd", "obj", "other", "param", "parts", "paramdef", "remo", "script", "sfx", "shader", "sound"]
+beside = { "ds1sc_launcher.exe" = "", "SeamlessCoop/" = "", "d3d11.dll" = "", "dinput8.dll" = "", "dxgi.dll" = "" }
+dlls = ["d3d11.dll", "dinput8.dll", "dxgi.dll"]
+launch = [
+    { name = "Seamless Co-op", has = "ds1sc_launcher.exe", program = "DarkSoulsRemastered.exe", with = "ds1sc_launcher.exe" },
+]
+needs = [
+    { name = "DSR Texture Packer", mods = "*.dds", has = ["DSR-TPUP.exe"], page = "https://www.nexusmods.com/darksoulsremastered/mods/9" },
+]
+
+[[game]]
+name = "Crimson Desert"
+steam = [3321460]
+loader = "files"
+nexus = "crimsondesert"
+roots = ["bin64"]
+beside = { "*.asi" = "bin64", "*.addon64" = "bin64", "dxgi.dll" = "bin64", "dinput8.dll" = "bin64", "winmm.dll" = "bin64", "version.dll" = "bin64" }
+dlls = ["bin64/dxgi.dll", "bin64/dinput8.dll", "bin64/winmm.dll", "bin64/version.dll"]
