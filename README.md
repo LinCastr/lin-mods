@@ -314,7 +314,7 @@ The app is young. Most games were tested with made-up mods, so a report from a r
 
 - Something doesn't work: [open an issue](https://github.com/LinCastr/linmods/issues/new/choose). **Copy
   report**, in Settings, writes the technical part, without personal data.
-- A question or an idea: [discussions](https://github.com/LinCastr/linmods/discussions).
+- A question or an idea: [discussions](https://github.com/LinCastr/linmods/discussions). What is planned is in the [roadmap](ROADMAP.md).
 - A game that is missing: [a few lines of TOML](docs/games.md).
 - A language: [how to translate](docs/translating.md).
 
