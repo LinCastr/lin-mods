@@ -755,6 +755,10 @@ fn loose(def: &GameDef, file: &Path, stem: &str) -> Option<PathBuf> {
     if def.patches && name.ends_with(".pak") {
         return Some(Path::new(crate::patches::PAKS).join(stem).join(name_of(file)));
     }
+    if def.bundles && crate::patches::bundle(&name).is_some() {
+        // Every mod changes the same few bundles: the folder says which one it is.
+        return Some(Path::new(crate::patches::PAKS).join(stem).join(file));
+    }
     // "partsbnd.dcx" says more than "dcx".
     let hit = def.loose.iter().filter(|(ext, _)| name.ends_with(&format!(".{}", ext.to_lowercase())));
     hit.max_by_key(|(ext, _)| ext.len()).map(|(_, dir)| Path::new(dir).join(name_of(file)))
@@ -875,6 +879,29 @@ fn rdr2_versions(game: &Game, root: &Path, stem: &str) -> Option<Result<fomod::M
 /// Saved games by extension: Elden Ring, Skyrim and Fallout 4, the older Fallouts and Oblivion.
 const SAVES: &[&str] = &["sl2", "ess", "fos"];
 
+/// Kinds of mod that only a program of their own puts in the game, by extension.
+const OF_A_TOOL: &[(&str, &[&str])] = &[
+    ("OpenIV", &["oiv", "ymt", "ytd", "ydd", "ydr", "yft", "wtd", "wdr", "wft", "meta"]),
+    ("Frosty Mod Manager", &["fbmod", "fbcollection"]),
+    ("DAI Mod Manager", &["daimod"]),
+    ("Overstrike", &["smpcmod", "mmpcmod", "suit", "suit_style", "modular", "stage"]),
+    ("SnakeBite", &["mgsv"]),
+    ("ME3Tweaks Mod Manager", &["m3m", "m3za"]),
+];
+
+/// The program that installs a mod of one of those kinds.
+fn tool_for(files: &[PathBuf]) -> Option<&'static str> {
+    if files.iter().any(|f| name_of(f).eq_ignore_ascii_case("moddesc.ini")) {
+        return Some("ME3Tweaks Mod Manager");
+    }
+    let has = |exts: &[&str]| files.iter().any(|f| f.extension().is_some_and(|e| exts.iter().any(|x| e.eq_ignore_ascii_case(x))));
+    OF_A_TOOL.iter().find(|(_, exts)| has(exts)).map(|(tool, _)| *tool)
+}
+
+fn needs_tool(tool: &str) -> anyhow::Error {
+    anyhow::anyhow!("{}", tr!("only {tool} installs this kind of mod: add it in the Tools tab and open the mod with it", "só o {tool} instala este tipo de mod: adicione-o na aba Ferramentas e abra o mod com ele"))
+}
+
 /// Nothing in the archive could be placed: says why, when it is something known.
 fn nothing_here(def: &GameDef, files: &[PathBuf]) -> anyhow::Error {
     let ext = |f: &Path| f.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
@@ -884,8 +911,11 @@ fn nothing_here(def: &GameDef, files: &[PathBuf]) -> anyhow::Error {
     if let Some(tool) = files.iter().find_map(|f| crate::tools::known(&f.file_name()?.to_string_lossy())) {
         return anyhow::anyhow!("{}", tr!("{tool} is a program, not a mod: extract it to a folder of yours and add it in the Tools tab", "{tool} é um programa, não um mod: extraia numa pasta sua e adicione na aba Ferramentas"));
     }
-    if files.iter().any(|f| SAVES.contains(&ext(f).as_str())) {
+    if files.iter().any(|f| SAVES.contains(&ext(f).as_str()) || name_of(f).to_lowercase().starts_with("sgta5")) {
         return anyhow::anyhow!("{}", tr!("this is a saved game, not a mod: copy it to the game's folder of saves", "isto é um jogo salvo, não um mod: copie para a pasta de saves do jogo"));
+    }
+    if let Some(tool) = tool_for(files) {
+        return needs_tool(tool);
     }
     if files.iter().any(|f| ext(f) == "omod") {
         return anyhow::anyhow!("{}", tr!("this is an .omod, which only Oblivion Mod Manager opens: look for another version on the mod's page", "isto é um .omod, que só o Oblivion Mod Manager abre: procure outra versão na página do mod"));
@@ -925,6 +955,10 @@ fn plan_files(def: &GameDef, root: &Path, stem: &str) -> Result<Plan> {
     if crate::hades::is_for_hell2modding(def.nexus.as_deref(), &rels) {
         bail!("{}", tr!("this mod is for Hell2Modding, another mod loader, which the app doesn't install", "este mod é para o Hell2Modding, outro carregador de mods, que o app não instala"));
     }
+    // The files of an archive of GTA, in folders with its name: the archive itself has to change.
+    if rels.iter().any(|r| r.ancestors().skip(1).any(|a| a.extension().is_some_and(|e| e.eq_ignore_ascii_case("rpf")))) {
+        return Err(needs_tool("OpenIV"));
+    }
     let whole = whole_mods(def, &rels);
     let first = |r: &Path| r.components().next().map(|c| c.as_os_str().to_string_lossy().to_string()).unwrap_or_default();
     // A script extender may come without a Data folder: its loader goes beside the game.
@@ -933,7 +967,9 @@ fn plan_files(def: &GameDef, root: &Path, stem: &str) -> Result<Plan> {
     let is_inside = |r: &Path| is_inside(def, &first(r), r.components().count() > 1);
     // Script Merger and the like come with folders of the game inside.
     let tool = files.iter().filter(|f| rel(f).components().count() <= 2).find_map(|f| crate::tools::known(&f.file_name()?.to_string_lossy()));
-    if let Some(b) = base(&is_root).filter(|b| tool.is_none() && !whole.iter().any(|w| b.starts_with(w))) {
+    // An .asi has a folder beside it, and what is inside is its own, whatever the name.
+    let of_an_asi = |b: &Path| rels.iter().any(|r| r.extension().is_some_and(|e| e.eq_ignore_ascii_case("asi")) && r.parent().is_some_and(|d| d != b && b.starts_with(d)));
+    if let Some(b) = base(&is_root).filter(|b| tool.is_none() && !of_an_asi(b) && !whole.iter().any(|w| b.starts_with(w))) {
         // Extenders and their plugins bring their source code along.
         let has_source = def.plugins.is_some();
         // The Witcher 3: a folder with the mod and what it changes in the game's.
@@ -995,7 +1031,7 @@ fn plan_files(def: &GameDef, root: &Path, stem: &str) -> Result<Plan> {
     if !marks.is_empty() {
         return Ok(plan);
     }
-    if let Some(b) = base(&is_inside) {
+    if let Some(b) = base(&is_inside).filter(|_| tool.is_none()) {
         let own = if b.as_os_str().is_empty() { stem.to_string() } else { name_of(&b) };
         let mods = if def.wrap { mods.join(own) } else { mods.to_path_buf() };
         for f in &files {
@@ -1008,7 +1044,7 @@ fn plan_files(def: &GameDef, root: &Path, stem: &str) -> Result<Plan> {
         return Ok(plan);
     }
     for f in &files {
-        if let Some(to) = loose(def, f, stem) {
+        if let Some(to) = loose(def, &rel(f), stem) {
             plan.files.push((f.clone(), to));
         }
     }
@@ -1203,7 +1239,7 @@ fn install_from(
     if game.loader != Loader::Smapi
         && let Some((base, module)) = fomod::find(&tmp.0).or_else(|| {
             let def = game.def.filter(|_| game.loader == Loader::Files)?;
-            let m = if def.lml || def.addins.is_some() { rdr2_versions(game, &tmp.0, &stem) } else { variants(def, &tmp.0, &stem).map(Ok) };
+            let m = if def.lml || def.addins.is_some() { rdr2_versions(game, &tmp.0, &stem) } else { crate::patches::manifest(&tmp.0, &stem).filter(|_| def.bundles).or_else(|| variants(def, &tmp.0, &stem)).map(Ok) };
             Some((tmp.0.clone(), m?))
         })
     {

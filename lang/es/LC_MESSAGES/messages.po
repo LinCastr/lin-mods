@@ -2381,3 +2381,6 @@ msgstr "el regulation.bin del propio juego fue modificado"
 
 msgid "they add names of their own to the same list"
 msgstr "añaden nombres propios a la misma lista"
+
+msgid "only {tool} installs this kind of mod: add it in the Tools tab and open the mod with it"
+msgstr "solo {tool} instala este tipo de mod: añádelo en la pestaña Herramientas y abre el mod con él"

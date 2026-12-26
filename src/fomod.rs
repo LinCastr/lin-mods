@@ -231,6 +231,25 @@ pub fn folders(name: &str, list: Vec<Folder>) -> Module {
     Module { name: name.into(), required: Vec::new(), steps: vec![Step { name: String::new(), visible: None, groups: vec![group] }], conditional: Vec::new() }
 }
 
+/// The same for options that can all go in together, on at first, some with a choice of their own: one of
+/// several folders.
+pub fn options(name: &str, list: Vec<(Folder, Vec<Folder>)>) -> Module {
+    let mut m = folders(name, Vec::new());
+    for (i, (option, subs)) in list.into_iter().enumerate() {
+        let title = option.name.clone();
+        let group = |f: Vec<Folder>| folders("", f).steps.remove(0).groups.remove(0).options;
+        let mut o = group(vec![option]).remove(0);
+        o.default = Type::Recommended;
+        if !subs.is_empty() {
+            o.flags.push((i.to_string(), "on".into()));
+            let group = Group { name: title.clone(), kind: Kind::ExactlyOne, options: group(subs) };
+            m.steps.push(Step { name: title, visible: Some(Dep::Flag(i.to_string(), "on".into())), groups: vec![group] });
+        }
+        m.steps[0].groups[0].options.push(o);
+    }
+    m
+}
+
 type Items = Vec<(String, String)>;
 
 /// The same for versions that only one can be installed of: `always` goes in with any, and each

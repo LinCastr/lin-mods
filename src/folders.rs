@@ -24,6 +24,7 @@ enum Kind {
     Lenny,
     Darktide,
     Owlcat,
+    Kenshi,
 }
 
 /// Kingdom Come II isn't here: its list has to name the mods of the Steam Workshop too, or they don't load.
@@ -36,6 +37,7 @@ fn kind(g: &Game) -> Option<Kind> {
         "witcher3" => Some(Kind::Witcher),
         "kingdomcomedeliverance" => Some(Kind::KingdomCome),
         "warhammer40kdarktide" => Some(Kind::Darktide),
+        "kenshi" => Some(Kind::Kenshi),
         "pathfinderwrathoftherighteous" | "warhammer40kroguetrader" => Some(Kind::Owlcat),
         _ => None,
     }
@@ -83,6 +85,7 @@ pub fn sync(g: &Game) -> Result<()> {
         Some(Kind::Lenny) => lenny(g),
         Some(Kind::Darktide) => darktide(g),
         Some(Kind::Owlcat) => owlcat(g),
+        Some(Kind::Kenshi) => kenshi(g),
         None => Ok(()),
     }
 }
@@ -319,6 +322,31 @@ fn darktide(g: &Game) -> Result<()> {
     let own = new.is_some() && (recs.order_file || old.is_none());
     put(g, recs, &at, old, new, own, mine)?;
     crate::darktide::undo(g)
+}
+
+/// Kenshi loads the files that `data/mods.cfg` names, one after the other: what its launcher writes when a mod is
+/// ticked. The lines of the user and of the Steam Workshop stay.
+fn kenshi(g: &Game) -> Result<()> {
+    let recs = records::load(g.steam.appid);
+    let name = |f: &String| {
+        let mut parts = f.split('/');
+        let there = parts.next().is_some_and(|t| same(t, "mods")) && parts.next().is_some();
+        let file = parts.next().filter(|n| there && parts.next().is_none() && n.to_lowercase().ends_with(".mod"))?;
+        Some(file.to_string())
+    };
+    let mine: Vec<String> = recs.mods.iter().filter(|r| r.off.is_none()).flat_map(|r| r.files.iter().filter(|f| !r.hidden.contains_key(*f)).filter_map(name)).collect();
+    let at = g.dir().join(crate::deploy::Names::new(g.dir()).fit(std::path::Path::new("data/mods.cfg")));
+    let old = match fs::read(&at) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        r => Some(crate::fomod::decode(&r.with_context(|| at.display().to_string())?)),
+    };
+    if mine.is_empty() && recs.listed.is_empty() {
+        return Ok(());
+    }
+    let text = order_list(Some(old.as_deref().unwrap_or("\n")), false, &recs.listed, &mine, &[]).unwrap_or_default();
+    let new = Some(text).filter(|t| !t.trim().is_empty() || !recs.order_file && old.is_some());
+    let own = new.is_some() && (recs.order_file || old.is_none());
+    put(g, recs, &at, old, new, own, mine)
 }
 
 const OWLCAT_MODS: &str = "Modifications";

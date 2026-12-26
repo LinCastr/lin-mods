@@ -3,7 +3,7 @@
 
 # One more at each change of this file: installed copies read the list of the repository, and
 # leave it out when it is older than the one they came with.
-revision = 1
+revision = 2
 
 [[game]]
 name = "Stardew Valley"
@@ -966,3 +966,267 @@ marker = "modfile.txt"
 roots = ["Content", "Ship", "Release"]
 beside = { "PlayerWeapons.sjson" = "Content/Game/Weapons", "EnemyWeapons.sjson" = "Content/Game/Weapons", "Shaders/" = "Content", "Scripts/" = "Content", "Packages/" = "Content", "Movies/" = "Content", "Maps/" = "Content", "GR2/" = "Content", "Game/" = "Content", "Fonts/" = "Content", "Audio/" = "Content" }
 loose = { lua = "Content/Scripts", bik = "Content/Movies" }
+
+[[game]]
+name = "ARMORED CORE VI FIRES OF RUBICON"
+steam = [1888160]
+loader = "files"
+nexus = "armoredcore6firesofrubicon"
+me3 = "armoredcore6"
+# me3 loads both folders.
+mods = "Game/mod"
+roots = ["Game"]
+launch = [
+    { name = "Armored Core Co-op", has = "Game/ac6_for_coop_launcher.exe", program = "start_protected_game.exe", with = "ac6_for_coop_launcher.exe" },
+]
+
+[game.beside]
+"mods/" = "Game"
+"ac6_for_coop_launcher.exe" = "Game"
+"AC6Coop/" = "Game"
+"regulation.bin" = "Game/mod"
+"action/" = "Game/mod"
+"asset/" = "Game/mod"
+"chr/" = "Game/mod"
+"cutscene/" = "Game/mod"
+"event/" = "Game/mod"
+"facegen/" = "Game/mod"
+"font/" = "Game/mod"
+"map/" = "Game/mod"
+"material/" = "Game/mod"
+"menu/" = "Game/mod"
+"msg/" = "Game/mod"
+"parts/" = "Game/mod"
+"param/" = "Game/mod"
+"script/" = "Game/mod"
+"sfx/" = "Game/mod"
+"shader/" = "Game/mod"
+"sound/" = "Game/mod"
+"*.dll" = "Game/mods"
+
+[game.loose]
+"partsbnd.dcx" = "Game/mod/parts"
+"tpf.dcx" = "Game/mod/parts"
+"chrbnd.dcx" = "Game/mod/chr"
+"texbnd.dcx" = "Game/mod/chr"
+"anibnd.dcx" = "Game/mod/chr"
+"behbnd.dcx" = "Game/mod/chr"
+
+[[game]]
+name = "HELLDIVERS 2"
+steam = [553850]
+loader = "files"
+nexus = "helldivers2"
+bundles = true
+beside = { "dxgi.dll" = "bin", "reshade-shaders/" = "bin" }
+dlls = ["bin/dxgi.dll"]
+
+[[game]]
+name = "Grand Theft Auto V Legacy"
+steam = [271590]
+loader = "files"
+nexus = "gta5"
+# OpenIV.asi has the game read mods/ in the place of its own files.
+mods = "mods/update/x64/dlcpacks"
+roots = ["mods", "update", "scripts", "x64", "plugins", "lspdfr", "menyooStuff", "enbseries", "reshade-shaders"]
+marker = "dlc.rpf"
+loose = { "3.dll" = "scripts", "net.dll" = "scripts", "cs" = "scripts", "vb" = "scripts" }
+dlls = ["dinput8.dll", "dsound.dll", "version.dll", "d3d11.dll", "dxgi.dll"]
+needs = [
+    { name = "Script Hook V", mods = "scripts/", has = ["ScriptHookV.dll"], page = "https://www.dev-c.com/gtav/scripthookv/" },
+    { name = "Script Hook V .NET", mods = "scripts/", has = ["ScriptHookVDotNet.asi"], page = "https://github.com/scripthookvdotnet/scripthookvdotnet/releases" },
+    { name = "OpenIV.asi", mods = "mods/", has = ["OpenIV.asi", "OpenRPF.asi"], page = "https://openiv.com/" },
+]
+
+[game.beside]
+"ScriptHookV.dll" = ""
+"dinput8.dll" = ""
+"dsound.dll" = ""
+"enblocal.ini" = ""
+"enbseries.ini" = ""
+"d3d11.dll" = ""
+"dxgi.dll" = ""
+"*.asi" = ""
+
+[[game]]
+name = "Grand Theft Auto V Enhanced"
+steam = [3240220]
+loader = "files"
+nexus = "gta5enhanced"
+mods = "mods/update/x64/dlcpacks"
+roots = ["mods", "update", "scripts", "x64", "plugins", "menyooStuff", "reshade-shaders"]
+marker = "dlc.rpf"
+loose = { "3.dll" = "scripts", "net.dll" = "scripts", "cs" = "scripts", "vb" = "scripts" }
+dlls = ["dinput8.dll", "dsound.dll", "version.dll", "xinput1_4.dll", "dxgi.dll"]
+needs = [
+    { name = "Script Hook V", mods = "scripts/", has = ["ScriptHookV.dll"], page = "https://www.dev-c.com/gtav/scripthookv/" },
+    { name = "OpenRPF.asi", mods = "mods/", has = ["OpenIV.asi", "OpenRPF.asi"], page = "https://www.gta5-mods.com/tools/openrpf-openiv-asi-for-gta-v-enhanced" },
+]
+
+[game.beside]
+"ScriptHookV.dll" = ""
+"dinput8.dll" = ""
+"dsound.dll" = ""
+"xinput1_4.dll" = ""
+"dxgi.dll" = ""
+"*.asi" = ""
+
+[[game]]
+name = "Grand Theft Auto IV: The Complete Edition"
+steam = [12210]
+loader = "files"
+nexus = "gta4"
+roots = ["GTAIV"]
+loose = { "net.dll" = "GTAIV/scripts", "net" = "GTAIV/scripts" }
+dlls = ["GTAIV/dinput8.dll", "GTAIV/dsound.dll", "GTAIV/d3d9.dll", "GTAIV/vulkan.dll"]
+
+[game.beside]
+"update/" = "GTAIV"
+"common/" = "GTAIV"
+"pc/" = "GTAIV"
+"TLAD/" = "GTAIV"
+"TBoGT/" = "GTAIV"
+"plugins/" = "GTAIV"
+"scripts/" = "GTAIV"
+"d3d9.dll" = "GTAIV"
+"dinput8.dll" = "GTAIV"
+"dsound.dll" = "GTAIV"
+"*.asi" = "GTAIV"
+
+[[game]]
+name = "DARK SOULS: Prepare To Die Edition"
+steam = [211420]
+loader = "files"
+nexus = "darksouls"
+# DSfix loads the textures.
+mods = "DATA/dsfix/tex_override"
+roots = ["DATA"]
+loose = { "dds" = "DATA/dsfix/tex_override", "png" = "DATA/dsfix/tex_override" }
+dlls = ["DATA/dinput8.dll", "DATA/d3d9.dll", "DATA/dxgi.dll"]
+needs = [
+    { name = "DSfix", mods = "DATA/dsfix/tex_override/", has = ["DATA/DSfix.ini"], page = "https://www.nexusmods.com/darksouls/mods/19" },
+]
+
+[game.beside]
+"dinput8.dll" = "DATA"
+"DSfix.ini" = "DATA"
+"dsfix/" = "DATA"
+"tex_override/" = "DATA/dsfix"
+"d3d9.dll" = "DATA"
+"*.dll" = "DATA"
+
+[[game]]
+name = "DARK SOULS II: Scholar of the First Sin"
+steam = [335300]
+loader = "files"
+nexus = "darksouls2"
+roots = ["Game"]
+dlls = ["Game/dinput8.dll", "Game/dxgi.dll", "Game/d3d11.dll"]
+launch = [
+    { name = "Seamless Co-op", has = "Game/ds2sc_launcher.exe", program = "DarkSoulsII.exe", with = "ds2sc_launcher.exe" },
+]
+
+[game.beside]
+"ds2sc_launcher.exe" = "Game"
+"SeamlessCoop/" = "Game"
+"dinput8.dll" = "Game"
+"dxgi.dll" = "Game"
+"d3d11.dll" = "Game"
+"enblocal.ini" = "Game"
+"tex_override/" = "Game"
+"Param/" = "Game"
+"ds2le_atmosphere_presets/" = "Game"
+
+[[game]]
+name = "Dragon Age II: Ultimate Edition"
+steam = [1238040]
+loader = "files"
+nexus = "dragonage2"
+user = "Documents/BioWare/Dragon Age 2"
+mods = ".linmods-user/packages/core/override"
+beside = { "packages/" = ".linmods-user" }
+inside = ["*.erf", "*.gda", "*.dds", "*.tnt", "*.mor", "*.mop", "*.uti", "*.utc", "*.ncs"]
+saves = ["Documents/BioWare/Dragon Age 2/Characters"]
+settings = ["Documents/BioWare/Dragon Age 2/Settings/DragonAge.ini"]
+
+[[game]]
+name = "Dragon's Dogma: Dark Arisen"
+steam = [367500]
+loader = "files"
+nexus = "dragonsdogma"
+roots = ["nativePC"]
+beside = { "rom/" = "nativePC", "dinput8.dll" = "", "d3d9.dll" = "", "enblocal.ini" = "", "enbseries/" = "" }
+dlls = ["dinput8.dll", "d3d9.dll"]
+
+[[game]]
+name = "Darkest Dungeon"
+steam = [262060]
+loader = "files"
+nexus = "darkestdungeon"
+mods = "mods"
+markers = [{ has = "project.xml", to = "mods" }]
+# Without a project.xml, the game doesn't list the mod: it goes over the game's own files.
+roots = ["activity_log", "audio", "campaign", "colours", "curios", "cursors", "dlc", "dungeons", "effects", "fe_flow", "fonts", "fx", "game_over", "heroes", "inventory", "localization", "loot", "maps", "modes", "monsters", "overlays", "panels", "props", "raid", "raid_results", "scripts", "scrolls", "shaders", "shared", "trinkets", "upgrades", "video"]
+
+[[game]]
+name = "Kenshi"
+steam = [233860]
+loader = "files"
+nexus = "kenshi"
+mods = "mods"
+markers = [{ has = "*.mod", to = "mods" }]
+roots = ["data", "mods"]
+beside = { "dinput8.dll" = "", "*.asi" = "" }
+dlls = ["dinput8.dll"]
+
+[[game]]
+name = "Planet Zoo"
+steam = [703080]
+loader = "files"
+nexus = "planetzoo"
+mods = "win64/ovldata"
+markers = [{ has = "Manifest.xml", to = "win64/ovldata" }]
+roots = ["win64"]
+beside = { "ovldata/" = "win64" }
+
+[[game]]
+name = "Lobotomy Corporation"
+steam = [568220]
+loader = "files"
+nexus = "lobotomycorporation"
+mods = "LobotomyCorp_Data/BaseMods"
+roots = ["LobotomyCorp_Data"]
+beside = { "Managed/" = "LobotomyCorp_Data", "BaseMods/" = "LobotomyCorp_Data" }
+markers = [
+    { has = "*.dll", to = "LobotomyCorp_Data/BaseMods" },
+    { has = "Info", to = "LobotomyCorp_Data/BaseMods" },
+    { has = "Equipment", to = "LobotomyCorp_Data/BaseMods" },
+    { has = "Creature", to = "LobotomyCorp_Data/BaseMods" },
+]
+needs = [
+    { name = "Basemod", mods = "LobotomyCorp_Data/BaseMods/", has = ["LobotomyCorp_Data/Managed/LobotomyBaseModLib.dll", "LobotomyCorp_Data/Managed/BaseMod"], page = "https://www.nexusmods.com/lobotomycorporation/mods/2" },
+]
+
+[[game]]
+name = "My Summer Car"
+steam = [516750]
+loader = "files"
+nexus = "mysummercar"
+mods = "Mods"
+roots = ["Mods", "Images"]
+inside = ["*.dll", "Assets"]
+needs = [
+    { name = "MSCLoader", mods = "Mods/", has = ["mysummercar_Data/Managed/MSCLoader.dll"], page = "https://www.nexusmods.com/mysummercar/mods/147" },
+]
+
+[[game]]
+name = "My Winter Car"
+steam = [4164420]
+loader = "files"
+nexus = "mywintercar"
+mods = "Mods"
+roots = ["Mods", "Images"]
+inside = ["*.dll", "Assets"]
+needs = [
+    { name = "MSCLoader", mods = "Mods/", has = ["mywintercar_Data/Managed/MSCLoader.dll"], page = "https://github.com/piotrulos/MSCModLoader/releases" },
+]

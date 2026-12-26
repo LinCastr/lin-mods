@@ -3237,3 +3237,110 @@ fn elden_ring_starts_with_me3() {
     }
     assert!(!own.exists());
 }
+
+/// Helldivers 2 reads the patches of a bundle until a number is missing, each with its three files.
+#[test]
+fn helldivers_patches_are_numbered() {
+    let h = Home::new("helldivers");
+    let g = h.game(553850, "Helldivers 2", &["bin/helldivers2.exe", "data/9ba626afa44a3aa3", "data/aaaaaaaaaaaaaaaa"]);
+    const A: &str = "9ba626afa44a3aa3.patch_";
+    const B: &str = "aaaaaaaaaaaaaaaa.patch_";
+    let at = |name: &str| g.join("data").join(name);
+    let install = |n: &str, files: &[(&str, &str)], more: &[&str]| {
+        let zip = h.zip(&format!("{n}.zip"), files);
+        h.ok(&[&["install"], more, &["553850", zip.to_str().unwrap()]].concat())
+    };
+    install("Armor", &[(&format!("x/{A}0"), "armor"), (&format!("x/{A}0.gpu_resources"), "armor gpu"), (&format!("x/{A}0.stream"), "armor stream"), ("x/readme.txt", "r")], &[]);
+    // Two patches of one bundle, and one of another with nothing beside it.
+    install("Sounds", &[(&format!("{A}0"), "s0"), (&format!("{A}1"), "s1"), (&format!("{B}0"), "b")], &[]);
+    assert_eq!([0, 1, 2].map(|n| read(at(&format!("{A}{n}")))), ["armor", "s0", "s1"]);
+    assert_eq!(read(at(&format!("{A}0.stream"))), "armor stream");
+    assert_eq!(read(at(&format!("{B}0"))), "b");
+    assert_eq!(read(at(&format!("{B}0.gpu_resources"))), "", "the game wants it");
+    assert!(!at(&format!("{A}3")).exists());
+
+    // No number is left out, and the first of the list wins: it is the last one read.
+    h.ok(&["order", "553850", "Armor", "1"]);
+    assert_eq!([0, 1, 2].map(|n| read(at(&format!("{A}{n}")))), ["s0", "s1", "armor"]);
+    h.ok(&["disable", "553850", "Sounds"]);
+    assert_eq!(read(at(&format!("{A}0"))), "armor");
+    assert!(!at(&format!("{A}1")).exists() && !at(&format!("{B}0")).exists());
+
+    // The author's options: only what is directly in the folder of each, and one of the versions of the second.
+    let manifest = r#"{"Version": 1, "Name": "Cape", "Options": [
+        {"Name": "Cape", "Description": "", "Include": ["Cape"]},
+        {"Name": "Color", "Description": "", "SubOptions": [{"Name": "Red", "Include": ["Color/Red"]}, {"Name": "Blue", "Include": ["Color\\Blue"]}]}]}"#;
+    let files: &[(&str, &str)] = &[("manifest.json", manifest), (&format!("Cape/{A}0"), "cape"), (&format!("Cape/Old/{A}0"), "old"), (&format!("Color/Red/{A}0"), "red"), (&format!("Color/Blue/{A}0"), "blue")];
+    install("Cape", files, &["--option", "What to install=Cape", "--option", "What to install=Color", "--option", "Color=Blue"]);
+    let got: Vec<String> = (0..3).map(|n| read(at(&format!("{A}{n}")))).collect();
+    assert!(got.contains(&"cape".into()) && got.contains(&"blue".into()) && got.contains(&"armor".into()), "{got:?}");
+    assert!(!at(&format!("{A}3")).exists());
+
+    // One that the user put there keeps its number.
+    h.ok(&["restore", "553850"]);
+    assert_eq!(fs::read_dir(g.join("data")).unwrap().count(), 2);
+    fs::write(at(&format!("{A}0")), "hers").unwrap();
+    install("Late", &[(&format!("{A}0"), "late")], &[]);
+    assert_eq!([0, 1].map(|n| read(at(&format!("{A}{n}")))), ["hers", "late"]);
+}
+
+/// Kenshi loads what `data/mods.cfg` names, in that order.
+#[test]
+fn kenshi_mods_are_turned_on() {
+    let h = Home::new("kenshi");
+    let g = h.game(233860, "Kenshi", &["kenshi_x64.exe", "data/gamedata.base"]);
+    let list = g.join("data/mods.cfg");
+    fs::write(&list, "Workshop.mod\r\n").unwrap();
+    let install = |n: &str, files: &[(&str, &str)]| h.ok(&["install", "233860", h.zip(&format!("{n}.zip"), files).to_str().unwrap()]);
+    install("Dark UI-1-2", &[("Dark UI/Dark UI.mod", "m"), ("Dark UI/gui/a.layout", "l"), ("readme.txt", "r")]);
+    install("Economy", &[("shoppingecon/shoppingecon.mod", "m")]);
+    assert_eq!(read(g.join("mods/Dark UI/gui/a.layout")), "l");
+    assert_eq!(read(list.clone()), "Workshop.mod\r\nDark UI.mod\r\nshoppingecon.mod\r\n");
+    h.ok(&["order", "233860", "Dark UI", "1"]);
+    assert_eq!(read(list.clone()), "Workshop.mod\r\nshoppingecon.mod\r\nDark UI.mod\r\n");
+    h.ok(&["disable", "233860", "Economy"]);
+    assert_eq!(read(list.clone()), "Workshop.mod\r\nDark UI.mod\r\n");
+    h.ok(&["restore", "233860"]);
+    assert_eq!(read(list), "Workshop.mod\r\n");
+}
+
+/// GTA V: scripts beside the game, packs in the copies that OpenIV.asi reads, and what only OpenIV can install.
+#[test]
+fn gta_mods_go_where_they_are_read() {
+    let h = Home::new("gta5");
+    let g = h.game(271590, "Grand Theft Auto V", &["GTA5.exe", "x64a.rpf", "x64/audio/a.rpf"]);
+    fs::create_dir_all(g.join("update")).unwrap();
+    fs::write(g.join("update/update.rpf"), "game").unwrap();
+    let zip = |n: &str, files: &[(&str, &str)]| h.zip(&format!("{n}.zip"), files).to_str().unwrap().to_string();
+    let install = |n: &str, files: &[(&str, &str)]| h.ok(&["install", "271590", &zip(n, files)]);
+    install("Trainer", &[("Trainer 1.0/Trainer.asi", "a"), ("Trainer 1.0/TrainerFiles/Plugins/a.dll", "d"), ("Trainer 1.0/Trainer.ini", "i")]);
+    assert!(g.join("Trainer.asi").is_file() && g.join("TrainerFiles/Plugins/a.dll").is_file());
+    install("Car", &[("Car/mycar/dlc.rpf", "r"), ("Car/readme.txt", "r")]);
+    assert_eq!(read(g.join("mods/update/x64/dlcpacks/mycar/dlc.rpf")), "r");
+    install("Whole", &[("Put this in the game/mods/update/update.rpf", "new"), ("Put this in the game/OpenIV.asi", "o")]);
+    assert_eq!(read(g.join("mods/update/update.rpf")), "new");
+    assert_eq!(read(g.join("update/update.rpf")), "game", "the game's own stays");
+    install("Script", &[("Script.net.dll", "s")]);
+    assert!(g.join("scripts/Script.net.dll").is_file());
+
+    for files in [&[("update/update.rpf/common/data/handling.meta", "m")][..], &[("a/Pack.oiv", "o")], &[("handling.meta", "m")]] {
+        let (ok, out) = h.run(&["install", "271590", &zip("Only OpenIV", files)]);
+        assert!(!ok && out.contains("only OpenIV installs"), "{out}");
+    }
+    let (ok, out) = h.run(&["install", "271590", &zip("Save", &[("SGTA50015", "s")])]);
+    assert!(!ok && out.contains("saved game"), "{out}");
+}
+
+/// Armored Core VI has the folders of ELDEN RING.
+#[test]
+fn armored_core_mods_are_for_me3() {
+    let h = Home::new("ac6");
+    let g = h.game(1888160, "ARMORED CORE VI FIRES OF RUBICON", &["Game/armoredcore6.exe", "Game/regulation.bin"]);
+    let install = |n: &str, files: &[(&str, &str)]| h.ok(&["install", "1888160", h.zip(&format!("{n}.zip"), files).to_str().unwrap()]);
+    install("Weapons", &[("parts/wp_0802.partsbnd.dcx", "p"), ("msg/engus/item.msgbnd.dcx", "t")]);
+    install("Loose", &[("wp_1730.tpf.dcx", "p")]);
+    install("Saves", &[("alt_saves.dll", "d")]);
+    for f in ["mod/parts/wp_0802.partsbnd.dcx", "mod/msg/engus/item.msgbnd.dcx", "mod/parts/wp_1730.tpf.dcx", "mods/alt_saves.dll"] {
+        assert!(g.join("Game").join(f).is_file(), "{f}");
+    }
+}

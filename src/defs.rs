@@ -114,6 +114,9 @@ pub struct GameDef {
     /// (see `patches`).
     #[serde(default)]
     pub patches: bool,
+    /// Helldivers 2: mods are patches of the game's bundles, numbered from 0 (see `patches`).
+    #[serde(default)]
+    pub bundles: bool,
     /// Where an Unreal game reads plugins (folders with an .uplugin); `expand` fills it in.
     #[serde(skip)]
     pub uplugins: Option<String>,
