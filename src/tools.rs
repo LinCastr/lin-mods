@@ -43,6 +43,7 @@ const KNOWN: &[(&str, &str)] = &[
     ("sf1edit", "SF1Edit"),
     ("xedit", "xEdit"),
     ("dyndolod", "DynDOLOD"),
+    ("msclinstaller", "MSCLoader"),
     ("texgen", "TexGen"),
     ("xlodgen", "xLODGen"),
     ("pandora behaviour engine", "Pandora"),

@@ -1344,8 +1344,8 @@ msgstr "Thunderstore no dio ningún código"
 msgid "this profile is for another game ({})"
 msgstr "este perfil es para otro juego ({})"
 
-msgid "Thunderstore packages are for BepInEx and MelonLoader games"
-msgstr "Los paquetes de Thunderstore son para juegos con BepInEx y MelonLoader"
+msgid "the app doesn't install Thunderstore packages in this game"
+msgstr "la aplicación no instala paquetes de Thunderstore en este juego"
 
 msgid "this profile is for another game ({theirs})"
 msgstr "este perfil es para otro juego ({theirs})"
@@ -2277,8 +2277,8 @@ msgstr "línea {}: se esperaba {what}"
 msgid "Mod Importer isn't needed: the app does what it does"
 msgstr "Mod Importer no hace falta: la aplicación hace lo que él hace"
 
-msgid "this mod is for Hell2Modding, another mod loader, which the app doesn't install"
-msgstr "este mod es para Hell2Modding, otro cargador de mods, que la aplicación no instala"
+msgid "this mod is for Hell2Modding: install it from Thunderstore, in the Browse tab"
+msgstr "este mod es para Hell2Modding: instálalo desde Thunderstore, en la pestaña Explorar"
 
 msgid " and {} more"
 msgstr " y {} más"
@@ -2381,3 +2381,9 @@ msgstr "el regulation.bin del propio juego fue modificado"
 
 msgid "they add names of their own to the same list"
 msgstr "añaden nombres propios a la misma lista"
+
+msgid "only {tool} installs this kind of mod: add it in the Tools tab and open the mod with it"
+msgstr "solo {tool} instala este tipo de mod: añádelo en la pestaña Herramientas y abre el mod con él"
+
+msgid "Thunderstore packages are for BepInEx and MelonLoader games"
+msgstr "Los paquetes de Thunderstore son para juegos con BepInEx y MelonLoader"

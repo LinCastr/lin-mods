@@ -3170,7 +3170,7 @@ fn elden_ring_starts_with_me3() {
     let rows = || rows_of(&fs::read(own.join("joined/regulation.bin")).unwrap());
     assert_eq!(rows(), [(1, 12), (2, 22), (3, 30), (4, 40)]);
     let out = h.ok(&["problems", "1245620"]);
-    assert!(out.contains("Old: its tables (regulation.bin) stay out: they are for version 1.10.1 of the game, and yours is 1.16.1"), "{out}");
+    assert!(out.contains("Old: its tables (regulation.bin) stay out: they are for version 1.10.0 of the game, and yours is 1.16.0"), "{out}");
     assert!(out.contains("Cheap: Rich changes the same values and wins, for being higher in the order: Prices 1"), "{out}");
     // The order decides, and a mod that is off isn't there.
     let list = h.ok(&["scripts", "1245620"]);
@@ -3241,4 +3241,255 @@ fn elden_ring_starts_with_me3() {
         h.ok(&["disable", "1245620", m]);
     }
     assert!(!own.exists());
+}
+
+/// Helldivers 2 reads the patches of a bundle until a number is missing, each with its three files.
+#[test]
+fn helldivers_patches_are_numbered() {
+    let h = Home::new("helldivers");
+    let g = h.game(553850, "Helldivers 2", &["bin/helldivers2.exe", "data/9ba626afa44a3aa3", "data/aaaaaaaaaaaaaaaa"]);
+    const A: &str = "9ba626afa44a3aa3.patch_";
+    const B: &str = "aaaaaaaaaaaaaaaa.patch_";
+    let at = |name: &str| g.join("data").join(name);
+    let install = |n: &str, files: &[(&str, &str)], more: &[&str]| {
+        let zip = h.zip(&format!("{n}.zip"), files);
+        h.ok(&[&["install"], more, &["553850", zip.to_str().unwrap()]].concat())
+    };
+    install("Armor", &[(&format!("x/{A}0"), "armor"), (&format!("x/{A}0.gpu_resources"), "armor gpu"), (&format!("x/{A}0.stream"), "armor stream"), ("x/readme.txt", "r")], &[]);
+    // Two patches of one bundle, and one of another with nothing beside it.
+    install("Sounds", &[(&format!("{A}0"), "s0"), (&format!("{A}1"), "s1"), (&format!("{B}0"), "b")], &[]);
+    assert_eq!([0, 1, 2].map(|n| read(at(&format!("{A}{n}")))), ["armor", "s0", "s1"]);
+    assert_eq!(read(at(&format!("{A}0.stream"))), "armor stream");
+    assert_eq!(read(at(&format!("{B}0"))), "b");
+    assert_eq!(read(at(&format!("{B}0.gpu_resources"))), "", "the game wants it");
+    assert!(!at(&format!("{A}3")).exists());
+
+    // No number is left out, and the first of the list wins: it is the last one read.
+    h.ok(&["order", "553850", "Armor", "1"]);
+    assert_eq!([0, 1, 2].map(|n| read(at(&format!("{A}{n}")))), ["s0", "s1", "armor"]);
+    h.ok(&["disable", "553850", "Sounds"]);
+    assert_eq!(read(at(&format!("{A}0"))), "armor");
+    assert!(!at(&format!("{A}1")).exists() && !at(&format!("{B}0")).exists());
+
+    // The author's options: only what is directly in the folder of each, and one of the versions of the second.
+    let manifest = r#"{"Version": 1, "Name": "Cape", "Options": [
+        {"Name": "Cape", "Description": "", "Include": ["Cape"]},
+        {"Name": "Color", "Description": "", "SubOptions": [{"Name": "Red", "Include": ["Color/Red"]}, {"Name": "Blue", "Include": ["Color\\Blue"]}]}]}"#;
+    let files: &[(&str, &str)] = &[("manifest.json", manifest), (&format!("Cape/{A}0"), "cape"), (&format!("Cape/Old/{A}0"), "old"), (&format!("Color/Red/{A}0"), "red"), (&format!("Color/Blue/{A}0"), "blue")];
+    install("Cape", files, &["--option", "What to install=Cape", "--option", "What to install=Color", "--option", "Color=Blue"]);
+    let got: Vec<String> = (0..3).map(|n| read(at(&format!("{A}{n}")))).collect();
+    assert!(got.contains(&"cape".into()) && got.contains(&"blue".into()) && got.contains(&"armor".into()), "{got:?}");
+    assert!(!at(&format!("{A}3")).exists());
+
+    // One that the user put there keeps its number.
+    h.ok(&["restore", "553850"]);
+    assert_eq!(fs::read_dir(g.join("data")).unwrap().count(), 2);
+    fs::write(at(&format!("{A}0")), "hers").unwrap();
+    install("Late", &[(&format!("{A}0"), "late")], &[]);
+    assert_eq!([0, 1].map(|n| read(at(&format!("{A}{n}")))), ["hers", "late"]);
+}
+
+/// Kenshi loads what `data/mods.cfg` names, in that order.
+#[test]
+fn kenshi_mods_are_turned_on() {
+    let h = Home::new("kenshi");
+    let g = h.game(233860, "Kenshi", &["kenshi_x64.exe", "data/gamedata.base"]);
+    let list = g.join("data/mods.cfg");
+    fs::write(&list, "Workshop.mod\r\n").unwrap();
+    let install = |n: &str, files: &[(&str, &str)]| h.ok(&["install", "233860", h.zip(&format!("{n}.zip"), files).to_str().unwrap()]);
+    install("Dark UI-1-2", &[("Dark UI/Dark UI.mod", "m"), ("Dark UI/gui/a.layout", "l"), ("readme.txt", "r")]);
+    install("Economy", &[("shoppingecon/shoppingecon.mod", "m")]);
+    assert_eq!(read(g.join("mods/Dark UI/gui/a.layout")), "l");
+    assert_eq!(read(list.clone()), "Workshop.mod\r\nDark UI.mod\r\nshoppingecon.mod\r\n");
+    h.ok(&["order", "233860", "Dark UI", "1"]);
+    assert_eq!(read(list.clone()), "Workshop.mod\r\nshoppingecon.mod\r\nDark UI.mod\r\n");
+    h.ok(&["disable", "233860", "Economy"]);
+    assert_eq!(read(list.clone()), "Workshop.mod\r\nDark UI.mod\r\n");
+    h.ok(&["restore", "233860"]);
+    assert_eq!(read(list), "Workshop.mod\r\n");
+}
+
+/// GTA V: scripts beside the game, packs in the copies that OpenIV.asi reads, and what only OpenIV can install.
+#[test]
+fn gta_mods_go_where_they_are_read() {
+    let h = Home::new("gta5");
+    let g = h.game(271590, "Grand Theft Auto V", &["GTA5.exe", "x64a.rpf", "x64/audio/a.rpf"]);
+    fs::create_dir_all(g.join("update")).unwrap();
+    fs::write(g.join("update/update.rpf"), "game").unwrap();
+    let zip = |n: &str, files: &[(&str, &str)]| h.zip(&format!("{n}.zip"), files).to_str().unwrap().to_string();
+    let install = |n: &str, files: &[(&str, &str)]| h.ok(&["install", "271590", &zip(n, files)]);
+    install("Trainer", &[("Trainer 1.0/Trainer.asi", "a"), ("Trainer 1.0/TrainerFiles/Plugins/a.dll", "d"), ("Trainer 1.0/Trainer.ini", "i")]);
+    assert!(g.join("Trainer.asi").is_file() && g.join("TrainerFiles/Plugins/a.dll").is_file());
+    install("Car", &[("Car/mycar/dlc.rpf", "r"), ("Car/readme.txt", "r")]);
+    assert_eq!(read(g.join("mods/update/x64/dlcpacks/mycar/dlc.rpf")), "r");
+    install("Whole", &[("Put this in the game/mods/update/update.rpf", "new"), ("Put this in the game/OpenIV.asi", "o")]);
+    assert_eq!(read(g.join("mods/update/update.rpf")), "new");
+    assert_eq!(read(g.join("update/update.rpf")), "game", "the game's own stays");
+    install("Script", &[("Script.net.dll", "s")]);
+    assert!(g.join("scripts/Script.net.dll").is_file());
+
+    for files in [&[("update/update.rpf/common/data/handling.meta", "m")][..], &[("a/Pack.oiv", "o")], &[("handling.meta", "m")]] {
+        let (ok, out) = h.run(&["install", "271590", &zip("Only OpenIV", files)]);
+        assert!(!ok && out.contains("only OpenIV installs"), "{out}");
+    }
+    let (ok, out) = h.run(&["install", "271590", &zip("Save", &[("SGTA50015", "s")])]);
+    assert!(!ok && out.contains("saved game"), "{out}");
+}
+
+/// Armored Core VI has the folders of ELDEN RING.
+#[test]
+fn armored_core_mods_are_for_me3() {
+    let h = Home::new("ac6");
+    let g = h.game(1888160, "ARMORED CORE VI FIRES OF RUBICON", &["Game/armoredcore6.exe", "Game/regulation.bin"]);
+    let install = |n: &str, files: &[(&str, &str)]| h.ok(&["install", "1888160", h.zip(&format!("{n}.zip"), files).to_str().unwrap()]);
+    install("Weapons", &[("parts/wp_0802.partsbnd.dcx", "p"), ("msg/engus/item.msgbnd.dcx", "t")]);
+    install("Loose", &[("wp_1730.tpf.dcx", "p")]);
+    install("Saves", &[("alt_saves.dll", "d")]);
+    for f in ["mod/parts/wp_0802.partsbnd.dcx", "mod/msg/engus/item.msgbnd.dcx", "mod/parts/wp_1730.tpf.dcx", "mods/alt_saves.dll"] {
+        assert!(g.join("Game").join(f).is_file(), "{f}");
+    }
+}
+
+/// XCOM 2 loads the mods that `DefaultModOptions.ini` names.
+#[test]
+fn xcom_mods_are_turned_on() {
+    let h = Home::new("xcom2");
+    let g = h.game(268500, "XCOM 2", &["XCom2-WarOfTheChosen/XComGame/Config/DefaultGame.ini"]);
+    let own = g.join("XCom2-WarOfTheChosen/XComGame");
+    let list = own.join("Config/DefaultModOptions.ini");
+    let install = |n: &str, files: &[(&str, &str)]| h.ok(&["install", "268500", h.zip(&format!("{n}.zip"), files).to_str().unwrap()]);
+    install("Evac", &[("EvacAll/EvacAll.XComMod", "m"), ("EvacAll/Config/XComGame.ini", "i")]);
+    assert!(own.join("Mods/EvacAll/Config/XComGame.ini").is_file());
+    assert_eq!(read(list.clone()), "[Engine.XComModOptions]\nActiveMods=\"EvacAll\"\n");
+    h.ok(&["remove", "268500", "Evac"]);
+    assert!(!list.exists());
+    fs::write(&list, "[Engine.XComModOptions]\r\nActiveMods=\"Hers\"\r\n").unwrap();
+    install("Camera", &[("FreeCamera/FreeCamera.XComMod", "m")]);
+    assert_eq!(read(list.clone()), "[Engine.XComModOptions]\r\nActiveMods=\"Hers\"\r\nActiveMods=\"FreeCamera\"\r\n");
+    h.ok(&["restore", "268500"]);
+    assert_eq!(read(list), "[Engine.XComModOptions]\r\nActiveMods=\"Hers\"\r\n");
+}
+
+/// State of Decay 2 reads .pak files and loose ones from the user's folder; KOTOR takes loose files, not patches of its lists.
+#[test]
+fn games_with_folders_of_their_own() {
+    let h = Home::new("own-folders");
+    h.game(495420, "State of Decay 2", &["StateOfDecay2/Content/Paks/a.pak", "StateOfDecay2/Binaries/Win64/a.exe"]);
+    let user = prefix(&h, 495420).join("drive_c/users/steamuser/AppData/Local/StateOfDecay2");
+    fs::create_dir_all(&user).unwrap();
+    let install = |app: &str, n: &str, files: &[(&str, &str)]| h.run(&["install", app, h.zip(&format!("{n}.zip"), files).to_str().unwrap()]);
+    let cooked = "Saved/Cooked/WindowsNoEditor/StateOfDecay2/Content";
+    assert!(install("495420", "Menu", &[("002-Menu_P.pak", "p")]).0);
+    assert!(install("495420", "Bounties", &[(&format!("StateOfDecay2/{cooked}/b.uasset"), "b")]).0);
+    assert!(install("495420", "Night", &[("Content/Art/n.uasset", "n")]).0);
+    for f in ["Saved/Paks/002-Menu_P.pak", &format!("{cooked}/b.uasset"), &format!("{cooked}/Art/n.uasset")] {
+        assert!(user.join(f).is_file(), "{f}");
+    }
+
+    let g = h.game(32370, "swkotor", &["swkotor.exe", "Override/a.txt", "modules/a.rim"]);
+    assert!(install("32370", "Skins", &[("Skins/PFBN01.tga", "t"), ("Skins/PFBN01.txi", "x")]).0);
+    assert!(g.join("Override/PFBN01.tga").is_file());
+    let (ok, out) = install("32370", "Patch", &[("tslpatchdata/changes.ini", "i"), ("tslpatchdata/a.uti", "u"), ("Install.exe", "e")]);
+    assert!(!ok && out.contains("only TSLPatcher installs"), "{out}");
+}
+
+/// Where the files of a mod go in games whose folders have their own rules.
+#[test]
+fn mods_are_put_where_each_game_reads_them() {
+    let h = Home::new("each-game");
+    let install = |app: &str, n: &str, files: &[(&str, &str)]| h.run(&["install", app, h.zip(&format!("{n}.zip"), files).to_str().unwrap()]);
+
+    // A mod of inZOI's own kit has an .uplugin too, and goes whole to the user's folder; the other ones, to the game's.
+    let g = h.game(2456740, "inZOI", &["BlueClient/Content/Paks/a.pak", "BlueClient/Binaries/Win64/a.exe"]);
+    let user = prefix(&h, 2456740).join("drive_c/users/steamuser/Documents/inZOI");
+    fs::create_dir_all(&user).unwrap();
+    assert!(install("2456740", "Kit", &[("Dress_1/mod_manifest.json", "{}"), ("Dress_1/Dress.uplugin", "{}"), ("Dress_1/Content/a.pak", "p")]).0);
+    assert!(user.join("Mods/Dress_1/Dress.uplugin").is_file() && user.join("Mods/Dress_1/Content/a.pak").is_file());
+    assert!(install("2456740", "Pak", &[("Towel_P.pak", "p")]).0);
+    assert!(g.join("BlueClient/Content/Paks/~mods/Towel_P.pak").is_file());
+
+    // Factorio's folder is in the home, not in a prefix.
+    h.game(427520, "Factorio", &["bin/x64/factorio"]);
+    fs::create_dir_all(h.0.join(".factorio")).unwrap();
+    assert!(install("427520", "Poles", &[("Poles_0.1/info.json", "{}"), ("Poles_0.1/data.lua", "d")]).0);
+    assert!(h.0.join(".factorio/mods/Poles_0.1/data.lua").is_file());
+
+    // Granblue Fantasy: Relink's are for Reloaded-II, which has to be there first.
+    h.game(881020, "Granblue Fantasy Relink", &["granblue_fantasy_relink.exe"]);
+    fs::create_dir_all(prefix(&h, 881020).join("drive_c/users/steamuser")).unwrap();
+    let config = "{\"ModId\": \"a.b\", \"ModName\": \"B\", \"SupportedAppId\": [\"granblue_fantasy_relink.exe\"], \"ModDependencies\": []}";
+    let (ok, out) = install("881020", "Bikini", &[("a.b/ModConfig.json", config), ("a.b/GBFR/data/model/a.mmesh", "m")]);
+    assert!(!ok && out.contains("Reloaded"), "{out}");
+
+    h.game(1659040, "HITMAN3", &["Retail/HITMAN3.exe"]);
+    let (ok, out) = install("1659040", "Ammo", &[("Ammo/manifest.json", "{}"), ("Ammo/content/chunk0/a.json", "{}")]);
+    assert!(!ok && out.contains("only Simple Mod Framework installs"), "{out}");
+}
+
+/// Packages of Thunderstore in games without a folder of BepInEx: the loader, the mods and what the user changed.
+#[test]
+fn packages_go_where_the_loader_reads_them() {
+    let h = Home::new("packages");
+    let g = h.game(1145350, "Hades II", &["Ship/Hades2.exe", "Content/Scripts/a.lua"]);
+    let manifest = |n: &str, v: &str| format!("{{\"name\": \"{n}\", \"version_number\": \"{v}\", \"dependencies\": []}}");
+    let install = |app: &str, file: &str, n: &str, v: &str, files: &[(&str, &str)]| {
+        let m = manifest(n, v);
+        let all: Vec<(&str, &str)> = [("manifest.json", m.as_str()), ("README.md", "r")].into_iter().chain(files.iter().copied()).collect();
+        h.ok(&["install", app, h.zip(&format!("{file}-{v}.zip"), &all).to_str().unwrap()])
+    };
+    install("1145350", "Hell2Modding-Hell2Modding", "Hell2Modding", "1.0.0", &[("ReturnOfModdingPack/d3d12.dll", "d")]);
+    assert!(g.join("Ship/d3d12.dll").is_file() && !g.join("Ship/ReturnOfModding").exists());
+    install("1145350", "Pony-Menu", "Menu", "1.0.0", &[("main.lua", "1"), ("old.lua", "1"), ("plugins_data/a.sjson", "s"), ("config/Pony-Menu.cfg", "new")]);
+    let rom = g.join("Ship/ReturnOfModding");
+    assert!(rom.join("plugins/Pony-Menu/manifest.json").is_file() && rom.join("plugins_data/Pony-Menu/a.sjson").is_file());
+    fs::write(rom.join("config/Pony-Menu.cfg"), "mine").unwrap();
+    install("1145350", "Pony-Menu", "Menu", "1.1.0", &[("plugins/main.lua", "2"), ("config/Pony-Menu.cfg", "new")]);
+    let read = |p: &str| fs::read_to_string(rom.join(p)).unwrap_or_default();
+    assert_eq!((read("plugins/Pony-Menu/main.lua"), read("config/Pony-Menu.cfg"), read("plugins/Pony-Menu/old.lua")), ("2".into(), "mine".into(), String::new()));
+    h.ok(&["remove", "1145350", "Menu"]);
+    assert!(!rom.join("plugins").exists() && read("config/Pony-Menu.cfg") == "mine");
+
+    let g = h.game(2379780, "Balatro", &["Balatro.exe"]);
+    let user = prefix(&h, 2379780).join("drive_c/users/steamuser/AppData/Roaming/Balatro");
+    fs::create_dir_all(&user).unwrap();
+    install("2379780", "Thunderstore-lovely", "lovely", "0.9.0", &[("winmm.dll", "d")]);
+    install("2379780", "A-Joker", "Joker", "1.0.0", &[("main.lua", "m"), ("lovely/a.toml", "t")]);
+    assert!(g.join("winmm.dll").is_file() && user.join("Mods/A-Joker/lovely/a.toml").is_file());
+}
+
+/// Fallout 76 has a list of archives, and Battle Brothers reads its mods packed.
+#[test]
+fn archives_are_listed_or_stay_packed() {
+    let h = Home::new("packed");
+    let install = |app: &str, n: &str, files: &[(&str, &str)]| h.ok(&["install", app, h.zip(&format!("{n}.zip"), files).to_str().unwrap()]);
+    h.game(1151340, "Fallout76", &["Fallout76.exe", "Data/SeventySix - ATX_Main.ba2"]);
+    let my = prefix(&h, 1151340).join("drive_c/users/steamuser/Documents/My Games/Fallout 76");
+    fs::create_dir_all(&my).unwrap();
+    let ini = my.join("Fallout76Custom.ini");
+    fs::write(&ini, "[Display]\r\nx=1\r\n[Archive]\r\nsResourceArchive2List = SeventySix - ATX_Main.ba2, Gone.ba2\r\n").unwrap();
+    install("1151340", "Glow", &[("Glow.ba2", "g")]);
+    install("1151340", "Map", &[("Map.ba2", "m")]);
+    let list = || fs::read_to_string(&ini).unwrap().lines().find(|l| l.starts_with("sRes")).unwrap_or_default().split_once('=').map(|(_, v)| v.trim().to_string()).unwrap_or_default();
+    assert_eq!(list(), "SeventySix - ATX_Main.ba2, Glow.ba2, Map.ba2");
+    h.ok(&["disable", "1151340", "Glow"]);
+    assert_eq!(list(), "SeventySix - ATX_Main.ba2, Map.ba2");
+    h.ok(&["enable", "1151340", "Glow"]);
+    h.ok(&["remove", "1151340", "Map"]);
+    assert_eq!(list(), "SeventySix - ATX_Main.ba2, Glow.ba2");
+    assert!(fs::read_to_string(&ini).unwrap().starts_with("[Display]\r\nx=1\r\n"));
+
+    let g = h.game(365360, "Battle Brothers", &["data/data_001.dat", "win32/BattleBrothers.exe"]);
+    install("365360", "Hooks", &[("Hooks/scripts/!mods_preload/a.nut", "a"), ("Hooks/ui/b.js", "b")]);
+    let mut zip = zip::ZipArchive::new(fs::File::open(g.join("data/Hooks.zip")).unwrap()).unwrap();
+    assert!(zip.len() == 2 && zip.by_name("scripts/!mods_preload/a.nut").is_ok());
+    let inner = fs::read(h.zip("mod_x.zip", &[("scripts/x.nut", "x")])).unwrap();
+    let outer = h.0.join("Outer.zip");
+    let mut z = zip::ZipWriter::new(fs::File::create(&outer).unwrap());
+    for n in ["mod_x.zip", "mod_y.zip"] {
+        z.start_file(n, zip::write::SimpleFileOptions::default()).unwrap();
+        z.write_all(&inner).unwrap();
+    }
+    z.finish().unwrap();
+    h.ok(&["install", "365360", outer.to_str().unwrap()]);
+    assert_eq!(fs::read(g.join("data/mod_y.zip")).unwrap(), inner);
 }

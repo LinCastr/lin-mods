@@ -263,12 +263,21 @@ fn plain_slug(s: &str) -> bool {
     !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
+/// Does the app know where the packages go in this game?
+fn takes_packages(g: &Game) -> bool {
+    match g.loader {
+        Loader::Smapi => false,
+        Loader::Files => g.def.is_some_and(|d| !d.packages.is_empty()),
+        Loader::BepInEx | Loader::MelonLoader => true,
+    }
+}
+
 /// Which of the games a package from a link (which doesn't say the game) is for: the
 /// first game, in the given order, whose community has the package.
 pub fn game_for<'a>(r: &PackageRef, games: &'a [Game]) -> Option<&'a Game> {
     games
         .iter()
-        .filter(|g| !matches!(g.loader, Loader::Smapi | Loader::Files))
+        .filter(|g| takes_packages(g))
         .find(|g| community_for(&g.steam).is_some_and(|c| in_community(&c, r)))
 }
 
@@ -280,8 +289,8 @@ pub fn installed(game: &Game, p: &Package) -> bool {
 
 /// Installs the package with its dependencies. Returns the records, root package last.
 pub fn install(game: &Game, r: &PackageRef, replace: bool, mut on_step: impl FnMut(&str)) -> Result<Vec<Record>> {
-    if matches!(game.loader, Loader::Smapi | Loader::Files) {
-        bail!("{}", tr!("Thunderstore packages are for BepInEx and MelonLoader games", "pacotes da Thunderstore são para jogos com BepInEx ou MelonLoader"));
+    if !takes_packages(game) {
+        bail!("{}", tr!("the app doesn't install Thunderstore packages in this game", "o app não instala pacotes da Thunderstore neste jogo"));
     }
     let list = resolve(r)?;
     let mut done = Vec::new();

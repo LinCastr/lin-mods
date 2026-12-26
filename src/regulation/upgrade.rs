@@ -296,8 +296,11 @@ fn after(theirs: &Table, older: &Table, newer: &Table, c: &Change, step: &Step, 
             (Some(_), None) => continue,
             (None, None) => now.clone(),
             (None, Some(r)) => {
-                kept.insert(format!("{} {}", c.name, key.0));
-                own(r)?
+                let row = own(r)?;
+                if row.data != now.data {
+                    kept.insert(format!("{} {}", c.name, key.0));
+                }
+                row
             }
             (Some(was), Some(r)) if was.data == r.data => now.clone(),
             (Some(was), Some(r)) => {
@@ -450,6 +453,14 @@ mod tests {
         let u = go(&base, &theirs, &[step]).unwrap();
         assert!(rows(&u) == [row(1, 10, 9), row(3, 30, 5)]);
         assert_eq!(u.kept, ["BehaviorParam 1 stamina"]);
+    }
+
+    #[test]
+    fn a_row_that_the_game_got_too_is_only_said_when_it_is_another() {
+        let (base, step) = game();
+        let theirs = |attack| file(OLD, vec![row(1, 10, 5), row(2, 20, 5), row(3, attack, 5), row(4, 40, 5)]);
+        assert!(go(&base, &theirs(30), std::slice::from_ref(&step)).unwrap().kept.is_empty());
+        assert_eq!(go(&base, &theirs(31), &[step]).unwrap().kept, ["BehaviorParam 3"]);
     }
 
     #[test]

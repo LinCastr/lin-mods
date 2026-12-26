@@ -114,6 +114,15 @@ pub struct GameDef {
     /// (see `patches`).
     #[serde(default)]
     pub patches: bool,
+    /// Helldivers 2: mods are patches of the game's bundles, numbered from 0 (see `patches`).
+    #[serde(default)]
+    pub bundles: bool,
+    /// The game reads its mods packed: the folder where a .zip of each goes. `inside` tells what is a mod.
+    pub zipped: Option<String>,
+    /// Where the files of a Thunderstore package go: what their path starts with ("" is all the others) and the folder.
+    /// `*` is the package's full name.
+    #[serde(default)]
+    pub packages: BTreeMap<String, String>,
     /// Where an Unreal game reads plugins (folders with an .uplugin); `expand` fills it in.
     #[serde(skip)]
     pub uplugins: Option<String>,
@@ -313,7 +322,11 @@ fn expand(d: &'static GameDef, dir: &Path) -> &'static GameDef {
     if n.mods.is_empty() {
         n.mods = format!("{paks}/~mods");
     }
-    n.roots.extend([p.clone(), "Engine".into()]);
+    n.roots.push("Engine".into());
+    // In some games, what is in the project's name goes to the user's folder instead.
+    if !d.beside.contains_key("Saved/") {
+        n.roots.push(p.clone());
+    }
     for (k, to) in [("LogicMods/", &paks), ("~mods/", &paks), ("Paks/", &format!("{p}/Content")), ("Content/", &p), ("Binaries/", &p), ("dwmapi.dll", &bin), ("ue4ss/", &bin)] {
         n.beside.entry(k.into()).or_insert_with(|| to.clone());
     }
@@ -329,7 +342,7 @@ fn expand(d: &'static GameDef, dir: &Path) -> &'static GameDef {
         n.dlls.push(format!("{bin}/{dll}"));
     }
     n.beside.entry("*.asi".into()).or_insert_with(|| bin.clone());
-    for ext in ["pak", "ucas", "utoc"] {
+    for ext in ["pak", "ucas", "utoc", "sig"] {
         n.loose.entry(ext.into()).or_insert_with(|| format!("{paks}/~mods"));
     }
     if n.marker.is_none() {

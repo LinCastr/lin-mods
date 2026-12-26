@@ -85,8 +85,8 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/dragonage.rs` | Dragon Age: Origins: override folder, .dazip add-ins and AddIns.xml. |
 | `src/witcher.rs` | The Witcher 3: compares the scripts of the mods with the game's, to find the ones of another version and the ones that change the same script. |
 | `src/join.rs` | The Witcher 3: joins the scripts that several mods change (three-way merge with the game's), into `Mods/mod0000_LinMods`. |
-| `src/patches.rs` | RE Engine: links that give the .pak files of mods the next patch numbers. |
-| `src/folders.rs` | The order of games whose mods have a folder each: `mods.settings` (The Witcher 3), `Mods/mod_order.txt` (Kingdom Come), `lml/mods.xml` (Red Dead Redemption 2), `mods/mod_load_order.txt` (Darktide), and the mods that are on in Owlcat's games. |
+| `src/patches.rs` | RE Engine and Helldivers 2: links that give the files of mods the next patch numbers. |
+| `src/folders.rs` | The order of games whose mods have a folder each: `mods.settings` (The Witcher 3), `Mods/mod_order.txt` (Kingdom Come), `lml/mods.xml` (Red Dead Redemption 2), `mods/mod_load_order.txt` (Darktide), `data/mods.cfg` (Kenshi), `DefaultModOptions.ini` (XCOM 2), and the mods that are on in Owlcat's games. |
 | `src/hades.rs` | Hades: reads `modfile.txt`, changes the game's files (Lua, SJSON, CSV) and keeps the clean ones (`Records::edited`). |
 | `src/darktide.rs` | Darktide: has the loader's own program (in Proton) make the game load the mods, after every update of it. |
 | `src/reloaded.rs` | Reloaded-II: its mods in `Reloaded-II/Mods/`, what they need (GitHub, GameBanana, its NuGet site), .NET in the prefix, `ReloadedII.json` and `AppConfig.json`. |
@@ -106,7 +106,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/generated.rs` | Files that mods create while the game runs: folder compared before and after "Play". |
 | `src/play.rs` | Starting a game as "Play" does, also from the entries of the applications menu (`desktop::add_profile`). |
 | `src/plugins.rs` | Plugins (.esp/.esm/.esl): libloadorder reads and writes the order in the prefix, libloot sorts it with LOOT's masterlists. |
-| `src/bethesda.rs` | Script extenders (their loader takes the launcher's place) and the .ini keys for loose files. `sync` runs after every change and before "Play". |
+| `src/bethesda.rs` | Script extenders (their loader takes the launcher's place) the .ini keys for loose files, and the list of archives of Fallout 76. `sync` runs after every change and before "Play". |
 | `src/mods.rs` | Listing mods (SMAPI/Thunderstore manifests, DLLs), enable/disable, uninstall. |
 | `src/install.rs` | Archive extraction (zip native; 7z/bsdtar for others) and file placement per loader. |
 | `src/deploy.rs` | Every write to a game folder: undo log, letter case of existing folders. |
@@ -225,7 +225,7 @@ Next / open:
   never tried in the game. The archives' reader (`archive.rs`) was never tried on the real `Data*.bhd`. After an update of
   the game, run `packaging/eldenring.py` with a new Smithbox (`docs/elden-ring-research.md`).
 - Not tried on the real thing yet: every game without a loader (Skyrim, Baldur's Gate 3, RE Engine, Unreal,
-  Elden Ring and Nightreign, Hades, Balatro, Project Zomboid, Darktide, Owlcat's games, The Sims 4, RimWorld), a real collection and Wabbajack list, the Nexus sign-in, tools, a real
+  Elden Ring and Nightreign, Hades, Balatro, Project Zomboid, Darktide, Owlcat's games, The Sims 4, RimWorld, GTA, Helldivers 2 and the others added with them), a real collection and Wabbajack list, the Nexus sign-in, tools, a real
   controller and Steam Deck, sharing a profile through Thunderstore, protontricks.
 - The GitHub repository is called linmods since 2026-12-26, and GitHub redirects the old addresses: don't create another one
   called lin-mods or lincast-mods, or the redirect ends. Updaters up to 0.2.4 refuse downloads from the new address (nobody
