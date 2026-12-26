@@ -59,7 +59,7 @@ fn store(g: &Game, w: What) -> PathBuf {
 }
 
 /// "~/..." is in the user's home; the rest is in the Windows user's folder.
-fn resolve(g: &Game, path: &str) -> Option<PathBuf> {
+pub fn resolve(g: &Game, path: &str) -> Option<PathBuf> {
     match path.strip_prefix("~/") {
         Some(p) => Some(steam::home().join(p)),
         None => Some(crate::plugins::user_dir(g)?.join(path)),

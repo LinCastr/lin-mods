@@ -143,6 +143,9 @@ impl Game {
     /// the home, and Unity's own place for AppData/LocalLow.
     pub fn user_dir(&self) -> Option<PathBuf> {
         let rel = self.def.filter(|_| self.loader == Loader::Files)?.user.as_ref()?;
+        if let Some(rel) = rel.strip_prefix("~/") {
+            return Some(crate::steam::home().join(rel));
+        }
         if !self.steam.uses_proton() {
             return Some(crate::steam::home().join(rel.strip_prefix("AppData/LocalLow/").map_or(rel.clone(), |r| format!(".config/unity3d/{r}"))));
         }

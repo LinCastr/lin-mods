@@ -7,6 +7,8 @@
 - More than 150 new games, among them GTA IV and V, Helldivers 2, Armored Core VI, Fallout 76, DOOM Eternal, PAYDAY 2,
   Silent Hill 2, Far Cry, God of War, STAR WARS Jedi, XCOM 2, Civilization VI, Kenshi, Factorio and Celeste. The list is in
   the README. Not tried in the games themselves.
+- The versions for Linux of Baldur's Gate 3 (the Steam Deck's), XCOM 2, Civilization VI, Total War: WARHAMMER III and THREE
+  KINGDOMS: the mods go to the folders that they read, which aren't the Windows ones. Not tried in the games themselves.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

@@ -159,6 +159,47 @@ pub struct GameDef {
     pub settings: Vec<String>,
     #[serde(default)]
     pub saves: Vec<String>,
+    /// What is different in the game's version for Linux. The first that is there is used.
+    #[serde(default)]
+    pub linux: Vec<Linux>,
+    /// The game only finds files with their names in lower case.
+    #[serde(default)]
+    pub lowercase: bool,
+}
+
+/// The keys that a version of the game for Linux has of its own; the others are the ones of the game.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Linux {
+    /// A file or folder that only this version has. Without it: whenever the game doesn't run in Proton.
+    pub has: Option<String>,
+    pub mods: Option<String>,
+    pub user: Option<String>,
+    pub modsettings: Option<String>,
+    pub roots: Option<Vec<String>>,
+    pub markers: Option<Vec<Marker>>,
+    pub loose: Option<BTreeMap<String, String>>,
+    pub saves: Option<Vec<String>>,
+    #[serde(default)]
+    pub lowercase: bool,
+}
+
+impl GameDef {
+    fn on_linux(&self, l: &Linux) -> GameDef {
+        let mut n = GameDef { linux: Vec::new(), lowercase: l.lowercase, ..self.clone() };
+        n.mods = l.mods.clone().unwrap_or(n.mods);
+        n.user = l.user.clone().or(n.user);
+        n.modsettings = l.modsettings.clone().or(n.modsettings);
+        n.roots = l.roots.clone().unwrap_or(n.roots);
+        n.markers = l.markers.clone().unwrap_or(n.markers);
+        n.loose = l.loose.clone().unwrap_or(n.loose);
+        n.saves = l.saves.clone().unwrap_or(n.saves);
+        // Loaders that are a .dll or an .exe.
+        n.dlls.clear();
+        n.needs.clear();
+        n.launch.clear();
+        n
+    }
 }
 
 /// The folder that holds `has` (a name or "*.ext") is a mod, and goes to the folder `to`.
@@ -208,7 +249,11 @@ fn parse(text: &str) -> Result<Vec<GameDef>> {
 }
 
 fn check(games: Vec<GameDef>) -> Result<Vec<GameDef>> {
-    for g in &games {
+    let linux: Vec<GameDef> = games.iter().flat_map(|g| g.linux.iter().map(|l| g.on_linux(l))).collect();
+    for g in games.iter().chain(&linux) {
+        if let Some(h) = g.linux.iter().filter_map(|l| l.has.as_ref()).find(|h| !is_safe(h)) {
+            bail!("{}: {}", g.name, tr!("{h:?} has to be a path inside the game folder", "{h:?} tem que ser um caminho dentro da pasta do jogo"));
+        }
         let dirs = [&g.mods].into_iter().filter(|m| !m.is_empty()).chain(g.folders.values()).chain(g.loose.values()).chain(g.beside.values().filter(|b| !b.is_empty())).chain(&g.roots).chain(&g.dlls).chain(g.markers.iter().map(|m| &m.to));
         for d in dirs {
             if !is_safe(d) {
@@ -294,6 +339,9 @@ pub fn find(g: &SteamGame) -> Option<&'static GameDef> {
         true => d.steam.contains(&g.appid),
         false => plain(&d.name) == name,
     })?;
+    if let Some(l) = d.linux.iter().find(|l| l.has.as_ref().map_or_else(|| !g.uses_proton(), |h| g.dir.join(h).exists())) {
+        return Some(keep(&g.dir, d.on_linux(l)));
+    }
     if d.unreal { Some(expand(d, &g.dir)) } else { Some(d) }
 }
 
@@ -312,7 +360,6 @@ fn config_folder(paks: &Path) -> &'static str {
 /// What every Unreal game has: .pak mods in Content/Paks/~mods, and UE4SS beside the program
 /// with its own folder of mods.
 fn expand(d: &'static GameDef, dir: &Path) -> &'static GameDef {
-    static DONE: Mutex<Vec<(PathBuf, GameDef, &'static GameDef)>> = Mutex::new(Vec::new());
     let Some(p) = unreal_project(dir) else { return d };
     let bin = format!("{p}/Binaries/Win64");
     // UE4SS kept its mods beside the program until version 3.
@@ -356,6 +403,12 @@ fn expand(d: &'static GameDef, dir: &Path) -> &'static GameDef {
         has: ["dwmapi.dll", "xinput1_3.dll", "UE4SS.dll"].map(|f| format!("{bin}/{f}")).into(),
         page: "https://github.com/UE4SS-RE/RE-UE4SS/releases".into(),
     });
+    keep(dir, n)
+}
+
+/// The definition for what is in the game folder now, made once and kept in memory.
+fn keep(dir: &Path, n: GameDef) -> &'static GameDef {
+    static DONE: Mutex<Vec<(PathBuf, GameDef, &'static GameDef)>> = Mutex::new(Vec::new());
     let mut done = DONE.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((.., known)) = done.iter().find(|(at, def, _)| at == dir && *def == n) {
         return known;
@@ -411,7 +464,7 @@ mod tests {
     fn bad_definitions_are_refused() {
         let def = |extra: &str| parse(&format!("[[game]]\nname = \"X\"\nloader = \"files\"\n{extra}\n"));
         assert!(def("mods = \"Data\"").is_ok());
-        for bad in ["mods = \"../x\"", "mods = \"/etc\"", "loose = { a = \"..\" }", "dlls = [\"../a.dll\"]", "nexus = \"a/b\"", "saves = [\"../x\"]", "saves = [\"~/\"]", "typo = 1", "launch = [{ name = \"x\", has = \"a\", program = \"a.exe\", with = \"b.exe\'; rm\" }]"] {
+        for bad in ["mods = \"../x\"", "mods = \"/etc\"", "loose = { a = \"..\" }", "dlls = [\"../a.dll\"]", "nexus = \"a/b\"", "saves = [\"../x\"]", "saves = [\"~/\"]", "linux = [{ mods = \"../x\" }]", "linux = [{ has = \"/etc\" }]", "typo = 1", "launch = [{ name = \"x\", has = \"a\", program = \"a.exe\", with = \"b.exe\'; rm\" }]"] {
             assert!(def(bad).is_err(), "{bad}");
         }
     }

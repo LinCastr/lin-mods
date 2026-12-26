@@ -34,21 +34,24 @@ impl SteamGame {
     /// behind when a native game was once opened through Proton (Stardew was such a
     /// case). So: there is an .exe in the folder and no Linux (ELF) executable.
     pub fn uses_proton(&self) -> bool {
-        let Ok(rd) = fs::read_dir(&self.dir) else { return false };
-        let mut exe = false;
-        for e in rd.flatten() {
-            let p = e.path();
-            if !p.is_file() {
-                continue;
+        if !self.dir.is_dir() {
+            return false;
+        }
+        // Some have their program in "bin" (Baldur's Gate 3), and some even further in.
+        for dir in [self.dir.clone(), self.dir.join("bin")] {
+            let mut exe = false;
+            for p in fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_file()) {
+                if p.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")) {
+                    exe = true;
+                } else if is_elf_executable(&p) {
+                    return false;
+                }
             }
-            if p.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")) {
-                exe = true;
-            } else if is_elf_executable(&p) {
-                return false;
+            if exe {
+                return true;
             }
         }
-        // Some have their program further in.
-        exe || crate::proton::prefix(self).is_some()
+        crate::proton::prefix(self).is_some()
     }
 }
 

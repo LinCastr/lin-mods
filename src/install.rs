@@ -375,6 +375,11 @@ fn place(game: &Game, mut plan: Plan, mut rec: Record, replace: bool, fresh: boo
         }
     }
 
+    if game.def.is_some_and(|d| d.lowercase) {
+        let lower = |p: &mut PathBuf| *p = PathBuf::from(p.to_string_lossy().to_lowercase());
+        plan.group.iter_mut().for_each(lower);
+        plan.units.iter_mut().chain(&mut plan.files).chain(&mut plan.configs).for_each(|(_, rel)| lower(rel));
+    }
     // Spell every path like the folder does, enabled or disabled.
     let (mut names, mut off_names) = (Names::new(&dir), Names::new(&off));
     let mut fit = |p: &mut PathBuf| {

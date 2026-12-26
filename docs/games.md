@@ -59,6 +59,8 @@ And these say where things go:
 | `zipped` | The folder where the game reads mods packed (`"data"`). The app puts there the `.zip` files that the archive has, or makes one from its files. `inside` tells what a mod has at its top; a name can end in `*`. |
 | `packages` | Where the files of a Thunderstore package go: what their path starts with (`"plugins/"`, or `""` for all the others) and the folder, where `*` is the full name of the package. What is in `config/` is only copied when it isn't there yet. |
 | `addins` | Dragon Age: Origins' `AddIns.xml`, in the Windows user's folder. |
+| `linux` | What is different in the game's version for Linux: a list of `{ has, mods, user, modsettings, roots, markers, loose, saves, lowercase }`, where each key takes the place of the game's. `has` is a file or folder that only that version has; without it, the entry is for when the game doesn't run in Proton. `user` and the others start with `"~/"`. `dlls`, `needs` and `launch` aren't used there. |
+| `lowercase` | `true` when the game only finds files whose names are in lower case. |
 | `dlls` | DLLs that Proton has to load from the game folder, when a mod brings them. |
 
 ```toml

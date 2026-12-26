@@ -1679,29 +1679,64 @@ fn pak(folder: &str, uuid: &str) -> Vec<u8> {
     out
 }
 
+fn linux_program(at: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    fs::create_dir_all(at.parent().unwrap()).unwrap();
+    fs::write(at, b"\x7fELF....").unwrap();
+    fs::set_permissions(at, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+fn zip_with_pak(h: &Home, name: &str, uuid: &str) -> String {
+    let p = h.0.join(format!("{name}.zip"));
+    let mut z = zip::ZipWriter::new(fs::File::create(&p).unwrap());
+    for (f, d) in [(format!("{name}.pak"), pak(name, uuid)), ("info.json".into(), b"{}".to_vec())] {
+        z.start_file(f, zip::write::SimpleFileOptions::default()).unwrap();
+        z.write_all(&d).unwrap();
+    }
+    z.finish().unwrap();
+    p.to_str().unwrap().to_string()
+}
+
+const BG3_LIST: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<save>\n    <region id=\"ModuleSettings\">\n        <node id=\"root\">\n            <children>\n                <node id=\"Mods\">\n                    <children>\n                        <node id=\"ModuleShortDesc\">\n                            <attribute id=\"Name\" type=\"LSString\" value=\"GustavX\"/>\n                            <attribute id=\"UUID\" type=\"guid\" value=\"cb555efe-2d9e-131f-8195-a89329d218ea\"/>\n                        </node>\n                    </children>\n                </node>\n            </children>\n        </node>\n    </region>\n</save>\n";
+
+/// The version for Linux reads its mods from the home, also when the Windows one left its prefix behind.
+#[test]
+fn baldurs_gate_3_for_linux() {
+    let h = Home::new("bg3-linux");
+    let g = h.game(1086940, "Baldurs Gate 3", &["Data/Gustav.pak"]);
+    linux_program(&g.join("bin/bg3"));
+    let old = prefix(&h, 1086940).join("drive_c/users/steamuser/AppData/Local/Larian Studios/Baldur's Gate 3/PlayerProfiles/Public");
+    fs::create_dir_all(&old).unwrap();
+    fs::write(old.join("modsettings.lsx"), BG3_LIST).unwrap();
+    let a = zip_with_pak(&h, "Alpha", "11111111-1111-1111-1111-111111111111");
+    let (ok, out) = h.run(&["install", "1086940", &a]);
+    assert!(!ok && out.contains("open Baldurs Gate 3 once"), "{out}");
+
+    let user = h.0.join(".local/share/Larian Studios/Baldur's Gate 3");
+    let list = user.join("PlayerProfiles/Public/modsettings.lsx");
+    fs::create_dir_all(list.parent().unwrap()).unwrap();
+    fs::write(&list, BG3_LIST).unwrap();
+    h.ok(&["install", "1086940", &a]);
+    assert!(user.join("Mods/Alpha.pak").is_file() && read(list.clone()).contains("Alpha"));
+    assert_eq!(read(old.join("modsettings.lsx")), BG3_LIST);
+    assert!(!h.ok(&["games"]).contains("Proton"));
+    h.ok(&["restore", "1086940"]);
+    assert!(!user.join("Mods/Alpha.pak").exists() && read(list) == BG3_LIST);
+}
+
 /// The .pak goes to the Windows user's folder and to the game's list, and leaves both.
 #[test]
 fn baldurs_gate_3_mods_go_in_the_games_list() {
     let h = Home::new("bg3");
     let g = h.game(1086940, "Baldurs Gate 3", &["bin/bg3.exe", "Data/Gustav.pak"]);
-    let zip = |name: &str, uuid: &str| {
-        let p = h.0.join(format!("{name}.zip"));
-        let mut z = zip::ZipWriter::new(fs::File::create(&p).unwrap());
-        for (f, d) in [(format!("{name}.pak"), pak(name, uuid)), ("info.json".into(), b"{}".to_vec())] {
-            z.start_file(f, zip::write::SimpleFileOptions::default()).unwrap();
-            z.write_all(&d).unwrap();
-        }
-        z.finish().unwrap();
-        p.to_str().unwrap().to_string()
-    };
-    let (a, b) = (zip("Alpha", "11111111-1111-1111-1111-111111111111"), zip("Beta", "22222222-2222-2222-2222-222222222222"));
+    let (a, b) = (zip_with_pak(&h, "Alpha", "11111111-1111-1111-1111-111111111111"), zip_with_pak(&h, "Beta", "22222222-2222-2222-2222-222222222222"));
     let (ok, out) = h.run(&["install", "1086940", &a]);
     assert!(!ok && out.contains("open Baldurs Gate 3 once"), "{out}");
 
     let user = prefix(&h, 1086940).join("drive_c/users/steamuser/AppData/Local/Larian Studios/Baldur's Gate 3");
     let list = user.join("PlayerProfiles/Public/modsettings.lsx");
     fs::create_dir_all(list.parent().unwrap()).unwrap();
-    let vanilla = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<save>\n    <region id=\"ModuleSettings\">\n        <node id=\"root\">\n            <children>\n                <node id=\"Mods\">\n                    <children>\n                        <node id=\"ModuleShortDesc\">\n                            <attribute id=\"Name\" type=\"LSString\" value=\"GustavX\"/>\n                            <attribute id=\"UUID\" type=\"guid\" value=\"cb555efe-2d9e-131f-8195-a89329d218ea\"/>\n                        </node>\n                    </children>\n                </node>\n            </children>\n        </node>\n    </region>\n</save>\n";
+    let vanilla = BG3_LIST;
     fs::write(&list, vanilla).unwrap();
     h.ok(&["install", "1086940", &a]);
     h.ok(&["install", "1086940", &b]);
@@ -3368,6 +3403,32 @@ fn xcom_mods_are_turned_on() {
     assert_eq!(read(list.clone()), "[Engine.XComModOptions]\r\nActiveMods=\"Hers\"\r\nActiveMods=\"FreeCamera\"\r\n");
     h.ok(&["restore", "268500"]);
     assert_eq!(read(list), "[Engine.XComModOptions]\r\nActiveMods=\"Hers\"\r\n");
+}
+
+/// The versions for Linux of these games have folders of their own.
+#[test]
+fn games_with_a_version_for_linux() {
+    let h = Home::new("for-linux");
+    let install = |app: &str, n: &str, files: &[(&str, &str)]| h.ok(&["install", app, h.zip(&format!("{n}.zip"), files).to_str().unwrap()]);
+    let g = h.game(268500, "XCOM 2", &["XCOM2.sh", "share/data/xcomgame/config/defaultgame.ini", "share/data/xcom2-warofthechosen/xcomgame/config/defaultmodoptions.ini"]);
+    linux_program(&g.join("bin/XCOM2"));
+    let own = g.join("share/data/xcom2-warofthechosen/xcomgame");
+    install("268500", "Evac", &[("EvacAll/EvacAll.XComMod", "m"), ("EvacAll/Config/XComGame.ini", "i")]);
+    assert!(own.join("mods/evacall/config/xcomgame.ini").is_file() && !g.join("XCom2-WarOfTheChosen").exists());
+    assert_eq!(read(own.join("config/defaultmodoptions.ini")), "[Engine.XComModOptions]\nActiveMods=\"evacall\"\n");
+    h.ok(&["restore", "268500"]);
+    assert!(!own.join("mods/evacall").exists());
+
+    let g = h.game(1142710, "Total War WARHAMMER III", &["TotalWarhammer3.sh", "share/data/data/data.pack"]);
+    install("1142710", "Skins", &[("skins.pack", "p")]);
+    assert!(g.join("share/data/data/skins.pack").is_file() && !g.join("data").exists());
+
+    let g = h.game(289070, "Sid Meier's Civilization VI", &[]);
+    linux_program(&g.join("Civ6"));
+    let user = h.0.join(".local/share/aspyr-media/Sid Meier's Civilization VI");
+    fs::create_dir_all(&user).unwrap();
+    install("289070", "Interface", &[("CQUI/cqui.modinfo", "m"), ("CQUI/Assets/a.lua", "a")]);
+    assert!(user.join("Mods/CQUI/Assets/a.lua").is_file());
 }
 
 /// State of Decay 2 reads .pak files and loose ones from the user's folder; KOTOR takes loose files, not patches of its lists.

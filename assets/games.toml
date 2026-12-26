@@ -3,7 +3,7 @@
 
 # One more at each change of this file: installed copies read the list of the repository, and
 # leave it out when it is older than the one they came with.
-revision = 2
+revision = 3
 
 [[game]]
 name = "Stardew Valley"
@@ -226,6 +226,10 @@ dlls = ["bin/DWrite.dll"]
 saves = ["AppData/Local/Larian Studios/Baldur's Gate 3/PlayerProfiles/Public/Savegames"]
 needs = [
     { name = "Native Mod Loader", mods = "bin/NativeMods/", has = ["bin/bink2w64_original.dll"], page = "https://www.nexusmods.com/baldursgate3/mods/944" },
+]
+# Steam Deck's version, which Steam installs there in the place of the Windows one.
+linux = [
+    { has = "bin/bg3", user = "~/.local/share/Larian Studios/Baldur's Gate 3", modsettings = "~/.local/share/Larian Studios/Baldur's Gate 3/PlayerProfiles/Public/modsettings.lsx", saves = ["~/.local/share/Larian Studios/Baldur's Gate 3/PlayerProfiles/Public/Savegames"] },
 ]
 
 [[game]]
@@ -1390,6 +1394,11 @@ nexus = "xcom2"
 mods = "XCom2-WarOfTheChosen/XComGame/Mods"
 roots = ["XCom2-WarOfTheChosen", "XComGame"]
 markers = [{ has = "*.XComMod", to = "XCom2-WarOfTheChosen/XComGame/Mods" }]
+# Feral's version, with and without War of the Chosen. Its folders are all in lower case.
+linux = [
+    { has = "share/data/xcom2-warofthechosen", mods = "share/data/xcom2-warofthechosen/xcomgame/mods", roots = ["share"], markers = [{ has = "*.XComMod", to = "share/data/xcom2-warofthechosen/xcomgame/mods" }], lowercase = true },
+    { has = "share/data/xcomgame", mods = "share/data/xcomgame/mods", roots = ["share"], markers = [{ has = "*.XComMod", to = "share/data/xcomgame/mods" }], lowercase = true },
+]
 
 [[game]]
 name = "Divinity: Original Sin 2 - Definitive Edition"
@@ -1645,6 +1654,7 @@ nexus = "totalwarwarhammer3"
 mods = "data"
 roots = ["data"]
 loose = { "pack" = "data" }
+linux = [{ has = "share/data/data", mods = "share/data/data", roots = ["share"], loose = { "pack" = "share/data/data" } }]
 
 [[game]]
 name = "Total War: THREE KINGDOMS"
@@ -1654,6 +1664,7 @@ nexus = "totalwarthreekingdoms"
 mods = "data"
 roots = ["data"]
 loose = { "pack" = "data" }
+linux = [{ has = "share/data/data", mods = "share/data/data", roots = ["share"], loose = { "pack" = "share/data/data" } }]
 
 [[game]]
 name = "The Sims 3"
@@ -2321,6 +2332,8 @@ nexus = "civilisationvi"
 user = "Documents/My Games/Sid Meier's Civilization VI"
 markers = [{ has = "*.modinfo", to = ".linmods-user/Mods" }]
 roots = ["Base", "DLC"]
+# Aspyr's version.
+linux = [{ user = "~/.local/share/aspyr-media/Sid Meier's Civilization VI", roots = [] }]
 
 [[game]]
 name = "Teardown"

@@ -368,8 +368,10 @@ fn kenshi(g: &Game) -> Result<()> {
 /// XCOM 2 loads the mods that this file names, by their .XComMod.
 fn xcom(g: &Game) -> Result<()> {
     let recs = records::load(g.steam.appid);
-    let mine = named(&recs, "XCom2-WarOfTheChosen/XComGame/Mods", "XComMod").into_iter().map(|n| format!("ActiveMods=\"{n}\"")).collect();
-    launcher_list(g, "XCom2-WarOfTheChosen/XComGame/Config/DefaultModOptions.ini", "[Engine.XComModOptions]", recs, mine)
+    let mine = named(&recs, g.mods_rel(), "XComMod").into_iter().map(|n| format!("ActiveMods=\"{n}\"")).collect();
+    let list = std::path::Path::new(g.mods_rel()).with_file_name("Config").join("DefaultModOptions.ini").to_string_lossy().to_string();
+    let list = if g.def.is_some_and(|d| d.lowercase) { list.to_lowercase() } else { list };
+    launcher_list(g, &list, "[Engine.XComModOptions]", recs, mine)
 }
 
 const OWLCAT_MODS: &str = "Modifications";

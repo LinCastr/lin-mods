@@ -23,7 +23,7 @@ struct Module {
 /// The file with the list, for the games that have one.
 fn list_file(g: &Game) -> Option<PathBuf> {
     let rel = g.def.filter(|_| g.loader == crate::games::Loader::Files)?.modsettings.as_ref()?;
-    Some(crate::plugins::user_dir(g)?.join(rel))
+    crate::sets::resolve(g, rel)
 }
 
 pub fn applies(g: &Game) -> bool {
