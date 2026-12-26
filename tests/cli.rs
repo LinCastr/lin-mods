@@ -3165,7 +3165,7 @@ fn elden_ring_starts_with_me3() {
     let rows = || rows_of(&fs::read(own.join("joined/regulation.bin")).unwrap());
     assert_eq!(rows(), [(1, 12), (2, 22), (3, 30), (4, 40)]);
     let out = h.ok(&["problems", "1245620"]);
-    assert!(out.contains("Old: its tables (regulation.bin) stay out: they are for version 1.10.1 of the game, and yours is 1.16.1"), "{out}");
+    assert!(out.contains("Old: its tables (regulation.bin) stay out: they are for version 1.10.0 of the game, and yours is 1.16.0"), "{out}");
     assert!(out.contains("Cheap: Rich changes the same values and wins, for being higher in the order: Prices 1"), "{out}");
     // The order decides, and a mod that is off isn't there.
     let list = h.ok(&["scripts", "1245620"]);

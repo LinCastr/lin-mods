@@ -31,14 +31,14 @@ pub struct Regulation {
     /// `None` when the file wasn't encrypted, which tools accept too.
     iv: Option<[u8; 16]>,
     packed: bool,
-    /// Of the game that the file was made for: 11601000 is 1.16.1.
+    /// Of the game that the file was made for: 11611000 is 1.16.1.
     pub version: u64,
     bnd: Bnd,
 }
 
 /// As the game shows it.
 pub fn version_text(v: u64) -> String {
-    format!("{}.{:02}.{}", v / 10_000_000, v / 100_000 % 100, v / 1000 % 100)
+    format!("{}.{:02}.{}", v / 10_000_000, v / 100_000 % 100, v / 10_000 % 10)
 }
 
 impl Regulation {
@@ -529,7 +529,7 @@ mod tests {
     fn reads_what_it_writes() {
         let r = with(vec![row(1, 10, 5), row(2, 20, 5)]);
         assert_eq!((r.version, r.iv, r.packed), (VERSION, Some([7; 16]), true));
-        assert_eq!(version_text(r.version), "1.16.1");
+        assert_eq!([r.version, 11_611_000, 10_330_078].map(version_text), ["1.16.0", "1.16.1", "1.03.3"]);
         let again = Regulation::read(&r.write(&HashMap::new()).unwrap()).unwrap();
         assert!(again.bnd.raw() == r.bnd.raw());
         assert!(Regulation::read(b"not a regulation at all, but longer than its key").is_err());

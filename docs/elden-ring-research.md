@@ -74,9 +74,16 @@ alone keeps its own launcher.
   joined line by line.
 - 185 of the 194 tables of 1.16.1 (in the file of a real mod, which changes the other 9) were taken back to 1.00 step by step, and
   every hash of Smithbox that was checked on the way matched.
-  A mod made for 1.10.1 and brought back to 1.16.1 differs from the game's file only in what it changed.
+  A mod made for 1.10.0 and brought back to 1.16.1 differs from the game's file only in what it changed.
 - Texts and events have no version in them. Between tools, events also differ in numbers that the game doesn't use, which are
   ignored.
+
+Joining was checked from the outside too, with real files as the game's own. Three mods with random changes, written by
+[soulstruct](https://github.com/Grimrukh/soulstruct), were installed with the app, and its files were read without its code: in
+six runs, every row of the 194 tables, every text and every event was what it should be, and the app named every clash. With the
+mods in another order the same check fails, as it should. For old mods, a second program took 137 tables back to 1.10.0 by
+itself, changed them, and in four runs the app brought back exactly those changes. The other tables change their fields on the
+way, and only have the check by hashes.
 
 Tested with files made for it, with the files of real mods, and with the real me3 up to the point where it calls Proton. **Not
 tested in the game**: the four questions at the end are still open. Nor were the archives of the game (`Data*.bhd`) read yet: the
