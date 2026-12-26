@@ -317,8 +317,8 @@ fn expand(d: &'static GameDef, dir: &Path) -> &'static GameDef {
         n.mods = format!("{paks}/~mods");
     }
     n.roots.push("Engine".into());
-    // The user's folder of the game has folders of the same names, and some read mods there.
-    if d.user.is_none() {
+    // In some games, what is in the project's name goes to the user's folder instead.
+    if !d.beside.contains_key("Saved/") {
         n.roots.push(p.clone());
     }
     for (k, to) in [("LogicMods/", &paks), ("~mods/", &paks), ("Paks/", &format!("{p}/Content")), ("Content/", &p), ("Binaries/", &p), ("dwmapi.dll", &bin), ("ue4ss/", &bin)] {

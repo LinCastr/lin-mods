@@ -220,7 +220,25 @@ Games without a loader work too when the app knows where their mods go:
 - **Pathfinder: Kingmaker** and **Wrath of the Righteous**, **Warhammer 40,000: Rogue Trader** and **Darktide**,
   **Jagged Alliance 3**, **Daggerfall Unity**
 - **Hades** and **Hades II** (mods with a `modfile.txt`, without Mod Importer; not the ones for Hell2Modding)
-- **Balatro**, **Project Zomboid**, **Slay the Spire 2**, **RimWorld**, **The Sims 4**
+- **Balatro**, **Project Zomboid**, **Slay the Spire 2**, **RimWorld**, **The Sims** 3 and 4, **Celeste** (with
+  Everest), **Factorio**, **Cities: Skylines**, **Kerbal Space Program**, **Starbound**, **Kenshi**, **BATTLETECH**,
+  **Darkest Dungeon**, **Planet Zoo**, **My Summer Car** and **My Winter Car**, **Lobotomy Corporation**
+- **Grand Theft Auto** IV and V (ScriptHookV, ASI, .NET scripts and `mods`; what goes inside an `.rpf` needs OpenIV),
+  **Red Dead Redemption**
+- **Helldivers 2** (patches are numbered by the app), **Armored Core VI** (with me3), **Dark Souls** Prepare to Die,
+  Remastered and II, **Resident Evil** 5 and 6, **Dragon's Dogma**, **NieR:Automata**, **Granblue Fantasy: Relink**
+  (with Reloaded-II), **Final Fantasy XV**
+- **God of War**, **Ghost of Tsushima**, **Horizon Zero Dawn**, **Batman: Arkham Knight**, **Dying Light** 1 and 2,
+  **Prey**, **State of Decay** 1 and 2, **Crimson Desert** (`.asi` mods), **inZOI**
+- **STAR WARS Jedi** Fallen Order and Survivor, **Ace Combat 7**, **Kingdom Hearts III**, **Code Vein**, **Sifu**,
+  **Lies of P**, **WUCHANG**, **MechWarrior 5**, **DRAGON BALL** Z: Kakarot and Sparking! ZERO
+- **The Witcher** 1 and 2, **Knights of the Old Republic** I and II, **Dragon Age II**, **Vampire: Bloodlines**, **Divinity:
+  Original Sin 2**, **Pillars of Eternity II**, **Grim Dawn**, **XCOM 2** (War of the Chosen), **X4**, **Anno 1800**,
+  **Jurassic World Evolution 2**, **Mount & Blade: Warband**, **Total War** WARHAMMER III and THREE KINGDOMS
+
+Most mods of these only go in with a tool of their own, and the app says which one to add in the Tools tab: **Mass Effect**
+Legendary Edition and Andromeda, **Dragon Age** Inquisition and The Veilguard, **Battlefront II**, **Marvel's Spider-Man**,
+**Metal Gear Solid V** and **HITMAN**. The app installs the ones that only go beside the game, like ReShade.
 
 Mods of Bannerlord also have to be ticked in the game's own launcher, and the ones of Project Zomboid, Jagged Alliance 3
 and Daggerfall Unity in the game's menu of mods. Mods for Red Dead Redemption 2 are for the

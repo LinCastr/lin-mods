@@ -4,6 +4,11 @@
 
 - **The app is now called linmods** (it was lin-mods). Settings, mods, profiles and downloads move
   over the first time it opens.
+- More than 70 new games, among them GTA IV and V, Helldivers 2, Armored Core VI, Dark Souls Remastered, God of War, STAR
+  WARS Jedi, XCOM 2, Kenshi, Factorio and Celeste. The list is in the README. Not tried in the games themselves.
+- Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that
+  the author gives.
+- Mods that only a tool of their own can install (OpenIV, Frosty, Overstrike and others) say which tool it is.
 - The Witcher 3: the app says when a mod was made for another version of the game, or changes the same script as
   another mod, as soon as it is installed and on the game's page. The game only said so when it opened.
 - The Witcher 3: when two mods change different parts of the same script, the app makes one with the changes of both,

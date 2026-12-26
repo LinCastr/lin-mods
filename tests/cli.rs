@@ -3387,3 +3387,36 @@ fn games_with_folders_of_their_own() {
     let (ok, out) = install("32370", "Patch", &[("tslpatchdata/changes.ini", "i"), ("tslpatchdata/a.uti", "u"), ("Install.exe", "e")]);
     assert!(!ok && out.contains("only TSLPatcher installs"), "{out}");
 }
+
+/// Where the files of a mod go in games whose folders have their own rules.
+#[test]
+fn mods_are_put_where_each_game_reads_them() {
+    let h = Home::new("each-game");
+    let install = |app: &str, n: &str, files: &[(&str, &str)]| h.run(&["install", app, h.zip(&format!("{n}.zip"), files).to_str().unwrap()]);
+
+    // A mod of inZOI's own kit has an .uplugin too, and goes whole to the user's folder; the other ones, to the game's.
+    let g = h.game(2456740, "inZOI", &["BlueClient/Content/Paks/a.pak", "BlueClient/Binaries/Win64/a.exe"]);
+    let user = prefix(&h, 2456740).join("drive_c/users/steamuser/Documents/inZOI");
+    fs::create_dir_all(&user).unwrap();
+    assert!(install("2456740", "Kit", &[("Dress_1/mod_manifest.json", "{}"), ("Dress_1/Dress.uplugin", "{}"), ("Dress_1/Content/a.pak", "p")]).0);
+    assert!(user.join("Mods/Dress_1/Dress.uplugin").is_file() && user.join("Mods/Dress_1/Content/a.pak").is_file());
+    assert!(install("2456740", "Pak", &[("Towel_P.pak", "p")]).0);
+    assert!(g.join("BlueClient/Content/Paks/~mods/Towel_P.pak").is_file());
+
+    // Factorio's folder is in the home, not in a prefix.
+    h.game(427520, "Factorio", &["bin/x64/factorio"]);
+    fs::create_dir_all(h.0.join(".factorio")).unwrap();
+    assert!(install("427520", "Poles", &[("Poles_0.1/info.json", "{}"), ("Poles_0.1/data.lua", "d")]).0);
+    assert!(h.0.join(".factorio/mods/Poles_0.1/data.lua").is_file());
+
+    // Granblue Fantasy: Relink's are for Reloaded-II, which has to be there first.
+    h.game(881020, "Granblue Fantasy Relink", &["granblue_fantasy_relink.exe"]);
+    fs::create_dir_all(prefix(&h, 881020).join("drive_c/users/steamuser")).unwrap();
+    let config = "{\"ModId\": \"a.b\", \"ModName\": \"B\", \"SupportedAppId\": [\"granblue_fantasy_relink.exe\"], \"ModDependencies\": []}";
+    let (ok, out) = install("881020", "Bikini", &[("a.b/ModConfig.json", config), ("a.b/GBFR/data/model/a.mmesh", "m")]);
+    assert!(!ok && out.contains("Reloaded"), "{out}");
+
+    h.game(1659040, "HITMAN3", &["Retail/HITMAN3.exe"]);
+    let (ok, out) = install("1659040", "Ammo", &[("Ammo/manifest.json", "{}"), ("Ammo/content/chunk0/a.json", "{}")]);
+    assert!(!ok && out.contains("only Simple Mod Framework installs"), "{out}");
+}

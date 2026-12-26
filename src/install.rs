@@ -887,8 +887,11 @@ const OF_A_TOOL: &[(&str, &[&str])] = &[
     ("OpenIV", &["oiv", "ymt", "ytd", "ydd", "ydr", "yft", "wtd", "wdr", "wft", "meta"]),
     ("Frosty Mod Manager", &["fbmod", "fbcollection"]),
     ("DAI Mod Manager", &["daimod"]),
-    ("Overstrike", &["smpcmod", "mmpcmod", "suit", "suit_style", "modular", "stage"]),
+    ("Overstrike", &["smpcmod", "mmpcmod", "suit", "suit_style", "modular", "stage", "script"]),
     ("SnakeBite", &["mgsv"]),
+    ("Flagrum", &["ffmod", "fmod"]),
+    ("The Sims 3 Launcher", &["sims3pack"]),
+    ("Simple Mod Framework", &["rpkg"]),
     ("ME3Tweaks Mod Manager", &["m3m", "m3za"]),
 ];
 
@@ -896,6 +899,11 @@ const OF_A_TOOL: &[(&str, &[&str])] = &[
 fn tool_for(files: &[PathBuf]) -> Option<&'static str> {
     if files.iter().any(|f| name_of(f).eq_ignore_ascii_case("moddesc.ini")) {
         return Some("ME3Tweaks Mod Manager");
+    }
+    // Hitman's: "content/chunk0/a.json".
+    let chunk = |c: &std::ffi::OsStr| c.to_string_lossy().strip_prefix("chunk").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+    if files.iter().filter_map(|f| f.parent()).any(|d| d.iter().any(chunk)) {
+        return Some("Simple Mod Framework");
     }
     let has = |exts: &[&str]| files.iter().any(|f| f.extension().is_some_and(|e| exts.iter().any(|x| e.eq_ignore_ascii_case(x))));
     OF_A_TOOL.iter().find(|(_, exts)| has(exts)).map(|(tool, _)| *tool)
@@ -996,6 +1004,9 @@ fn plan_files(def: &GameDef, root: &Path, stem: &str) -> Result<Plan> {
     if let Some(to) = &def.uplugins {
         for p in rels.iter().filter(|r| r.extension().is_some_and(|e| e.eq_ignore_ascii_case("uplugin"))) {
             let d = p.parent().unwrap_or(Path::new(""));
+            if whole.iter().any(|w| d.starts_with(w)) {
+                continue;
+            }
             let name = if d.as_os_str().is_empty() { p.file_stem().unwrap_or_default().to_string_lossy().to_string() } else { name_of(d) };
             plan.files.extend(files.iter().filter_map(|f| Some((f.clone(), Path::new(to).join(&name).join(rel(f).strip_prefix(d).ok()?)))));
         }

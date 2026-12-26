@@ -36,7 +36,7 @@ for the first of these that it finds:
 | `markers` | The same for games whose kinds of mod go to different folders: a list of `{ has = "Info.json", to = "Mods" }`. `has` can be `"*.ext"`. The first that a folder has says where it goes. `versions = true`: it may be in a folder of the mod named as a version of the game (`42`). `all = true`: folders with the same name are different mods, not versions to choose from. |
 | `inside` | What a mod puts directly in `mods`: folder names, or `"*.ext"`. |
 | `beside` | A file, a folder (`"Name/"`) or `"*.ext"`, and where the folder of the archive that has it goes. Names come before `"*.ext"`. |
-| `loose` | Loose files by extension (`pak`, or a longer `"partsbnd.dcx"`), and the folder each goes to. When they come in several folders, the app asks which. |
+| `loose` | Loose files by extension (`pak`, a longer `"partsbnd.dcx"`, or a name with a `*` in it, `"pl*.dat"`), and the folder each goes to. When they come in several folders, the app asks which. |
 
 And these say where things go:
 
@@ -53,8 +53,9 @@ And these say where things go:
 | `launch` | Programs that have to start in the place of the game's: `{ name, has, program, with, args }`. When the file `has` is in the game folder, the app shows the launch option that starts `with` instead of `program`. |
 | `needs` | What some mods don't work without: `{ name, mods, has, page }`. When a mod that is on has files like `mods` (`"folder/"` or `"*.ext"`) and none of the files of `has` is in the game folder, the app says so, with a link to `page`. |
 | `lml` | `true` for Red Dead Redemption 2, whose archives mix several kinds of mod. The other keys about where files go aren't used. |
-| `me3` | The name that [me3](https://github.com/garyttierney/me3) gives the game (`eldenring`, `nightreign`). The app offers to install it and starts the game with it: `Game/mod` is its package, and the `.dll` files in `Game/mods` its natives. |
+| `me3` | The name that [me3](https://github.com/garyttierney/me3) gives the game (`eldenring`, `nightreign`, `armoredcore6`). The app offers to install it and starts the game with it: `Game/mod` is its package, and the `.dll` files in `Game/mods` its natives. |
 | `patches` | `true` for the RE Engine: a mod's `.pak` files are linked in the game folder as the next patches of the game. |
+| `bundles` | `true` for Helldivers 2: a mod's `<name>.patch_N` files are linked in `data` with numbers that don't repeat. |
 | `addins` | Dragon Age: Origins' `AddIns.xml`, in the Windows user's folder. |
 | `dlls` | DLLs that Proton has to load from the game folder, when a mod brings them. |
 
