@@ -106,7 +106,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/generated.rs` | Files that mods create while the game runs: folder compared before and after "Play". |
 | `src/play.rs` | Starting a game as "Play" does, also from the entries of the applications menu (`desktop::add_profile`). |
 | `src/plugins.rs` | Plugins (.esp/.esm/.esl): libloadorder reads and writes the order in the prefix, libloot sorts it with LOOT's masterlists. |
-| `src/bethesda.rs` | Script extenders (their loader takes the launcher's place) and the .ini keys for loose files. `sync` runs after every change and before "Play". |
+| `src/bethesda.rs` | Script extenders (their loader takes the launcher's place) the .ini keys for loose files, and the list of archives of Fallout 76. `sync` runs after every change and before "Play". |
 | `src/mods.rs` | Listing mods (SMAPI/Thunderstore manifests, DLLs), enable/disable, uninstall. |
 | `src/install.rs` | Archive extraction (zip native; 7z/bsdtar for others) and file placement per loader. |
 | `src/deploy.rs` | Every write to a game folder: undo log, letter case of existing folders. |

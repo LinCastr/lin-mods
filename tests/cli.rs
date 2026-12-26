@@ -3420,3 +3420,71 @@ fn mods_are_put_where_each_game_reads_them() {
     let (ok, out) = install("1659040", "Ammo", &[("Ammo/manifest.json", "{}"), ("Ammo/content/chunk0/a.json", "{}")]);
     assert!(!ok && out.contains("only Simple Mod Framework installs"), "{out}");
 }
+
+/// Packages of Thunderstore in games without a folder of BepInEx: the loader, the mods and what the user changed.
+#[test]
+fn packages_go_where_the_loader_reads_them() {
+    let h = Home::new("packages");
+    let g = h.game(1145350, "Hades II", &["Ship/Hades2.exe", "Content/Scripts/a.lua"]);
+    let manifest = |n: &str, v: &str| format!("{{\"name\": \"{n}\", \"version_number\": \"{v}\", \"dependencies\": []}}");
+    let install = |app: &str, file: &str, n: &str, v: &str, files: &[(&str, &str)]| {
+        let m = manifest(n, v);
+        let all: Vec<(&str, &str)> = [("manifest.json", m.as_str()), ("README.md", "r")].into_iter().chain(files.iter().copied()).collect();
+        h.ok(&["install", app, h.zip(&format!("{file}-{v}.zip"), &all).to_str().unwrap()])
+    };
+    install("1145350", "Hell2Modding-Hell2Modding", "Hell2Modding", "1.0.0", &[("ReturnOfModdingPack/d3d12.dll", "d")]);
+    assert!(g.join("Ship/d3d12.dll").is_file() && !g.join("Ship/ReturnOfModding").exists());
+    install("1145350", "Pony-Menu", "Menu", "1.0.0", &[("main.lua", "1"), ("old.lua", "1"), ("plugins_data/a.sjson", "s"), ("config/Pony-Menu.cfg", "new")]);
+    let rom = g.join("Ship/ReturnOfModding");
+    assert!(rom.join("plugins/Pony-Menu/manifest.json").is_file() && rom.join("plugins_data/Pony-Menu/a.sjson").is_file());
+    fs::write(rom.join("config/Pony-Menu.cfg"), "mine").unwrap();
+    install("1145350", "Pony-Menu", "Menu", "1.1.0", &[("plugins/main.lua", "2"), ("config/Pony-Menu.cfg", "new")]);
+    let read = |p: &str| fs::read_to_string(rom.join(p)).unwrap_or_default();
+    assert_eq!((read("plugins/Pony-Menu/main.lua"), read("config/Pony-Menu.cfg"), read("plugins/Pony-Menu/old.lua")), ("2".into(), "mine".into(), String::new()));
+    h.ok(&["remove", "1145350", "Menu"]);
+    assert!(!rom.join("plugins").exists() && read("config/Pony-Menu.cfg") == "mine");
+
+    let g = h.game(2379780, "Balatro", &["Balatro.exe"]);
+    let user = prefix(&h, 2379780).join("drive_c/users/steamuser/AppData/Roaming/Balatro");
+    fs::create_dir_all(&user).unwrap();
+    install("2379780", "Thunderstore-lovely", "lovely", "0.9.0", &[("winmm.dll", "d")]);
+    install("2379780", "A-Joker", "Joker", "1.0.0", &[("main.lua", "m"), ("lovely/a.toml", "t")]);
+    assert!(g.join("winmm.dll").is_file() && user.join("Mods/A-Joker/lovely/a.toml").is_file());
+}
+
+/// Fallout 76 has a list of archives, and Battle Brothers reads its mods packed.
+#[test]
+fn archives_are_listed_or_stay_packed() {
+    let h = Home::new("packed");
+    let install = |app: &str, n: &str, files: &[(&str, &str)]| h.ok(&["install", app, h.zip(&format!("{n}.zip"), files).to_str().unwrap()]);
+    h.game(1151340, "Fallout76", &["Fallout76.exe", "Data/SeventySix - ATX_Main.ba2"]);
+    let my = prefix(&h, 1151340).join("drive_c/users/steamuser/Documents/My Games/Fallout 76");
+    fs::create_dir_all(&my).unwrap();
+    let ini = my.join("Fallout76Custom.ini");
+    fs::write(&ini, "[Display]\r\nx=1\r\n[Archive]\r\nsResourceArchive2List = SeventySix - ATX_Main.ba2, Gone.ba2\r\n").unwrap();
+    install("1151340", "Glow", &[("Glow.ba2", "g")]);
+    install("1151340", "Map", &[("Map.ba2", "m")]);
+    let list = || fs::read_to_string(&ini).unwrap().lines().find(|l| l.starts_with("sRes")).unwrap_or_default().split_once('=').map(|(_, v)| v.trim().to_string()).unwrap_or_default();
+    assert_eq!(list(), "SeventySix - ATX_Main.ba2, Glow.ba2, Map.ba2");
+    h.ok(&["disable", "1151340", "Glow"]);
+    assert_eq!(list(), "SeventySix - ATX_Main.ba2, Map.ba2");
+    h.ok(&["enable", "1151340", "Glow"]);
+    h.ok(&["remove", "1151340", "Map"]);
+    assert_eq!(list(), "SeventySix - ATX_Main.ba2, Glow.ba2");
+    assert!(fs::read_to_string(&ini).unwrap().starts_with("[Display]\r\nx=1\r\n"));
+
+    let g = h.game(365360, "Battle Brothers", &["data/data_001.dat", "win32/BattleBrothers.exe"]);
+    install("365360", "Hooks", &[("Hooks/scripts/!mods_preload/a.nut", "a"), ("Hooks/ui/b.js", "b")]);
+    let mut zip = zip::ZipArchive::new(fs::File::open(g.join("data/Hooks.zip")).unwrap()).unwrap();
+    assert!(zip.len() == 2 && zip.by_name("scripts/!mods_preload/a.nut").is_ok());
+    let inner = fs::read(h.zip("mod_x.zip", &[("scripts/x.nut", "x")])).unwrap();
+    let outer = h.0.join("Outer.zip");
+    let mut z = zip::ZipWriter::new(fs::File::create(&outer).unwrap());
+    for n in ["mod_x.zip", "mod_y.zip"] {
+        z.start_file(n, zip::write::SimpleFileOptions::default()).unwrap();
+        z.write_all(&inner).unwrap();
+    }
+    z.finish().unwrap();
+    h.ok(&["install", "365360", outer.to_str().unwrap()]);
+    assert_eq!(fs::read(g.join("data/mod_y.zip")).unwrap(), inner);
+}

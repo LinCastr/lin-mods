@@ -219,8 +219,9 @@ Games without a loader work too when the app knows where their mods go:
 - **Red Dead Redemption 2** (script mods, Lenny's Mod Loader, and loose textures)
 - **Pathfinder: Kingmaker** and **Wrath of the Righteous**, **Warhammer 40,000: Rogue Trader** and **Darktide**,
   **Jagged Alliance 3**, **Daggerfall Unity**
-- **Hades** and **Hades II** (mods with a `modfile.txt`, without Mod Importer; not the ones for Hell2Modding)
-- **Balatro**, **Project Zomboid**, **Slay the Spire 2**, **RimWorld**, **The Sims** 3 and 4, **Celeste** (with
+- **Hades** and **Hades II** (mods with a `modfile.txt`, without Mod Importer; the ones for Hell2Modding come from
+  Thunderstore, in the Browse tab)
+- **Balatro** and **Risk of Rain Returns** (also from Thunderstore), **Project Zomboid**, **Slay the Spire 2**, **RimWorld**, **The Sims** 3 and 4, **Celeste** (with
   Everest), **Factorio**, **Cities: Skylines**, **Kerbal Space Program**, **Starbound**, **Kenshi**, **BATTLETECH**,
   **Darkest Dungeon**, **Planet Zoo**, **My Summer Car** and **My Winter Car**, **Lobotomy Corporation**
 - **Grand Theft Auto** IV and V (ScriptHookV, ASI, .NET scripts and `mods`; what goes inside an `.rpf` needs OpenIV),
@@ -234,11 +235,27 @@ Games without a loader work too when the app knows where their mods go:
   **Lies of P**, **WUCHANG**, **MechWarrior 5**, **DRAGON BALL** Z: Kakarot and Sparking! ZERO
 - **The Witcher** 1 and 2, **Knights of the Old Republic** I and II, **Dragon Age II**, **Vampire: Bloodlines**, **Divinity:
   Original Sin 2**, **Pillars of Eternity II**, **Grim Dawn**, **XCOM 2** (War of the Chosen), **X4**, **Anno 1800**,
-  **Jurassic World Evolution 2**, **Mount & Blade: Warband**, **Total War** WARHAMMER III and THREE KINGDOMS
+  **Jurassic World Evolution** 1 to 3, **Mount & Blade: Warband**, **Total War** WARHAMMER III, THREE KINGDOMS and ATTILA
+- **Fallout 76** (the app lists the archives in `Fallout76Custom.ini`), **Battle Brothers**, **DOOM Eternal**, **PAYDAY 2**,
+  **Halo: The Master Chief Collection**, **Borderlands** 3 and 4, **Space Marine 2**, **Civilization VI**, **Teardown**,
+  **Derail Valley**, **Railroader**
+- **Far Cry** 3 and 4, **Watch_Dogs** 1 and 2, **Assassin's Creed IV**, **Mafia II**, **Bully**, **GTA: The Trilogy**,
+  **Yakuza 0**, **Days Gone**, **The Last of Us Part II**, **God of War Ragnarök**, **CONTROL**, **Dishonored**,
+  **Shadow of War**, **Atomic Heart**
+- **Batman** Arkham Asylum, City and Origins, **Gotham Knights**, **Midnight Suns**, **Mortal Kombat 1**, **JoJo's Bizarre
+  Adventure: All-Star Battle R**, **NARUTO** Storm 4 and Storm Connections, **METAL GEAR RISING**
+- **Silent Hill 2** and **f**, **Resident Evil** HD Remaster and 4 (2005), **Onimusha: Way of the Sword**, **Tomb Raider**
+  (2013) and I-III Remastered
+- **Final Fantasy** X/X-2, XII and XVI, **Dragon Quest XI S**, **Tales of Arise**, **Bloodstained**
+- **The Outer Worlds** 1 and 2, **Avowed**, **Pillars of Eternity**, **GreedFall**, **Divinity: Original Sin**, **Gothic 1
+  Remake**, **The Blood of Dawnwalker**, **REMNANT II**
+- **Manor Lords**, **Subnautica 2**, **Coral Island**, **Abiotic Factor**, **Bellwright**, **Half Sword**, **Windrose**,
+  **ICARUS**, **Project Wingman**
 
 Most mods of these only go in with a tool of their own, and the app says which one to add in the Tools tab: **Mass Effect**
 Legendary Edition and Andromeda, **Dragon Age** Inquisition and The Veilguard, **Battlefront II**, **Marvel's Spider-Man**,
-**Metal Gear Solid V** and **HITMAN**. The app installs the ones that only go beside the game, like ReShade.
+**Metal Gear Solid V**, **HITMAN**, **Need for Speed** Heat and Unbound, **Plants vs. Zombies Garden Warfare 2**,
+**Rise** and **Shadow of the Tomb Raider**, **Far Cry 5** and **Stoneshard**. The app installs the ones that only go beside the game, like ReShade.
 
 Mods of Bannerlord also have to be ticked in the game's own launcher, and the ones of Project Zomboid, Jagged Alliance 3
 and Daggerfall Unity in the game's menu of mods. Mods for Red Dead Redemption 2 are for the

@@ -838,6 +838,7 @@ wrap = true
 inside = ["*.lua", "lovely.toml", "*.json", "lovely", "assets"]
 # Lovely, which loads the mods. It had the other name until version 0.5.
 beside = { "version.dll" = "", "winmm.dll" = "" }
+packages = { "" = ".linmods-user/Mods/*", "winmm.dll" = "", "version.dll" = "" }
 dlls = ["version.dll", "winmm.dll"]
 saves = ["AppData/Roaming/Balatro/1", "AppData/Roaming/Balatro/2", "AppData/Roaming/Balatro/3"]
 settings = ["AppData/Roaming/Balatro/settings.jkr"]
@@ -966,6 +967,9 @@ marker = "modfile.txt"
 roots = ["Content", "Ship", "Release"]
 beside = { "PlayerWeapons.sjson" = "Content/Game/Weapons", "EnemyWeapons.sjson" = "Content/Game/Weapons", "Shaders/" = "Content", "Scripts/" = "Content", "Packages/" = "Content", "Movies/" = "Content", "Maps/" = "Content", "GR2/" = "Content", "Game/" = "Content", "Fonts/" = "Content", "Audio/" = "Content" }
 loose = { lua = "Content/Scripts", bik = "Content/Movies" }
+# Hell2Modding and its mods.
+packages = { "" = "Ship/ReturnOfModding/plugins/*", "plugins/" = "Ship/ReturnOfModding/plugins/*", "plugins_data/" = "Ship/ReturnOfModding/plugins_data/*", "config/" = "Ship/ReturnOfModding/config", "ReturnOfModdingPack/" = "Ship" }
+dlls = ["Ship/d3d12.dll"]
 
 [[game]]
 name = "ARMORED CORE VI FIRES OF RUBICON"
@@ -1811,3 +1815,725 @@ loader = "files"
 nexus = "hitman3"
 beside = { "dxgi.dll" = "", "dinput8.dll" = "", "winmm.dll" = "", "version.dll" = "" }
 dlls = ["dxgi.dll", "dinput8.dll", "winmm.dll", "version.dll"]
+
+[[game]]
+name = "Risk of Rain Returns"
+steam = [1337520]
+loader = "files"
+nexus = "riskofrainreturns"
+mods = "ReturnOfModding/plugins"
+packages = { "" = "ReturnOfModding/plugins/*", "plugins/" = "ReturnOfModding/plugins/*", "plugins_data/" = "ReturnOfModding/plugins_data/*", "config/" = "ReturnOfModding/config", "ReturnOfModdingPack/" = "" }
+dlls = ["version.dll"]
+
+[[game]]
+name = "Fallout 76"
+steam = [1151340]
+loader = "files"
+nexus = "fallout76"
+# The archives also have to be in a list of the .ini (`bethesda::list_archives`).
+mods = "Data"
+roots = ["Data"]
+inside = ["*.ba2", "strings", "UniMap_Custom", "UniMap_MapBooks"]
+beside = { "dxgi.dll" = "", "d3d11.dll" = "", "reshade-shaders/" = "" }
+dlls = ["dxgi.dll", "d3d11.dll"]
+settings = ["Documents/My Games/Fallout 76/Fallout76Custom.ini", "Documents/My Games/Fallout 76/Fallout76Prefs.ini"]
+
+[[game]]
+name = "Battle Brothers"
+steam = [365360]
+loader = "files"
+nexus = "battlebrothers"
+mods = "data"
+# Each mod stays packed, as their authors ask.
+zipped = "data"
+inside = ["scripts", "gfx", "ui", "sounds", "music", "brushes", "preload"]
+
+[[game]]
+name = "Days Gone"
+steam = [1259420]
+loader = "files"
+nexus = "daysgone"
+unreal = true
+
+[[game]]
+name = "Borderlands 4"
+steam = [1285190]
+loader = "files"
+nexus = "borderlands4"
+unreal = true
+
+[[game]]
+name = "The Blood of Dawnwalker"
+steam = [3751260]
+loader = "files"
+nexus = "thebloodofdawnwalker"
+unreal = true
+
+[[game]]
+name = "Marvel's Midnight Suns"
+steam = [368260]
+loader = "files"
+nexus = "marvelsmidnightsuns"
+unreal = true
+
+[[game]]
+name = "Grand Theft Auto: The Trilogy - The Definitive Edition"
+steam = [1546970, 1546990, 1547000]
+loader = "files"
+nexus = "grandtheftautothetrilogy"
+unreal = true
+
+[[game]]
+name = "Tales of Arise"
+steam = [740130]
+loader = "files"
+nexus = "talesofarise"
+unreal = true
+
+[[game]]
+name = "DRAGON QUEST XI S: Echoes of an Elusive Age"
+steam = [1295510]
+loader = "files"
+nexus = "dragonquestxisdefinitiveedition"
+unreal = true
+
+[[game]]
+name = "SILENT HILL 2"
+steam = [2124490]
+loader = "files"
+nexus = "silenthill2"
+unreal = true
+
+[[game]]
+name = "Gotham Knights"
+steam = [1496790]
+loader = "files"
+nexus = "gothamknights"
+unreal = true
+
+[[game]]
+name = "Gothic 1 Remake"
+steam = [1297900]
+loader = "files"
+nexus = "gothic1remake"
+unreal = true
+
+[[game]]
+name = "Manor Lords"
+steam = [1363080]
+loader = "files"
+nexus = "manorlords"
+unreal = true
+
+[[game]]
+name = "Subnautica 2"
+steam = [1962700]
+loader = "files"
+nexus = "subnautica2"
+unreal = true
+
+[[game]]
+name = "Coral Island"
+steam = [1158160]
+loader = "files"
+nexus = "coralisland"
+unreal = true
+
+[[game]]
+name = "Bloodstained: Ritual of the Night"
+steam = [692850]
+loader = "files"
+nexus = "bloodstainedritualofthenight"
+unreal = true
+
+[[game]]
+name = "The Outer Worlds"
+steam = [578650, 1920490]
+loader = "files"
+nexus = "theouterworlds"
+unreal = true
+
+[[game]]
+name = "The Outer Worlds 2"
+steam = [1449110]
+loader = "files"
+nexus = "theouterworlds2"
+unreal = true
+
+[[game]]
+name = "REMNANT II"
+steam = [1282100]
+loader = "files"
+nexus = "remnant2"
+unreal = true
+
+[[game]]
+name = "Abiotic Factor"
+steam = [427410]
+loader = "files"
+nexus = "abioticfactor"
+unreal = true
+
+[[game]]
+name = "Bellwright"
+steam = [1812450]
+loader = "files"
+nexus = "bellwright"
+unreal = true
+
+[[game]]
+name = "Avowed"
+steam = [2457220]
+loader = "files"
+nexus = "avowed"
+unreal = true
+
+[[game]]
+name = "Atomic Heart"
+steam = [668580]
+loader = "files"
+nexus = "atomicheart"
+unreal = true
+
+[[game]]
+name = "SILENT HILL f"
+steam = [2947440]
+loader = "files"
+nexus = "silenthillf"
+unreal = true
+
+[[game]]
+name = "Half Sword"
+steam = [2397300]
+loader = "files"
+nexus = "halfsword"
+unreal = true
+
+[[game]]
+name = "Mortal Kombat 1"
+steam = [1971870]
+loader = "files"
+nexus = "mortalkombat"
+unreal = true
+
+[[game]]
+name = "JoJo's Bizarre Adventure: All-Star Battle R"
+steam = [1372110]
+loader = "files"
+nexus = "jojosbizarreadventureallstarbattler"
+mods = "data_win32"
+roots = ["data_win32"]
+# JoJoAPI comes in a folder with the name of its own folder.
+beside = { "cpks/" = "japi", "dinput8.dll" = "", "dlls/" = "japi" }
+dlls = ["dinput8.dll"]
+
+[[game]]
+name = "Windrose"
+steam = [3041230]
+loader = "files"
+nexus = "windrose"
+unreal = true
+
+[[game]]
+name = "ICARUS"
+steam = [1149460]
+loader = "files"
+nexus = "icarus"
+unreal = true
+
+[[game]]
+name = "Project Wingman"
+steam = [895870]
+loader = "files"
+nexus = "projectwingman"
+unreal = true
+
+[[game]]
+name = "Borderlands 3"
+steam = [397540]
+loader = "files"
+nexus = "borderlands3"
+unreal = true
+# Hotfixes are read by OpenHotfixLoader.
+loose = { "bl3hotfix" = "OakGame/Binaries/Win64/Plugins/ohl-mods" }
+
+[[game]]
+name = "Warhammer 40,000: Space Marine 2"
+steam = [2183900]
+loader = "files"
+nexus = "warhammer40000spacemarine2"
+mods = "client_pc/root/mods"
+roots = ["client_pc"]
+loose = { "pak" = "client_pc/root/mods" }
+
+[[game]]
+name = "Resident Evil 4 (2005)"
+steam = [254700]
+loader = "files"
+nexus = "residentevil4"
+roots = ["BIO4", "Bin32"]
+beside = { "ImagePackHD/" = "BIO4", "ImagePack/" = "BIO4", "Em/" = "BIO4", "dinput8.dll" = "Bin32", "re4_tweaks/" = "Bin32" }
+dlls = ["Bin32/dinput8.dll"]
+
+[[game]]
+name = "FINAL FANTASY XII THE ZODIAC AGE"
+steam = [595520]
+loader = "files"
+nexus = "finalfantasy12"
+mods = "mods/deploy/ff12data"
+roots = ["mods", "x64"]
+beside = { "modules/" = "x64", "ff12data/" = "mods/deploy", "ps2data/" = "mods/deploy/ff12data", "gamedata/" = "mods/deploy/ff12data" }
+dlls = ["x64/dxgi.dll", "x64/dinput8.dll"]
+needs = [
+    { name = "FF12 External File Loader", mods = "mods/deploy/", has = ["x64/modules/ff12-file-loader.dll", "x64/dxgi.dll", "x64/dinput8.dll"], page = "https://www.nexusmods.com/finalfantasy12/mods/170" },
+]
+
+[[game]]
+name = "FINAL FANTASY X/X-2 HD Remaster"
+steam = [359870]
+loader = "files"
+nexus = "finalfantasyxx2hdremaster"
+mods = "data/mods"
+roots = ["data"]
+beside = { "ffx_data/" = "data/mods", "ffx-2_data/" = "data/mods", "dinput8.dll" = "" }
+dlls = ["dinput8.dll"]
+needs = [
+    { name = "External File Loader", mods = "data/mods/", has = ["modules/ff10-file-loader.dll"], page = "https://www.nexusmods.com/finalfantasyxx2hdremaster/mods/150" },
+]
+
+[[game]]
+name = "Far Cry 3"
+steam = [220240]
+loader = "files"
+nexus = "farcry3"
+roots = ["data_win32", "bin"]
+beside = { "patch.dat" = "data_win32", "patch.fat" = "data_win32", "d3d9.dll" = "bin", "d3d11.dll" = "bin", "dxgi.dll" = "bin" }
+dlls = ["bin/d3d9.dll", "bin/d3d11.dll", "bin/dxgi.dll"]
+
+[[game]]
+name = "Watch_Dogs"
+steam = [243470]
+loader = "files"
+nexus = "watchdogs"
+roots = ["data_win64", "bin", "mods"]
+beside = { "patch.dat" = "data_win64", "patch.fat" = "data_win64", "dxgi.dll" = "bin", "dinput8.dll" = "bin" }
+dlls = ["bin/dxgi.dll", "bin/dinput8.dll"]
+
+[[game]]
+name = "Halo: The Master Chief Collection"
+steam = [976730]
+loader = "files"
+nexus = "halothemasterchiefcollection"
+roots = ["halo1", "halo2", "halo3", "halo3odst", "halo4", "haloreach", "groundhog", "data", "mcc"]
+
+[[game]]
+name = "DOOM Eternal"
+steam = [782330]
+loader = "files"
+nexus = "doometernal"
+mods = "Mods"
+# Each mod stays packed for EternalModInjector, which has to be run after the mods change.
+zipped = "Mods"
+inside = ["EternalMod.json", "gameresources*", "warehouse*", "e1m*", "e2m*", "e3m*", "e4m*", "e5m*", "e6m*", "dlc_*"]
+needs = [
+    { name = "EternalModInjector", mods = "Mods/", has = ["EternalModInjectorShell.sh", "EternalModInjector.bat"], page = "https://github.com/leveste/EternalBasher/releases" },
+]
+
+[[game]]
+name = "PAYDAY 2"
+steam = [218620]
+loader = "files"
+nexus = "payday2"
+mods = "mods"
+roots = ["mods", "assets"]
+markers = [
+    { has = "mod.txt", to = "mods" },
+    { has = "main.xml", to = "assets/mod_overrides" },
+    { has = "add.xml", to = "assets/mod_overrides" },
+    { has = "units", to = "assets/mod_overrides" },
+    { has = "assets", to = "assets/mod_overrides" },
+    { has = "effects", to = "assets/mod_overrides" },
+    { has = "guis", to = "assets/mod_overrides" },
+    { has = "soundbanks", to = "assets/mod_overrides" },
+    { has = "movies", to = "assets/mod_overrides" },
+]
+beside = { "WSOCK32.dll" = "", "IPHLPAPI.dll" = "" }
+dlls = ["WSOCK32.dll", "IPHLPAPI.dll"]
+needs = [
+    { name = "SuperBLT", mods = "mods/", has = ["WSOCK32.dll", "IPHLPAPI.dll"], page = "https://superblt.znix.xyz/" },
+]
+
+[[game]]
+name = "The Last of Us Part II Remastered"
+steam = [2531310]
+loader = "files"
+nexus = "thelastofuspart2"
+mods = "mods"
+roots = ["mods"]
+loose = { "psarc" = "mods" }
+beside = { "winmm.dll" = "", "dinput8.dll" = "", "*.asi" = "" }
+dlls = ["winmm.dll", "dinput8.dll"]
+needs = [
+    { name = "ndmodloader", mods = "mods/", has = ["modloader.asi"], page = "https://www.nexusmods.com/thelastofuspart2/mods/32" },
+]
+
+[[game]]
+name = "Assassin's Creed IV Black Flag"
+steam = [242050]
+loader = "files"
+nexus = "assassinscreedivblackflag"
+beside = { "dxgi.dll" = "", "d3d11.dll" = "", "dinput8.dll" = "", "*.asi" = "", "*.forge" = "" }
+roots = ["scripts"]
+dlls = ["dxgi.dll", "d3d11.dll", "dinput8.dll"]
+
+[[game]]
+name = "GreedFall"
+steam = [606880]
+loader = "files"
+nexus = "greedfall"
+mods = "datalocal"
+roots = ["datalocal"]
+inside = ["attributes", "effects", "actions", "gui", "camera", "text", "dialog_graphs", "curscenes", "music", "characters", "*.sli"]
+
+[[game]]
+name = "Pillars of Eternity"
+steam = [291650]
+loader = "files"
+nexus = "pillarsofeternity"
+roots = ["PillarsOfEternity_Data"]
+beside = { "data/" = "PillarsOfEternity_Data", "data_expansion1/" = "PillarsOfEternity_Data", "data_expansion2/" = "PillarsOfEternity_Data", "data_expansion4/" = "PillarsOfEternity_Data", "female/" = "PillarsOfEternity_Data/data/art/gui/portraits/player", "male/" = "PillarsOfEternity_Data/data/art/gui/portraits/player" }
+
+[[game]]
+name = "Batman: Arkham City"
+steam = [200260]
+loader = "files"
+nexus = "batmanarkhamcity"
+mods = "BmGame/CookedPCConsole"
+roots = ["BmGame", "Binaries", "Engine"]
+loose = { "upk" = "BmGame/CookedPCConsole" }
+beside = { "dxgi.dll" = "Binaries/Win32", "d3d9.dll" = "Binaries/Win32", "d3d11.dll" = "Binaries/Win32" }
+dlls = ["Binaries/Win32/dxgi.dll", "Binaries/Win32/d3d9.dll", "Binaries/Win32/d3d11.dll"]
+
+[[game]]
+name = "Derail Valley"
+steam = [588030]
+loader = "files"
+nexus = "derailvalley"
+mods = "Mods"
+roots = ["Mods"]
+markers = [{ has = "Info.json", to = "Mods" }]
+needs = [
+    { name = "Unity Mod Manager", mods = "Mods/", has = ["DerailValley_Data/Managed/UnityModManager/UnityModManager.dll"], page = "https://www.nexusmods.com/site/mods/21" },
+]
+
+[[game]]
+name = "Railroader"
+steam = [1683150]
+loader = "files"
+nexus = "railroader"
+mods = "Mods"
+roots = ["Mods"]
+markers = [{ has = "Definition.json", to = "Mods" }, { has = "Definitions.json", to = "Mods" }, { has = "Info.json", to = "Mods" }]
+
+[[game]]
+name = "Yakuza 0"
+steam = [638970]
+loader = "files"
+nexus = "yakuza0"
+mods = "media/mods"
+roots = ["media"]
+# Folders of the game's own data: one mod each, for Shin Ryu Mod Manager.
+markers = [
+    { has = "mod-meta.yaml", to = "media/mods" }, { has = "2dpar", to = "media/mods" }, { has = "hact", to = "media/mods" }, { has = "chara", to = "media/mods" },
+    { has = "motion_w64", to = "media/mods" }, { has = "scenario", to = "media/mods" }, { has = "fontpar", to = "media/mods" }, { has = "stage", to = "media/mods" }, { has = "bootpar", to = "media/mods" },
+]
+beside = { "dxgi.dll" = "media", "*.asi" = "media" }
+dlls = ["media/dxgi.dll", "media/winmm.dll", "media/dinput8.dll"]
+needs = [
+    { name = "Shin Ryu Mod Manager", mods = "media/mods/", has = ["media/ShinRyuModManager.exe", "media/RyuModManager.exe"], page = "https://github.com/SRMM-Studio/ShinRyuModManager/releases" },
+]
+
+[[game]]
+name = "Need for Speed Heat"
+steam = [1222680]
+loader = "files"
+nexus = "needforspeedheat"
+# Its kind of mod needs a tool of its own (`OF_A_TOOL`).
+beside = { "dxgi.dll" = "", "dinput8.dll" = "", "d3d11.dll" = "", "d3d12.dll" = "" }
+dlls = ["dxgi.dll", "dinput8.dll", "d3d11.dll", "d3d12.dll"]
+
+[[game]]
+name = "Need for Speed Unbound"
+steam = [1846380]
+loader = "files"
+nexus = "needforspeedunbound"
+# Its kind of mod needs a tool of its own (`OF_A_TOOL`).
+beside = { "dxgi.dll" = "", "dinput8.dll" = "", "d3d11.dll" = "", "d3d12.dll" = "" }
+dlls = ["dxgi.dll", "dinput8.dll", "d3d11.dll", "d3d12.dll"]
+
+[[game]]
+name = "Plants vs. Zombies Garden Warfare 2"
+steam = [1922560]
+loader = "files"
+nexus = "plantsvszombiesgardenwarfare2"
+# Its kind of mod needs a tool of its own (`OF_A_TOOL`).
+beside = { "dxgi.dll" = "", "dinput8.dll" = "", "d3d11.dll" = "", "d3d12.dll" = "" }
+dlls = ["dxgi.dll", "dinput8.dll", "d3d11.dll", "d3d12.dll"]
+
+[[game]]
+name = "Rise of the Tomb Raider"
+steam = [391220]
+loader = "files"
+nexus = "riseofthetombraider"
+# Its kind of mod needs a tool of its own (`OF_A_TOOL`).
+beside = { "dxgi.dll" = "", "dinput8.dll" = "", "d3d11.dll" = "", "d3d12.dll" = "" }
+dlls = ["dxgi.dll", "dinput8.dll", "d3d11.dll", "d3d12.dll"]
+
+[[game]]
+name = "Shadow of the Tomb Raider"
+steam = [750920]
+loader = "files"
+nexus = "shadowofthetombraider"
+# Its kind of mod needs a tool of its own (`OF_A_TOOL`).
+beside = { "dxgi.dll" = "", "dinput8.dll" = "", "d3d11.dll" = "", "d3d12.dll" = "" }
+dlls = ["dxgi.dll", "dinput8.dll", "d3d11.dll", "d3d12.dll"]
+
+[[game]]
+name = "Onimusha: Way of the Sword"
+steam = [2638890]
+loader = "files"
+nexus = "onimushawayofthesword"
+patches = true
+loose = { lua = "reframework/autorun" }
+roots = ["natives", "reframework"]
+beside = { "dinput8.dll" = "", "reshade-shaders/" = "" }
+dlls = ["dinput8.dll"]
+needs = [
+    { name = "REFramework", mods = "natives/", has = ["dinput8.dll"], page = "https://github.com/praydog/REFramework/releases" },
+    { name = "REFramework", mods = "reframework/", has = ["dinput8.dll"], page = "https://github.com/praydog/REFramework/releases" },
+]
+
+[[game]]
+name = "Sid Meier's Civilization VI"
+steam = [289070]
+loader = "files"
+nexus = "civilisationvi"
+user = "Documents/My Games/Sid Meier's Civilization VI"
+markers = [{ has = "*.modinfo", to = ".linmods-user/Mods" }]
+roots = ["Base", "DLC"]
+
+[[game]]
+name = "Teardown"
+steam = [1167630]
+loader = "files"
+nexus = "teardown"
+user = "Documents/Teardown"
+mods = ".linmods-user/mods"
+markers = [{ has = "info.txt", to = ".linmods-user/mods" }, { has = "main.xml", to = ".linmods-user/mods" }]
+
+[[game]]
+name = "Stoneshard"
+steam = [625960]
+loader = "files"
+nexus = "stoneshard"
+# Its mods are for ModShardLauncher (`OF_A_TOOL`).
+roots = ["Mods"]
+
+[[game]]
+name = "Far Cry 4"
+steam = [298110]
+loader = "files"
+nexus = "farcry4"
+roots = ["data_win32", "bin"]
+beside = { "patch.dat" = "data_win32", "patch.fat" = "data_win32", "patch_hd.dat" = "data_win32", "patch_hd.fat" = "data_win32", "dxgi.dll" = "bin", "d3d11.dll" = "bin" }
+dlls = ["bin/dxgi.dll", "bin/d3d11.dll"]
+
+[[game]]
+name = "Far Cry 5"
+steam = [552520]
+loader = "files"
+nexus = "farcry5"
+roots = ["data_final", "bin"]
+beside = { "patch.dat" = "data_final/pc", "patch.fat" = "data_final/pc", "dxgi.dll" = "bin" }
+dlls = ["bin/dxgi.dll"]
+
+[[game]]
+name = "Watch_Dogs 2"
+steam = [447040]
+loader = "files"
+nexus = "watchdogs2"
+roots = ["data_win64", "bin"]
+beside = { "patch3.dat" = "data_win64", "patch3.fat" = "data_win64", "dxgi.dll" = "bin", "dinput8.dll" = "bin" }
+dlls = ["bin/dxgi.dll", "bin/dinput8.dll"]
+
+[[game]]
+name = "Tomb Raider (2013)"
+steam = [203160]
+loader = "files"
+nexus = "tombraider2013"
+# Most of its mods need a tool of their own (`OF_A_TOOL`).
+beside = { "*.tiger" = "", "dxgi.dll" = "", "d3d11.dll" = "", "d3d9.dll" = "" }
+dlls = ["dxgi.dll", "d3d11.dll", "d3d9.dll"]
+
+[[game]]
+name = "Tomb Raider I-III Remastered"
+steam = [2478970]
+loader = "files"
+nexus = "tombraidertrilogyremastered"
+roots = ["1", "2", "3"]
+beside = { "dxgi.dll" = "", "winmm.dll" = "" }
+dlls = ["dxgi.dll", "winmm.dll"]
+
+[[game]]
+name = "Jurassic World Evolution"
+steam = [648350]
+loader = "files"
+nexus = "jurassicworldevolution"
+mods = "ovldata"
+roots = ["ovldata"]
+markers = [{ has = "Manifest.xml", to = "ovldata" }]
+
+[[game]]
+name = "Jurassic World Evolution 3"
+steam = [2958130]
+loader = "files"
+nexus = "jurassicworldevolution3"
+mods = "Win64/ovldata"
+roots = ["Win64"]
+beside = { "ovldata/" = "Win64" }
+markers = [{ has = "Manifest.xml", to = "Win64/ovldata" }]
+
+[[game]]
+name = "Total War: ATTILA"
+steam = [325610]
+loader = "files"
+nexus = "totalwarattila"
+# The game's launcher turns them on.
+mods = "data"
+roots = ["data"]
+loose = { "pack" = "data" }
+
+[[game]]
+name = "Resident Evil HD Remaster"
+steam = [304240]
+loader = "files"
+nexus = "residentevilbiohazardhdremaster"
+roots = ["nativePC"]
+beside = { "dinput8.dll" = "", "d3d9.dll" = "" }
+dlls = ["dinput8.dll", "d3d9.dll"]
+
+[[game]]
+name = "Batman: Arkham Origins"
+steam = [209000]
+loader = "files"
+nexus = "batmanarkhamorigins"
+roots = ["SinglePlayer", "Online"]
+
+[[game]]
+name = "Batman: Arkham Asylum"
+steam = [35140]
+loader = "files"
+nexus = "batmanarkhamasylum"
+roots = ["BmGame", "Binaries"]
+beside = { "Maps/" = "BmGame/CookedPC" }
+
+[[game]]
+name = "God of War Ragnarok"
+steam = [2322010]
+loader = "files"
+nexus = "godofwarragnarok"
+roots = ["exec"]
+beside = { "dxgi.dll" = "", "winmm.dll" = "", "version.dll" = "" }
+dlls = ["dxgi.dll", "winmm.dll", "version.dll"]
+
+[[game]]
+name = "METAL GEAR RISING: REVENGEANCE"
+steam = [235460]
+loader = "files"
+nexus = "metalgearrisingrevengeance"
+roots = ["GameData", "scripts"]
+beside = { "winmm.dll" = "", "dinput8.dll" = "", "d3d9.dll" = "", "*.asi" = "" }
+dlls = ["winmm.dll", "dinput8.dll", "d3d9.dll"]
+
+[[game]]
+name = "Divinity: Original Sin - Enhanced Edition"
+steam = [373420]
+loader = "files"
+nexus = "divinityoriginalsin"
+roots = ["Data"]
+beside = { "Public/" = "Data" }
+
+[[game]]
+name = "Bully: Scholarship Edition"
+steam = [12200]
+loader = "files"
+nexus = "bullyscholarshipedition"
+roots = ["Stream", "Movies", "Audio", "Config", "plugins", "_derpy_script_loader"]
+beside = { "*.asi" = "", "dinput8.dll" = "", "d3d9.dll" = "" }
+dlls = ["dinput8.dll", "d3d9.dll"]
+
+[[game]]
+name = "Middle-earth: Shadow of War"
+steam = [356190]
+loader = "files"
+nexus = "middleearthshadowofwar"
+roots = ["game", "x64"]
+beside = { "plugins/" = "x64", "bink2w64.dll" = "x64", "dxgi.dll" = "x64" }
+loose = { "dll" = "x64/plugins" }
+dlls = ["x64/bink2w64.dll", "x64/dxgi.dll"]
+
+[[game]]
+name = "CONTROL"
+steam = [870780]
+loader = "files"
+nexus = "control"
+roots = ["plugins", "data", "data_pc"]
+beside = { "iphlpapi.dll" = "", "dxgi.dll" = "", "ui/" = "data" }
+dlls = ["iphlpapi.dll", "dxgi.dll"]
+
+[[game]]
+name = "Dishonored"
+steam = [205100]
+loader = "files"
+nexus = "dishonored"
+roots = ["DishonoredGame", "Binaries", "Engine"]
+beside = { "dinput8.dll" = "Binaries/Win32", "d3d9.dll" = "Binaries/Win32", "NativeMods/" = "Binaries/Win32" }
+loose = { "bik" = "DishonoredGame/Movies" }
+dlls = ["Binaries/Win32/dinput8.dll", "Binaries/Win32/d3d9.dll"]
+
+[[game]]
+name = "FINAL FANTASY XVI"
+steam = [2515020]
+loader = "files"
+nexus = "finalfantasy16"
+# Its mods are for Reloaded-II. The ones that only have a folder of data don't work without it.
+beside = { "dinput8.dll" = "", "dxgi.dll" = "", "*.asi" = "" }
+dlls = ["dinput8.dll", "dxgi.dll"]
+
+[[game]]
+name = "NARUTO SHIPPUDEN: Ultimate Ninja STORM 4"
+steam = [349040]
+loader = "files"
+nexus = "narutoultimateninjastorm4"
+mods = "data_win32"
+roots = ["data_win32", "moddingapi"]
+beside = { "dinput8.dll" = "", "xinput9_1_0.dll" = "" }
+dlls = ["dinput8.dll", "xinput9_1_0.dll"]
+
+[[game]]
+name = "NARUTO X BORUTO Ultimate Ninja STORM CONNECTIONS"
+steam = [1020790]
+loader = "files"
+nexus = "narutoxborutoultimateninjastormconnections"
+mods = "data_win32"
+roots = ["data_win32", "moddingapi"]
+beside = { "dinput8.dll" = "", "xinput9_1_0.dll" = "" }
+dlls = ["dinput8.dll", "xinput9_1_0.dll"]
+
+[[game]]
+name = "Mafia II"
+steam = [50130, 1030830]
+loader = "files"
+nexus = "mafia2"
+mods = "pc"
+roots = ["pc"]

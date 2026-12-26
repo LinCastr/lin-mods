@@ -64,7 +64,8 @@ pub fn applies(g: &Game) -> bool {
     default_target(g).is_some()
 }
 
-/// A package for Hell2Modding, the other loader of Hades II: its scripts don't go in the game's folders.
+/// A package for Hell2Modding, the other loader of Hades II. Its folder needs the package's full name, which only
+/// Thunderstore says.
 pub fn is_for_hell2modding(nexus: Option<&str>, files: &[PathBuf]) -> bool {
     let has = |dir: &Path, n: &str| files.iter().any(|f| f.parent() == Some(dir) && f.file_name().is_some_and(|x| x.eq_ignore_ascii_case(n)));
     let main = files.iter().filter(|f| f.file_name().is_some_and(|n| n.eq_ignore_ascii_case("main.lua"))).filter_map(|f| f.parent());

@@ -56,6 +56,8 @@ And these say where things go:
 | `me3` | The name that [me3](https://github.com/garyttierney/me3) gives the game (`eldenring`, `nightreign`, `armoredcore6`). The app offers to install it and starts the game with it: `Game/mod` is its package, and the `.dll` files in `Game/mods` its natives. |
 | `patches` | `true` for the RE Engine: a mod's `.pak` files are linked in the game folder as the next patches of the game. |
 | `bundles` | `true` for Helldivers 2: a mod's `<name>.patch_N` files are linked in `data` with numbers that don't repeat. |
+| `zipped` | The folder where the game reads mods packed (`"data"`). The app puts there the `.zip` files that the archive has, or makes one from its files. `inside` tells what a mod has at its top; a name can end in `*`. |
+| `packages` | Where the files of a Thunderstore package go: what their path starts with (`"plugins/"`, or `""` for all the others) and the folder, where `*` is the full name of the package. What is in `config/` is only copied when it isn't there yet. |
 | `addins` | Dragon Age: Origins' `AddIns.xml`, in the Windows user's folder. |
 | `dlls` | DLLs that Proton has to load from the game folder, when a mod brings them. |
 

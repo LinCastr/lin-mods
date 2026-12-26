@@ -117,6 +117,12 @@ pub struct GameDef {
     /// Helldivers 2: mods are patches of the game's bundles, numbered from 0 (see `patches`).
     #[serde(default)]
     pub bundles: bool,
+    /// The game reads its mods packed: the folder where a .zip of each goes. `inside` tells what is a mod.
+    pub zipped: Option<String>,
+    /// Where the files of a Thunderstore package go: what their path starts with ("" is all the others) and the folder.
+    /// `*` is the package's full name.
+    #[serde(default)]
+    pub packages: BTreeMap<String, String>,
     /// Where an Unreal game reads plugins (folders with an .uplugin); `expand` fills it in.
     #[serde(skip)]
     pub uplugins: Option<String>,

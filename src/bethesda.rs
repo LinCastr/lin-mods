@@ -164,6 +164,9 @@ pub fn sync(g: &Game) -> Result<()> {
     if crate::me3::is_for(g) {
         return crate::me3::sync(g);
     }
+    if is_76(g) {
+        return list_archives(g);
+    }
     let Some(k) = kind(g) else { return Ok(()) };
     let mut recs = records::load(g.steam.appid);
     let swap = to_swap(g, &recs);
@@ -204,12 +207,47 @@ pub fn tidy(g: &Game) {
 
 /// `sync` for who doesn't hold the lock.
 pub fn prepare(g: &Game) -> Result<()> {
-    if !crate::reloaded::applies(g) && kind(g).is_none() && !crate::larian::applies(g) && !crate::dragonage::applies(g) && !crate::patches::applies(g) && !crate::folders::applies(g) && !crate::hades::applies(g) && !crate::me3::is_for(g) {
+    if !crate::reloaded::applies(g) && kind(g).is_none() && !is_76(g) && !crate::larian::applies(g) && !crate::dragonage::applies(g) && !crate::patches::applies(g) && !crate::folders::applies(g) && !crate::hades::applies(g) && !crate::me3::is_for(g) {
         return Ok(());
     }
     let _lock = records::lock(g.steam.appid)?;
     sync(g)?;
     crate::darktide::patch(g)
+}
+
+// ---- Fallout 76 ----------------------------------------------------------------
+
+fn is_76(g: &Game) -> bool {
+    g.loader == crate::games::Loader::Files && g.def.is_some_and(|d| d.nexus.as_deref() == Some("fallout76"))
+}
+
+/// Fallout 76 has no plugins: it loads the archives that a key of its .ini names. The ones that are not in the game
+/// any more leave the list, and what the user wrote there stays.
+fn list_archives(g: &Game) -> Result<()> {
+    const KEY: &str = "sResourceArchive2List";
+    let Some(user) = crate::plugins::user_dir(g) else { return Ok(()) };
+    let Some(dir) = ["Documents", "My Documents"].map(|d| user.join(d).join("My Games/Fallout 76")).into_iter().find(|d| d.is_dir()) else { return Ok(()) };
+    let ini = dir.join(Names::new(&dir).fit(Path::new("Fallout76Custom.ini")));
+    let before = if ini.exists() { read(&ini)? } else { String::new() };
+    let data = g.mods_dir();
+    let there = |a: &str| exists(&data.join(Names::new(&data).fit(Path::new(a))));
+    let old = get(&before, KEY).unwrap_or_default();
+    let mut list: Vec<String> = old.split(',').map(str::trim).filter(|a| !a.is_empty() && there(a)).map(String::from).collect();
+    for f in records::load(g.steam.appid).mods.iter().filter(|r| r.off.is_none()).flat_map(|r| &r.files) {
+        let p = Path::new(f);
+        let Some(name) = p.file_name().map(|n| n.to_string_lossy().to_string()).filter(|n| n.to_lowercase().ends_with(".ba2")) else { continue };
+        if p.parent() == Some(Path::new(g.mods_rel())) && !list.iter().any(|l| l.eq_ignore_ascii_case(&name)) {
+            list.push(name);
+        }
+    }
+    let list = list.join(", ");
+    if list == old {
+        return Ok(());
+    }
+    if crate::proton::running(&g.steam) {
+        bail!("{}", tr!("close {} first", "feche {} antes", g.steam.name));
+    }
+    write(&ini, &with(&before, KEY, Some(&list).filter(|l| !l.is_empty()).map(String::as_str)))
 }
 
 // ---- Loose files ---------------------------------------------------------------

@@ -4,8 +4,11 @@
 
 - **The app is now called linmods** (it was lin-mods). Settings, mods, profiles and downloads move
   over the first time it opens.
-- More than 70 new games, among them GTA IV and V, Helldivers 2, Armored Core VI, Dark Souls Remastered, God of War, STAR
-  WARS Jedi, XCOM 2, Kenshi, Factorio and Celeste. The list is in the README. Not tried in the games themselves.
+- More than 150 new games, among them GTA IV and V, Helldivers 2, Armored Core VI, Fallout 76, DOOM Eternal, PAYDAY 2,
+  Silent Hill 2, Far Cry, God of War, STAR WARS Jedi, XCOM 2, Civilization VI, Kenshi, Factorio and Celeste. The list is in
+  the README. Not tried in the games themselves.
+- Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
+- Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that
   the author gives.
 - Mods that only a tool of their own can install (OpenIV, Frosty, Overstrike and others) say which tool it is.
