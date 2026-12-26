@@ -27,6 +27,9 @@ keeps a record of every file it puts there, and this page says what that record 
 - `Reloaded.Hooks`, which most of these mods need, has a problem that makes games crash in Proton. Until its author
   releases the fix ([Reloaded.Hooks#32](https://github.com/Reloaded-Project/Reloaded.Hooks/pull/32)), the app makes the
   same change in the copy it installs (`x64/Reloaded.Hooks.dll`). It only does so in the version that it knows.
+- `P3R.CostumeFramework` 1.12.1, which FEMC needs in Persona 3 Reload, writes to tables that the game already threw away
+  when a character changes clothes, and the game crashes, often in the first scenes of a new one. The app changes its
+  DLL to write them only when the game loads them, also in what was installed before. Its other versions stay as they are.
 - A mod for Reloaded-II that needs something which isn't there doesn't load, nor do the ones that need it: Reloaded-II
   itself would load none.
 

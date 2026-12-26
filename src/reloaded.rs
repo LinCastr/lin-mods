@@ -138,15 +138,68 @@ fn mend_hooks(dll: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// For `mend_costumes`: where, what is there, and what goes there, with `nop` (0) up to the same size.
+const TABLES: [(usize, &str, &str); 11] = [
+    // CostumeAlloutSequencerService
+    (0x4378, "027bb9010004036f1a01000a2d0c027bb9010004036f1b01000a", "027bb9010004036f1b01000a0228ba000006"),
+    (0x43c8, "027bba01000403066f2101000a", "02731601000a7db9010004"),
+    (0x4488, "0228ba0000062a", "0000000000002a"),
+    // CostumeResultService
+    (0x65ac, "027be3010004036fa801000a2d0c027be3010004036fa901000a", "027be3010004036fa901000a0228fe000006"),
+    (0x65fc, "027be401000403066faf01000a", "0273a501000a7de3010004"),
+    (0x66bc, "0228fe0000062a", "0000000000002a"),
+    // CostumeCameraService.OverlayTable
+    (0xc0a8, "027b7002000a7b6b02000a036f8802000a2d11027b7002000a7b6b02000a036f8902000a", "027b7002000a7b6b02000a036f8902000a027b6f02000a6faa00000a"),
+    (0xc107, "027b7002000a7b6d02000a03066f8c02000a", "027b7002000a736a02000a7d6b02000a"),
+    (0xc173, "027b6f02000a6faa00000a2a", "00000000000000000000002a"),
+    // CostumeTheurgiaService
+    (
+        0x6aa8,
+        "02037ded010004027bee0100046fbe01000a036fbf01000a0a160b2b2406079a0c027bee010004086fc001000a086fc101000a71230000026fc201000a0717580b07068e6932d6",
+        "02037ded01000402280701000602147ded010004",
+    ),
+    (0x6b30, "0228070100062a", "0000000000002a"),
+];
+
+/// The library of Persona 3 Reload that FEMC and the costumes need. It keeps the game's tables of the battle's cameras and
+/// sequences, and writes them again whenever a character changes clothes, also when the game threw them away: the
+/// numbers land on something else, and the game crashes, often in the first scenes of a new one. This makes it write a
+/// table only as the game loads it, and forget it. In the four `OnTableLoaded`: `Add(loaded); ApplyAll();` first, a new
+/// list (or null) in the place of the copy of the table, and nothing at the end. Another version is left as it is.
+fn mend_costumes(dll: &[u8]) -> Option<Vec<u8>> {
+    let mut out = dll.to_vec();
+    for (at, old, new) in TABLES {
+        let (old, mut new) = (from_hex(old), from_hex(new));
+        new.resize(old.len(), 0);
+        let there = out.get_mut(at..at + old.len()).filter(|b| **b == old[..])?;
+        there.copy_from_slice(&new);
+    }
+    Some(out)
+}
+
+fn from_hex(hex: &str) -> Vec<u8> {
+    (0..hex.len()).step_by(2).filter_map(|i| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok()).collect()
+}
+
+const COSTUMES: &str = "P3R.CostumeFramework";
+
+/// Changes a library, if it is the version it knows.
+type Mend = fn(&[u8]) -> Option<Vec<u8>>;
+
 /// Where each file of a mod goes in the game folder. The mods are still in a temporary folder.
 pub fn files_of(found: &[(PathBuf, Config)]) -> Vec<(PathBuf, PathBuf)> {
     let mut out = Vec::new();
     for (dir, c) in found {
         let mut files = Vec::new();
         walk(dir, &mut files);
-        if c.id.eq_ignore_ascii_case("reloaded.sharedlib.hooks") {
-            let dll = dir.join("x64/Reloaded.Hooks.dll");
-            match fs::read(&dll).ok().and_then(|b| mend_hooks(&b)) {
+        let mend: Option<(&str, Mend)> = match low(&c.id).as_str() {
+            "reloaded.sharedlib.hooks" => Some(("x64/Reloaded.Hooks.dll", mend_hooks)),
+            id if id == low(COSTUMES) => Some(("P3R.CostumeFramework.dll", mend_costumes)),
+            _ => None,
+        };
+        if let Some((name, mend)) = mend {
+            let dll = dir.join(name);
+            match fs::read(&dll).ok().and_then(|b| mend(&b)) {
                 Some(b) => fs::write(&dll, b).unwrap_or_else(|e| crate::log::line(&format!("{}: {e}", dll.display()))),
                 None => crate::log::line(&format!("{} {}: not the version with the known problem", c.id, c.version)),
             }
@@ -672,8 +725,8 @@ fn without_extra(ini: &str) -> Option<String> {
     (!low(ini).contains("loadextraplugins")).then(|| format!("{}{NO_EXTRA}{}", &ini[..next], &ini[next..]))
 }
 
-/// Puts this text in a file of the loader's.
-fn rewrite(g: &Game, rel: &str, text: &str) -> Result<()> {
+/// Puts this in a file of the loader's, or of a mod for it.
+fn rewrite(g: &Game, rel: &str, text: impl AsRef<[u8]>) -> Result<()> {
     let tmp = TempDir::new()?;
     fs::write(tmp.0.join("new"), text)?;
     let mut tx = Deploy::new(g.dir());
@@ -721,6 +774,13 @@ pub fn sync(g: &Game) -> Result<()> {
     {
         closed()?;
         rewrite(g, ini, &text)?;
+    }
+    let costumes = low(&format!("{DIR}/Mods/{COSTUMES}/{COSTUMES}.dll"));
+    for f in recs.mods.iter().filter(|r| r.off.is_none()).flat_map(|r| &r.files).filter(|f| low(f) == costumes && is_safe(f)) {
+        if let Some(dll) = fs::read(g.dir().join(f)).ok().and_then(|b| mend_costumes(&b)) {
+            closed()?;
+            rewrite(g, f, &dll)?;
+        }
     }
 
     let (file, mark) = (at.join("ReloadedII.json"), at.join(MARK));
@@ -804,6 +864,31 @@ mod tests {
         assert_eq!(changed, [(17, 0x7f), (40, 0x7f), (49, 0x15), (50, 0x17), (51, 0x64), (56, 0x15), (57, 0x17), (58, 0x64)]);
         assert!(new.len() == dll.len() && mend_hooks(&new).is_none());
         assert!(mend_hooks(&[&il[..], &x64, &x64].concat()).is_none() && mend_hooks(b"").is_none());
+    }
+
+    #[test]
+    fn mends_the_library_of_the_costumes_as_it_is_installed() {
+        let mut dll = vec![7u8; 0xd000];
+        for (at, old, _) in TABLES {
+            let old = from_hex(old);
+            dll[at..at + old.len()].copy_from_slice(&old);
+        }
+        let new = mend_costumes(&dll).unwrap();
+        let outside = |i: usize| !TABLES.iter().any(|(at, old, _)| (*at..at + old.len() / 2).contains(&i));
+        assert!(new.len() == dll.len() && dll.iter().zip(&new).enumerate().all(|(i, (a, b))| a == b || !outside(i)));
+        for (at, old, new_) in TABLES {
+            let (n, want) = (old.len() / 2, from_hex(new_));
+            assert!(want.len() <= n && new[at..at + want.len()] == want[..] && new[at + want.len()..at + n].iter().all(|b| *b == 0), "{at:#x}");
+        }
+        assert!(mend_costumes(&new).is_none() && mend_costumes(b"").is_none());
+        let mut other = dll.clone();
+        other[0x6b30] = 1;
+        assert!(mend_costumes(&other).is_none());
+
+        let tmp = TempDir::new().unwrap();
+        fs::write(tmp.0.join("P3R.CostumeFramework.dll"), &dll).unwrap();
+        files_of(&[(tmp.0.clone(), cfg("P3R.CostumeFramework", &[]))]);
+        assert!(fs::read(tmp.0.join("P3R.CostumeFramework.dll")).unwrap() == new);
     }
 
     #[test]

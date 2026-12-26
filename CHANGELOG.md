@@ -62,6 +62,8 @@
 - "Include dependencies", next to the button of each mod of the Nexus in Browse: downloads what its page says that it
   needs too, and what those need. It is off, and can't be marked when the page lists nothing that you don't have. The
   Nexus doesn't say which ones are optional: the app goes by the notes of the author, also when it asks after an install.
+- Fixed: Persona 3 Reload with FEMC closed in the first scenes of a new game. The problem is in P3R.CostumeFramework, which
+  FEMC needs: linmods corrects the version that has it.
 - Fixed: games whose program isn't in the first folder of the game, like Persona 3 Reload, weren't seen as Proton games.
 - Fixed: long notices were cut, and went under the scrollbar.
 - Fixed: SMAPI downloaded from the Nexus said that it had no manifest.json. Now it installs SMAPI.
