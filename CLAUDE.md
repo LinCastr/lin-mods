@@ -125,7 +125,8 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/launchers.rs` | Heroic, Lutris, Bottles and Faugus games as `SteamGame`s: an AppID of the app's own (0x4000_0000 up), how to start them, their prefix. |
 | `src/proton.rs` | DLL overrides in the prefix's `user.reg`, Visual C++ through protontricks. |
 | `src/browse.rs` | Search: Nexus GraphQL (`api.nexusmods.com/v2/graphql`, no key) and Thunderstore lists; "already installed / similar" matching. |
-| `src/gamebanana.rs` | GameBanana's API (no key). Its mods are a `NexusSource` with the domain "gamebanana": check `gamebanana::is` where the Nexus' own rules apply. |
+| `src/gamebanana.rs` | GameBanana's API (no key). Its mods are a `NexusSource` with the domain "gamebanana": check `nexus::is` where the Nexus' own rules apply. |
+| `src/github.rs` | Mods from the releases of a repository, with updates. A `NexusSource` with the domain "github", the number of the repository and of the file. |
 | `src/web.rs` | The app's own window for download pages of the Nexus: another process (`linmods web`), WebKitGTK loaded with dlopen. It never clicks or reads the page. Files of "Manual Download" go to `downloads/manual-*/`, and `nexus_get::by_hand` finds out which file of the mod it is. |
 | `src/deps.rs` | Missing dependencies (SMAPI manifests → smapi.io, Nexus requirements). |
 | `src/collections.rs` | Nexus collections: link, list (GraphQL, no key), what is missing. |

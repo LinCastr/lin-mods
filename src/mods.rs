@@ -16,12 +16,17 @@ pub enum Source {
     Thunderstore,
     GameBanana,
     Hexium,
+    GitHub,
 }
 
 impl Source {
-    /// Of a page: GameBanana's are in the same place as the Nexus'.
+    /// Of a page: GameBanana's and GitHub's are in the same place as the Nexus'.
     pub fn of(domain: &str) -> Source {
-        if crate::gamebanana::is(domain) { Source::GameBanana } else { Source::Nexus }
+        match () {
+            _ if crate::gamebanana::is(domain) => Source::GameBanana,
+            _ if crate::github::is(domain) => Source::GitHub,
+            _ => Source::Nexus,
+        }
     }
 }
 

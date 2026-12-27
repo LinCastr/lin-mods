@@ -86,6 +86,7 @@ fn similar_note(name: &str, from: Source) -> String {
         Source::Thunderstore => tr!("Similar to \"{name}\", installed from Thunderstore", "Parecido com \"{name}\", instalado pela Thunderstore"),
         Source::GameBanana => tr!("Similar to \"{name}\", installed from GameBanana", "Parecido com \"{name}\", instalado pelo GameBanana"),
         Source::Hexium => tr!("Similar to \"{name}\", installed from Hexium", "Parecido com \"{name}\", instalado pela Hexium"),
+        Source::GitHub => tr!("Similar to \"{name}\", installed from GitHub", "Parecido com \"{name}\", instalado pelo GitHub"),
         Source::Unknown => tr!("Similar to \"{name}\", already installed", "Parecido com \"{name}\", já instalado"),
     }
 }

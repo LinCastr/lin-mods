@@ -585,14 +585,8 @@ msgstr "no disponible"
 msgid "Import a list of mods into {}"
 msgstr "Importar una lista de mods en {}"
 
-msgid "Paste a profile code (r2modman, Thunderstore app) or the address of a Nexus collection. Files of profiles (.r2z) and of Wabbajack lists can be dropped on the window."
-msgstr "Pega un código de perfil (r2modman, app de Thunderstore) o la dirección de una colección de Nexus. Los archivos de perfiles (.r2z) y de listas de Wabbajack se pueden soltar en la ventana."
-
 msgid "Import"
 msgstr "Importar"
-
-msgid "This is neither a profile code nor the address of a collection."
-msgstr "Esto no es un código de perfil ni la dirección de una colección."
 
 msgid "Reading the profile…"
 msgstr "Leyendo el perfil…"
@@ -2588,3 +2582,30 @@ msgstr " 1 mod se instaló antes de que la app guardara con qué comparar."
 
 msgid " {n} mods were installed before the app kept what to compare with."
 msgstr " {n} mods se instalaron antes de que la app guardara con qué comparar."
+
+msgid "this repository is no longer on GitHub"
+msgstr "este repositorio ya no está en GitHub"
+
+msgid "GitHub answers only some questions an hour: try again later"
+msgstr "GitHub solo responde algunas preguntas por hora: inténtalo más tarde"
+
+msgid "its releases have no file to install"
+msgstr "sus versiones no tienen ningún archivo para instalar"
+
+msgid "this file is no longer on GitHub"
+msgstr "este archivo ya no está en GitHub"
+
+msgid "not the address of a repository on GitHub"
+msgstr "no es la dirección de un repositorio en GitHub"
+
+msgid "Paste a profile code (r2modman, Thunderstore app), the address of a Nexus collection, or the one of a mod on GitHub. Files of profiles (.r2z) and of Wabbajack lists can be dropped on the window."
+msgstr "Pega un código de perfil (r2modman, app de Thunderstore), la dirección de una colección de Nexus o la de un mod en GitHub. Los archivos de perfil (.r2z) y de listas de Wabbajack se pueden soltar en la ventana."
+
+msgid "This is neither a profile code nor the address of a collection or of a mod on GitHub."
+msgstr "Esto no es un código de perfil ni la dirección de una colección o de un mod en GitHub."
+
+msgid "\"{name}\" from GitHub is also installed: keep only one"
+msgstr "\"{name}\" de GitHub también está instalado: deja solo uno"
+
+msgid "Similar to \"{name}\", installed from GitHub"
+msgstr "Parecido a \"{name}\", instalado desde GitHub"

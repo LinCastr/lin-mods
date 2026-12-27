@@ -254,7 +254,7 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
             let icon = icon_path.map(|p| state.icon(&p)).unwrap_or_default();
             let deprecated = m.package().map(|p| p.key());
             let gone = m.nexus_key.as_ref().and_then(|(d, id)| state.gone.get(&crate::meta::info_key(d, *id))).cloned().unwrap_or_default();
-            let nexus_id = m.nexus_key.as_ref().filter(|(d, _)| !gamebanana::is(d)).map(|(_, id)| id.to_string());
+            let nexus_id = m.nexus_key.as_ref().filter(|(d, _)| nexus::is(d)).map(|(_, id)| id.to_string());
             ModItem {
                 selected: state.selection.ids.contains(&m.id),
                 has_icon: icon.size().width > 0,
@@ -279,6 +279,7 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
                     mods::Source::Thunderstore => 2,
                     mods::Source::GameBanana => 3,
                     mods::Source::Hexium => 4,
+                    mods::Source::GitHub => 5,
                 },
                 update: update.into(),
                 missing: missing.into(),
@@ -370,6 +371,7 @@ fn update_key(m: &mods::Mod) -> Option<String> {
     match (m.package(), &m.nexus_key) {
         (Some(p), _) => Some(format!("ts:{}", p.key())),
         (_, Some((d, id))) if gamebanana::is(d) => Some(format!("gb:{id}")),
+        (_, Some((d, id))) if crate::github::is(d) => Some(format!("gh:{id}")),
         // By its file: a page can have several, and only one of them a new version.
         (_, Some((_, id))) => Some(format!("nexus:{id}:{}", m.nexus.as_ref().map_or(0, |n| n.file_id))),
         _ => None,
@@ -405,11 +407,11 @@ fn check_updates(ui: &AppWindow, state: &mut State, appid: u32, force: bool) {
     let list = mods::list(&g);
     let locals: Vec<PathBuf> = list.iter().filter_map(|m| m.icon_src.clone()).collect();
     let packages: Vec<(crate::thunderstore::PackageRef, Option<String>)> = list.iter().filter_map(|m| Some((m.package()?, m.version.clone()))).collect();
-    let bananas: Vec<(u64, Option<String>, Option<u64>)> = list
-        .iter()
-        .filter(|m| m.source == mods::Source::GameBanana)
-        .filter_map(|m| Some((m.nexus_key.as_ref()?.1, m.version.clone(), m.nexus.as_ref().map(|n| n.file_id))))
-        .collect();
+    let of = |s: mods::Source| -> Vec<(u64, Option<String>, Option<u64>)> {
+        let own = list.iter().filter(|m| m.source == s);
+        own.filter_map(|m| Some((m.nexus_key.as_ref()?.1, m.version.clone(), m.nexus.as_ref().map(|n| n.file_id)))).collect()
+    };
+    let (bananas, repos) = (of(mods::Source::GameBanana), of(mods::Source::GitHub));
     let remotes: Vec<mods::Mod> = list.iter().filter(|m| m.source == mods::Source::Nexus && m.nexus_key.is_some()).cloned().collect();
     let weak = ui.as_weak();
     let ping = move |w: &slint::Weak<AppWindow>, json: String| {
@@ -451,7 +453,14 @@ fn check_updates(ui: &AppWindow, state: &mut State, appid: u32, force: bool) {
                 }
             }
         }
-        let total = remotes.len() + packages.len() + bananas.len();
+        for (id, version, file) in &repos {
+            match crate::github::newer(*id, version.as_deref(), *file) {
+                Ok(Some(v)) => drop(found.insert(format!("gh:{id}"), v.into())),
+                Ok(None) => {}
+                Err(e) => log::line(&format!("{}: {e:#}", crate::github::page(*id))),
+            }
+        }
+        let total = remotes.len() + packages.len() + bananas.len() + repos.len();
         let mut info = crate::meta::load_info();
         let gone = |info: &std::collections::HashMap<String, crate::meta::NexusInfo>, m: &mods::Mod| crate::meta::of(info, m).and_then(|i| i.gone());
         let known: Vec<bool> = remotes.iter().map(|m| gone(&info, m).is_some()).collect();
@@ -582,7 +591,7 @@ fn properties(g: &Game, id: &str) -> Option<(String, Vec<PropRow>)> {
         }
     }
     if let Some((d, nid)) = &m.nexus_key {
-        add(if gamebanana::is(d) { "GameBanana" } else { "Nexus" }.into(), nexus::mod_page(d, *nid).replace("?tab=files", ""));
+        add(match mods::Source::of(d) { mods::Source::GameBanana => "GameBanana", mods::Source::GitHub => "GitHub", _ => "Nexus" }.into(), nexus::mod_page(d, *nid).replace("?tab=files", ""));
     }
     Some((m.name, rows))
 }
@@ -975,7 +984,7 @@ fn download_and_install(weak: slint::Weak<AppWindow>, game: Game, id: u64, of_co
 fn ask_nexus_deps(weak: &slint::Weak<AppWindow>, game: &Game, mod_name: &str, source: &crate::records::NexusSource) {
     // Mods for Reloaded-II say themselves what they need, and it is there by now.
     let known = || crate::records::load(game.steam.appid).mods.iter().any(|r| r.name == mod_name && crate::reloaded::is_mod(r));
-    if !gamebanana::is(&source.domain)
+    if nexus::is(&source.domain)
         && game.loader != games::Loader::Smapi
         && !known()
         && let Ok(mut missing) = crate::deps::nexus_missing(game, source.mod_id)
@@ -1149,6 +1158,7 @@ fn twin_warning(game: &Game, installed_name: &str, from: mods::Source) -> Option
         mods::Source::Thunderstore => tr!("\"{name}\" from Thunderstore is also installed: keep only one", "o \"{name}\" da Thunderstore também está instalado: deixe só um"),
         mods::Source::GameBanana => tr!("\"{name}\" from GameBanana is also installed: keep only one", "o \"{name}\" do GameBanana também está instalado: deixe só um"),
         mods::Source::Hexium => tr!("\"{name}\" from Hexium is also installed: keep only one", "o \"{name}\" da Hexium também está instalado: deixe só um"),
+        mods::Source::GitHub => tr!("\"{name}\" from GitHub is also installed: keep only one", "o \"{name}\" do GitHub também está instalado: deixe só um"),
         mods::Source::Unknown => tr!("\"{name}\" is also installed: keep only one", "o \"{name}\" também está instalado: deixe só um"),
     })
 }

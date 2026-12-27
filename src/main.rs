@@ -33,6 +33,7 @@ mod gallery;
 mod gamebanana;
 mod games;
 mod generated;
+mod github;
 mod gui;
 mod hades;
 mod health;
@@ -151,6 +152,8 @@ Mods
                                   (Owner-Name[-1.2.3], a thunderstore.io page or ror2mm:// link;
                                   hexium:Owner-Name or its page for the ones of Hexium)
   gb install <game> <mod> [file]  install a mod from GameBanana (its address or number)
+  gh install <game> <repository> [file]
+                                  install a mod from the releases of a repository on GitHub
   tools <game> [get <name> | add <file> [options] | run <name> | remove <name>]
                                   programs that run in the game's Windows (xEdit, DynDOLOD...)
   collection <game> <address> [install]
@@ -718,20 +721,28 @@ fn run(args: &[String]) -> Result<()> {
                 println!("{:>9}  {} {} — {}{state}", l.downloads, l.name, l.version, l.author);
             }
         }
-        ("gb", ["install", q, link, file @ ..]) if file.len() < 2 => {
+        (site @ ("gb" | "gh"), ["install", q, link, file @ ..]) if file.len() < 2 => {
             let g = game(q)?;
-            let id = gamebanana::parse_id(link).context(tr!("not the address of a mod on GameBanana", "não é o endereço de um mod no GameBanana"))?;
-            let mut files: Vec<_> = gamebanana::versions(id, None)?;
+            let on_github = site == "gh";
+            let id = if on_github {
+                github::find(&github::parse(link, true).context(tr!("not the address of a repository on GitHub", "não é o endereço de um repositório no GitHub"))?)?.0
+            } else {
+                gamebanana::parse_id(link).context(tr!("not the address of a mod on GameBanana", "não é o endereço de um mod no GameBanana"))?
+            };
             let of = |v: &versions::Version| if let versions::From::Nexus { source, .. } = &v.from { source.file_id } else { 0 };
-            match file.first() {
-                Some(f) => files.retain(|v| of(v).to_string() == *f),
-                None => files = gamebanana::to_get(id, None)?,
-            }
+            let mut files = match (file.is_empty(), on_github) {
+                (true, true) => github::to_get(id, None)?,
+                (true, false) => gamebanana::to_get(id, None)?,
+                (false, true) => github::versions(id, None)?,
+                (false, false) => gamebanana::versions(id, None)?,
+            };
+            files.retain(|v| file.first().is_none_or(|f| of(v).to_string() == *f));
             let [v] = files.as_slice() else {
                 files.iter().for_each(|v| println!("{:>9}  {} {}", of(v), v.number, v.name));
                 bail!("{}", tr!("choose the file by its number", "escolha o arquivo pelo número"));
             };
-            let link = nexus::NxmLink { domain: gamebanana::DOMAIN.into(), mod_id: id, file_id: of(v), key: None, expires: None };
+            let domain = if on_github { github::DOMAIN } else { gamebanana::DOMAIN };
+            let link = nexus::NxmLink { domain: domain.into(), mod_id: id, file_id: of(v), key: None, expires: None };
             let d = downloads::run(downloads::add(g.steam.appid, &g.steam.name, link), &|| ())?;
             let rec = install::install_archive(&g, &d.path, Some(d.mod_name), Some(d.source), &Default::default())?;
             downloads::installed(&d.path);
@@ -971,23 +982,29 @@ fn tell_around(a: &deps::Around) {
 
 fn updates(g: &games::Game) -> Result<()> {
     let pinned = records::load(g.steam.appid).labels.pinned;
-    let (bananas, list): (Vec<_>, Vec<_>) = mods::list(g).into_iter().filter(|m| m.nexus_key.is_some() && !pinned.contains(&m.id)).partition(|m| m.source == mods::Source::GameBanana);
-    if list.is_empty() && bananas.is_empty() {
+    let all = mods::list(g).into_iter().filter(|m| m.nexus_key.is_some() && !pinned.contains(&m.id));
+    let (others, list): (Vec<_>, Vec<_>) = all.partition(|m| m.source != mods::Source::Nexus);
+    if list.is_empty() && others.is_empty() {
         println!("{}", tr!("None of these mods has a link to a site to check.", "Nenhum destes mods tem link de um site para conferir."));
         return Ok(());
     }
-    let ids: Vec<u64> = bananas.iter().filter_map(|m| m.nexus_key.as_ref()).map(|k| k.1).collect();
-    let pages = gamebanana::pages(&ids)?;
-    let old: Vec<_> = bananas.iter().filter_map(|m| {
-        let p = pages.iter().find(|p| m.nexus_key.as_ref().is_some_and(|k| k.1 == p.id))?;
-        Some((m, p.newer(m.version.as_deref(), m.nexus.as_ref().map(|n| n.file_id))?))
-    }).collect();
-    for (m, v) in &old {
-        println!("{}  {} → {v}", m.name, m.version.as_deref().unwrap_or("?"));
+    let id = |m: &mods::Mod| m.nexus_key.as_ref().map_or(0, |k| k.1);
+    let pages = gamebanana::pages(&others.iter().filter(|m| m.source == mods::Source::GameBanana).map(id).collect::<Vec<_>>())?;
+    let mut old = 0;
+    for m in &others {
+        let (version, file) = (m.version.as_deref(), m.nexus.as_ref().map(|n| n.file_id));
+        let new = match m.source {
+            mods::Source::GitHub => github::newer(id(m), version, file)?,
+            _ => pages.iter().find(|p| p.id == id(m)).and_then(|p| p.newer(version, file)),
+        };
+        if let Some(v) = new {
+            old += 1;
+            println!("{}  {} → {v}", m.name, version.unwrap_or("?"));
+        }
     }
     if list.is_empty() {
-        if old.is_empty() {
-            println!("{}", tr!("All {} mods with a site link are up to date.", "Os {} mods com link de site estão atualizados.", bananas.len()));
+        if old == 0 {
+            println!("{}", tr!("All {} mods with a site link are up to date.", "Os {} mods com link de site estão atualizados.", others.len()));
         }
         return Ok(());
     }

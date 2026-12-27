@@ -288,7 +288,15 @@ fn changes_of(files: &serde_json::Value, file_id: u64) -> Vec<String> {
     out
 }
 
+/// Is it a page of the Nexus? The mods of GameBanana and GitHub are in the same place of the records.
+pub fn is(domain: &str) -> bool {
+    !crate::gamebanana::is(domain) && !crate::github::is(domain)
+}
+
 pub fn mod_page(domain: &str, mod_id: u64) -> String {
+    if crate::github::is(domain) {
+        return crate::github::page(mod_id);
+    }
     if crate::gamebanana::is(domain) {
         return crate::gamebanana::page(mod_id);
     }

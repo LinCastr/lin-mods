@@ -336,13 +336,14 @@ fn download(id: u64, changed: &dyn Fn()) -> Result<Downloaded> {
         change(id, |i| i.state = State::Done);
         return Ok(result(&item));
     }
-    if crate::gamebanana::is(&item.source.domain) {
+    if !nexus::is(&item.source.domain) {
         let s = &item.source;
-        let d = crate::gamebanana::download(s.mod_id, s.file_id)?;
+        let on_github = crate::github::is(&s.domain);
+        let d = if on_github { crate::github::download(s.mod_id, s.file_id)? } else { crate::gamebanana::download(s.mod_id, s.file_id)? };
         let source = NexusSource { version: d.version, ..s.clone() };
-        // Both sites number their files from 1.
-        let path = dir().join(format!("gamebanana-{}", s.file_id)).join(&d.file_name);
-        let want = Expected { size: d.size, md5: d.md5, ..Default::default() };
+        // Every site numbers its files from 1.
+        let path = dir().join(format!("{}-{}", if on_github { crate::github::DOMAIN } else { crate::gamebanana::DOMAIN }, s.file_id)).join(&d.file_name);
+        let want = Expected { size: d.size, md5: d.md5, sha256: d.sha256, ..Default::default() };
         return bring(id, Found { name: d.mod_name, path, source, want, url: &|| Ok(d.url.clone()) }, changed);
     }
     let key = nexus::load_key().ok_or_else(|| anyhow!("{}", tr!("the Nexus API key is missing: see Settings", "falta a chave da API do Nexus: veja em Configurações")))?;

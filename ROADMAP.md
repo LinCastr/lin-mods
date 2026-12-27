@@ -63,7 +63,6 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 | 30 | ReShade as Anvil Organizer does it | Takes the `.dll` out of the installer of reshade.me without running it, and offers the shader packs from GitHub. Needs a real `d3dcompiler_47` in the prefix | M | guilhermegonwiemes |
 | 31 | OpenMW | [Asked for](https://github.com/ModOrganizer2/modorganizer/issues/1609) in other managers. Each mod is a `data=` line [in openmw.cfg](https://openmw.readthedocs.io/en/stable/reference/modding/mod-install.html), so nothing is copied. `libloadorder` 18.8, which we use, knows OpenMW | M | |
 | 32 | Steam Workshop, only to look | Show the subscribed mods in the list, marked as Steam's, so conflicts and the order make sense. [lmm](https://github.com/DonovanMods/linux-mod-manager) reads `appworkshop_<appid>.acf` and asks Valve about updates without a key. Don't change subscriptions: Steam has [an order of its own](https://www.neowin.net/news/steam-workshop-now-supports-load-orders-shows-mod-dependencies-and-more/) for some games | M | |
-| 33 | Mods from GitHub releases, with updates | Several managers do it: paste the address, and new versions show up as the others do | M | guilhermegonwiemes |
 | 34 | [Archipelago](https://archipelago.gg) (randomizer between games) | [Zephyr](https://github.com/Prismo-Studio/Zephyr) has it built in. **?** Find out what is left for the app when the mod is already on Thunderstore | M | |
 
 ### Upscaling and starting the game

@@ -67,6 +67,7 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
 - **Browse** tab in every game: search the **Nexus**, **Thunderstore**, **GameBanana** or **[Hexium](https://hexium.gg)** without
   leaving the app. Results show what you already have, what has a newer version, and the same mod installed
   from another site. The Nexus can be filtered by date, category, language and tags.
+- **Mods from GitHub**: paste the address of the repository in "Import a list". New releases show up as the other updates do.
 - The website buttons, Nexus **"Mod Manager Download"** and Thunderstore **"Install with Mod
   Manager"**, open straight in linmods.
 - **Updates** one by one or all at once. Mods of the Nexus come without opening the site for Premium

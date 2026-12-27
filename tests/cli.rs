@@ -981,6 +981,73 @@ fn plugins_are_turned_on_and_sorted() {
 }
 
 #[test]
+fn conflicts_inside_archives() {
+    let h = Home::new("inside");
+    let game = h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/"]);
+    fs::write(game.join("Data/Skyrim.esm"), plugin(true, &[])).unwrap();
+    let pfx = h.0.join(".local/share/Steam/steamapps/compatdata/489830/pfx");
+    let local = pfx.join("drive_c/users/steamuser/AppData/Local/Skyrim Special Edition");
+    fs::create_dir_all(&local).unwrap();
+    fs::write(pfx.join("user.reg"), "WINE REGISTRY Version 2\n").unwrap();
+    fs::write(local.join("plugins.txt"), "").unwrap();
+    let sky = bsa("textures\\sky", "a.dds", b"sky");
+    let put = |name: &str, files: &[(&str, &[u8])]| {
+        let z = h.0.join(name);
+        fs::write(&z, zipped(files)).unwrap();
+        h.ok(&["install", "skyrim", z.to_str().unwrap()]);
+    };
+    let esp = plugin(false, &["Skyrim.esm"]);
+    put("Alpha.zip", &[("Alpha.esp", esp.as_bytes()), ("Alpha - Textures.bsa", &sky)]);
+    assert!(h.ok(&["conflicts", "skyrim"]).contains("No conflicts"));
+    put("Beta.zip", &[("Beta.esp", esp.as_bytes()), ("Beta.bsa", &sky)]);
+    let text = h.ok(&["conflicts", "skyrim"]);
+    assert!(text.starts_with("Beta wins over Alpha: They are in archives") && text.contains("\n  textures/sky/a.dds"), "{text}");
+    h.ok(&["plugins", "skyrim", "move", "Alpha.esp", "3"]);
+    assert!(h.ok(&["conflicts", "skyrim"]).starts_with("Alpha wins over Beta"));
+    put("Loose.zip", &[("Textures/Sky/A.dds", b"loose")]);
+    let text = h.ok(&["conflicts", "skyrim"]);
+    assert!(text.contains("Loose wins over Alpha: A loose file") && text.contains("Loose wins over Beta: A loose file"), "{text}");
+    h.ok(&["disable", "skyrim", "Loose"]);
+    h.ok(&["disable", "skyrim", "Beta"]);
+    assert!(h.ok(&["conflicts", "skyrim"]).contains("No conflicts"));
+}
+
+#[test]
+fn finds_the_files_that_changed() {
+    let h = Home::new("sums");
+    let game = h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/Skyrim.esm"]);
+    let one = h.zip("One.zip", &[("textures/a.dds", "a"), ("textures/b.dds", "b"), ("one.ini", "x=1")]);
+    let two = h.zip("Two.zip", &[("textures/a.dds", "z")]);
+    h.ok(&["install", "skyrim", one.to_str().unwrap()]);
+    let fine = "The files of the mods are as they were installed.\n";
+    assert_eq!(h.ok(&["check", "skyrim"]), fine);
+    // Settings are the user's.
+    fs::write(game.join("Data/one.ini"), "x=2").unwrap();
+    assert_eq!(h.ok(&["check", "skyrim"]), fine);
+    // The same size, so only the content tells. A mod that is under another one, or off, is looked at where it waits.
+    fs::write(game.join("Data/textures/b.dds"), "c").unwrap();
+    let said = |t: String| assert!(t.starts_with("One: The file Data/textures/b.dds isn't as it was installed."), "{t}");
+    said(h.ok(&["check", "skyrim"]));
+    h.ok(&["install", "--replace", "skyrim", two.to_str().unwrap()]);
+    said(h.ok(&["check", "skyrim"]));
+    h.ok(&["disable", "skyrim", "One"]);
+    said(h.ok(&["check", "skyrim"]));
+    h.ok(&["enable", "skyrim", "One"]);
+    h.ok(&["install", "--replace", "skyrim", one.to_str().unwrap()]);
+    assert_eq!(h.ok(&["check", "skyrim"]), fine);
+    fs::remove_file(h.0.join(".local/share/linmods/489830.sums.json")).unwrap();
+    assert!(h.ok(&["check", "skyrim"]).contains("2 mods were installed before"));
+
+    // With a loader a mod is a folder.
+    let sv = h.game(413150, "Stardew Valley", &["StardewModdingAPI.dll", "StardewValley"]);
+    let z = h.zip("Cool.zip", &[("Cool/manifest.json", r#"{"Name":"Cool","UniqueID":"x.Cool","Version":"1.0.0"}"#), ("Cool/Cool.dll", "code")]);
+    h.ok(&["install", "stardew", z.to_str().unwrap()]);
+    assert_eq!(h.ok(&["check", "stardew"]), fine);
+    fs::write(sv.join("Mods/Cool/Cool.dll"), "edoc").unwrap();
+    assert!(h.ok(&["check", "stardew"]).contains("Cool.dll isn't as"));
+}
+
+#[test]
 fn restore_takes_what_the_mods_created() {
     let h = Home::new("generated");
     let game = h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/Skyrim.esm"]);
@@ -2937,6 +3004,16 @@ fn hades_mods_change_the_games_files() {
     assert!(read(two.join("Content/Scripts/RoomLogic.lua")).contains("Import \"../Mods/grasp/main.lua\""));
 }
 
+/// A .zip with these files.
+fn zipped(e: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for (n, b) in e {
+        z.start_file(*n, zip::write::SimpleFileOptions::default()).unwrap();
+        z.write_all(b).unwrap();
+    }
+    z.finish().unwrap().into_inner()
+}
+
 /// A .bsa of Skyrim SE with one file, not compressed.
 fn bsa(dir: &str, file: &str, data: &[u8]) -> Vec<u8> {
     let at = 36 + 24 + 1 + dir.len() + 1 + 16 + file.len() + 1;
@@ -2949,81 +3026,6 @@ fn bsa(dir: &str, file: &str, data: &[u8]) -> Vec<u8> {
     b.extend(file.bytes().chain([0]));
     b.extend(data);
     b
-}
-fn zipped(e: &[(&str, &[u8])]) -> Vec<u8> {
-    let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-    for (n, b) in e {
-        z.start_file(*n, zip::write::SimpleFileOptions::default()).unwrap();
-        z.write_all(b).unwrap();
-    }
-    z.finish().unwrap().into_inner()
-}
-
-#[test]
-fn finds_the_files_that_changed() {
-    let h = Home::new("sums");
-    let game = h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/Skyrim.esm"]);
-    let one = h.zip("One.zip", &[("textures/a.dds", "a"), ("textures/b.dds", "b"), ("one.ini", "x=1")]);
-    let two = h.zip("Two.zip", &[("textures/a.dds", "z")]);
-    h.ok(&["install", "skyrim", one.to_str().unwrap()]);
-    let fine = "The files of the mods are as they were installed.\n";
-    assert_eq!(h.ok(&["check", "skyrim"]), fine);
-    // Settings are the user's.
-    fs::write(game.join("Data/one.ini"), "x=2").unwrap();
-    assert_eq!(h.ok(&["check", "skyrim"]), fine);
-    // The same size, so only the content tells. A mod that is under another one, or off, is looked at where it waits.
-    fs::write(game.join("Data/textures/b.dds"), "c").unwrap();
-    let said = |t: String| assert!(t.starts_with("One: The file Data/textures/b.dds isn't as it was installed."), "{t}");
-    said(h.ok(&["check", "skyrim"]));
-    h.ok(&["install", "--replace", "skyrim", two.to_str().unwrap()]);
-    said(h.ok(&["check", "skyrim"]));
-    h.ok(&["disable", "skyrim", "One"]);
-    said(h.ok(&["check", "skyrim"]));
-    h.ok(&["enable", "skyrim", "One"]);
-    h.ok(&["install", "--replace", "skyrim", one.to_str().unwrap()]);
-    assert_eq!(h.ok(&["check", "skyrim"]), fine);
-    fs::remove_file(h.0.join(".local/share/linmods/489830.sums.json")).unwrap();
-    assert!(h.ok(&["check", "skyrim"]).contains("2 mods were installed before"));
-
-    // With a loader a mod is a folder.
-    let sv = h.game(413150, "Stardew Valley", &["StardewModdingAPI.dll", "StardewValley"]);
-    let z = h.zip("Cool.zip", &[("Cool/manifest.json", r#"{"Name":"Cool","UniqueID":"x.Cool","Version":"1.0.0"}"#), ("Cool/Cool.dll", "code")]);
-    h.ok(&["install", "stardew", z.to_str().unwrap()]);
-    assert_eq!(h.ok(&["check", "stardew"]), fine);
-    fs::write(sv.join("Mods/Cool/Cool.dll"), "edoc").unwrap();
-    assert!(h.ok(&["check", "stardew"]).contains("Cool.dll isn't as"));
-}
-
-#[test]
-fn conflicts_inside_archives() {
-    let h = Home::new("inside");
-    let game = h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/"]);
-    fs::write(game.join("Data/Skyrim.esm"), plugin(true, &[])).unwrap();
-    let pfx = h.0.join(".local/share/Steam/steamapps/compatdata/489830/pfx");
-    let local = pfx.join("drive_c/users/steamuser/AppData/Local/Skyrim Special Edition");
-    fs::create_dir_all(&local).unwrap();
-    fs::write(pfx.join("user.reg"), "WINE REGISTRY Version 2\n").unwrap();
-    fs::write(local.join("plugins.txt"), "").unwrap();
-    let sky = bsa("textures\\sky", "a.dds", b"sky");
-    let put = |name: &str, files: &[(&str, &[u8])]| {
-        let z = h.0.join(name);
-        fs::write(&z, zipped(files)).unwrap();
-        h.ok(&["install", "skyrim", z.to_str().unwrap()]);
-    };
-    let esp = plugin(false, &["Skyrim.esm"]);
-    put("Alpha.zip", &[("Alpha.esp", esp.as_bytes()), ("Alpha - Textures.bsa", &sky)]);
-    assert!(h.ok(&["conflicts", "skyrim"]).contains("No conflicts"));
-    put("Beta.zip", &[("Beta.esp", esp.as_bytes()), ("Beta.bsa", &sky)]);
-    let text = h.ok(&["conflicts", "skyrim"]);
-    assert!(text.starts_with("Beta wins over Alpha: They are in archives") && text.contains("\n  textures/sky/a.dds"), "{text}");
-    h.ok(&["plugins", "skyrim", "move", "Alpha.esp", "3"]);
-    assert!(h.ok(&["conflicts", "skyrim"]).starts_with("Alpha wins over Beta"));
-    put("Loose.zip", &[("Textures/Sky/A.dds", b"loose")]);
-    let text = h.ok(&["conflicts", "skyrim"]);
-    assert!(text.contains("Loose wins over Alpha: A loose file") && text.contains("Loose wins over Beta: A loose file"), "{text}");
-    h.ok(&["disable", "skyrim", "Loose"]);
-    h.ok(&["disable", "skyrim", "Beta"]);
-    assert!(h.ok(&["conflicts", "skyrim"]).contains("No conflicts"));
 }
 
 #[test]
@@ -3143,6 +3145,39 @@ fn gamebanana_installs_checks_and_updates() {
     third.push("3");
     assert!(online(&h, page("1.1", &[(2, false, ""), (3, false, "")]), &third).0);
     assert_eq!(hat(), "three");
+}
+
+#[test]
+fn github_installs_and_updates() {
+    let h = Home::new("github");
+    let game = h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/Skyrim.esm"]);
+    let zip = |text: &str| fs::read(h.zip(text, &[("textures/hat.dds", text)])).unwrap();
+    let file = |id: u64, name: &str, digest: &str| format!(r#"{{"id":{id},"name":"{name}","browser_download_url":"BASE/dl/{id}","digest":"{digest}"}}"#);
+    let release = |tag: &str, files: &[String]| format!(r#"{{"tag_name":"{tag}","published_at":"2026-01-02T00:00:00Z","body":"- News of {tag}","assets":[{}]}}"#, files.join(","));
+    let site = |releases: &[String]| {
+        let repo = r#"{"id":7,"full_name":"Ann/Hat.Mod"}"#;
+        let list = format!("[{}]", releases.join(","));
+        vec![("/repos/ann/hat".to_string(), repo.into()), ("/repositories/7/releases?per_page=30".into(), list.into_bytes()), ("/dl/1".into(), zip("one")), ("/dl/2".into(), zip("two"))]
+    };
+    let hat = || fs::read_to_string(game.join("Data/textures/hat.dds")).unwrap_or_default();
+    let install = ["gh", "install", "skyrim", "https://github.com/ann/hat"];
+    let wrong = format!("sha256:{}", "0".repeat(64));
+    let (ok, text) = online(&h, site(&[release("v1.0", &[file(1, "hat-1.0.zip", &wrong)])]), &install);
+    assert!(!ok && text.contains("SHA-256"), "{text}");
+    let first = release("v1.0", &[file(1, "hat-1.0.zip", ""), file(9, "Source.txt", "")]);
+    let (ok, text) = online(&h, site(std::slice::from_ref(&first)), &install);
+    assert!(ok && text.contains("Installed: Hat.Mod"), "{text}");
+    assert_eq!(hat(), "one");
+    let from = &h.records(489830)["mods"][0]["nexus"];
+    assert_eq!((from["domain"].as_str(), from["mod_id"].as_u64(), from["version"].as_str()), (Some("github"), Some(7), Some("1.0")));
+    assert!(online(&h, site(std::slice::from_ref(&first)), &["updates", "skyrim"]).1.contains("up to date"));
+    let both = [release("v1.1", &[file(2, "hat-1.1.zip", ""), file(3, "hat-hd-1.1.zip", "")]), first];
+    let (_, text) = online(&h, site(&both), &["updates", "skyrim"]);
+    assert!(text.contains("Hat.Mod  1.0 → 1.1"), "{text}");
+    let (ok, text) = online(&h, site(&both), &install);
+    assert!(!ok && text.contains("choose the file"), "{text}");
+    assert!(online(&h, site(&both), &[&install[..], &["2"]].concat()).0);
+    assert_eq!((hat().as_str(), h.records(489830)["mods"].as_array().unwrap().len()), ("two", 1), "the new version takes the place of the old one");
 }
 
 #[test]

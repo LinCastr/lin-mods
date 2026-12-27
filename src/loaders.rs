@@ -127,11 +127,15 @@ pub fn github_asset(repo: &str, tag: Option<&str>, pick: impl Fn(&str) -> bool) 
     found.ok_or_else(|| anyhow!("{}", tr!("couldn't find the right file in the latest release of {repo}", "não achei o arquivo certo na versão mais nova de {repo}")))
 }
 
+/// Tests answer in the site's place.
+pub fn github_api() -> String {
+    let test = if cfg!(debug_assertions) { std::env::var("LINMODS_GITHUB").ok() } else { None };
+    test.unwrap_or_else(|| "https://api.github.com".into())
+}
+
 /// All the assets of a release.
 pub fn github_assets(repo: &str, tag: Option<&str>) -> Result<Vec<Asset>> {
-    // Tests answer in the site's place.
-    let test = if cfg!(debug_assertions) { std::env::var("LINMODS_GITHUB").ok() } else { None };
-    let api = test.unwrap_or_else(|| "https://api.github.com".into());
+    let api = github_api();
     let url = match tag {
         Some(t) => format!("{api}/repos/{repo}/releases/tags/{t}"),
         None => format!("{api}/repos/{repo}/releases/latest"),

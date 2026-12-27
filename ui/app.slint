@@ -1204,10 +1204,10 @@ component ModRow inherits Rectangle {
                 max-width: self.preferred-width;
             }
             Image {
-                source: item.source == 1 ? @image-url("icons/nexus.svg") : item.source == 2 ? @image-url("icons/thunderstore.svg") : item.source == 3 ? @image-url("icons/gamebanana.svg") : item.source == 4 ? @image-url("icons/hexium.svg") : @image-url("icons/unknown.svg");
+                source: item.source == 1 ? @image-url("icons/nexus.svg") : item.source == 2 ? @image-url("icons/thunderstore.svg") : item.source == 3 ? @image-url("icons/gamebanana.svg") : item.source == 4 ? @image-url("icons/hexium.svg") : item.source == 5 ? @image-url("icons/github.svg") : @image-url("icons/unknown.svg");
                 width: 13px;
                 y: (parent.height - self.height) / 2;
-                colorize: item.source == 1 ? Theme.nexus : item.source == 2 ? Theme.thunderstore : item.source == 3 ? Theme.gamebanana : item.source == 4 ? Theme.hexium : Theme.faint;
+                colorize: item.source == 1 ? Theme.nexus : item.source == 2 ? Theme.thunderstore : item.source == 3 ? Theme.gamebanana : item.source == 4 ? Theme.hexium : item.source == 5 ? Theme.dim : Theme.faint;
                 opacity: item.enabled ? (item.source == 0 ? 0.7 : 0.85) : 0.4;
             }
             if item.missing != "": Text {

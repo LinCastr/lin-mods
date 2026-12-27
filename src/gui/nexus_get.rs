@@ -40,13 +40,14 @@ fn is_premium() -> bool {
 
 /// Does this site give its files to the app, without a click on the page?
 pub fn direct(domain: &str) -> bool {
-    gamebanana::is(domain) || is_premium()
+    !nexus::is(domain) || is_premium()
 }
 
 /// The files to choose from. Nothing: only the page can tell.
 fn find(want: &Want, key: Option<&str>) -> anyhow::Result<Vec<Version>> {
     match key {
         _ if gamebanana::is(&want.domain) => gamebanana::to_get(want.mod_id, want.have),
+        _ if crate::github::is(&want.domain) => crate::github::to_get(want.mod_id, want.have),
         Some(key) => Ok(versions::to_get(&nexus::files(&want.domain, want.mod_id, key)?, &want.domain, want.mod_id, want.have)),
         None => Ok(Vec::new()),
     }
@@ -128,7 +129,7 @@ pub fn ready(ui: &AppWindow) -> bool {
 }
 
 pub fn one(ui: &AppWindow, game: Game, want: Want) {
-    if !gamebanana::is(&want.domain) && !ready(ui) {
+    if nexus::is(&want.domain) && !ready(ui) {
         return;
     }
     if want.with_needs {
@@ -163,7 +164,7 @@ pub fn one(ui: &AppWindow, game: Game, want: Want) {
         // The Nexus' list of files needs a key. Without it, the page of the mod is as far as it goes.
         let found = match find(&want, nexus::load_key().as_deref()) {
             Ok(v) => v,
-            Err(e) if gamebanana::is(&want.domain) => {
+            Err(e) if !nexus::is(&want.domain) => {
                 let msg = format!("{}: {e:#}", want.name);
                 log::line(&msg);
                 let _ = weak.upgrade_in_event_loop(move |ui| set_msg(&ui, msg, true));
@@ -196,7 +197,7 @@ fn with_needs(game: &Game, mut wants: Vec<Want>) -> anyhow::Result<Vec<Want>> {
     // One that was chosen and is needed by another goes with its own.
     wants.sort_by_key(|w| !needed.iter().any(|(id, _)| *id == w.mod_id));
     let domain = game.nexus_domain();
-    let new = needed.into_iter().filter(|(id, _)| !wants.iter().any(|w| w.mod_id == *id && !gamebanana::is(&w.domain)));
+    let new = needed.into_iter().filter(|(id, _)| !wants.iter().any(|w| w.mod_id == *id && nexus::is(&w.domain)));
     let mut all: Vec<Want> = new.map(|(mod_id, name)| Want { domain: domain.clone(), mod_id, name, have: None, with_needs: false }).collect();
     all.append(&mut wants);
     Ok(all)
@@ -205,7 +206,7 @@ fn with_needs(game: &Game, mut wants: Vec<Want>) -> anyhow::Result<Vec<Want>> {
 /// Several at once: updates, or what a mod needs. With Premium they are downloaded and installed;
 /// otherwise their pages open, the next one when the one before arrives.
 pub fn many(ui: &AppWindow, game: Game, wants: Vec<Want>) {
-    if wants.iter().any(|w| !gamebanana::is(&w.domain)) && !ready(ui) {
+    if wants.iter().any(|w| nexus::is(&w.domain)) && !ready(ui) {
         return;
     }
     set_progress(ui, tr!("Looking for the files…", "Procurando os arquivos…"));
@@ -223,7 +224,7 @@ fn get(weak: &slint::Weak<AppWindow>, game: &Game, wants: Vec<Want>) {
         wants
     });
     for w in wants {
-        let direct = all_direct || gamebanana::is(&w.domain);
+        let direct = all_direct || !nexus::is(&w.domain);
         let file_id = match find(&w, key.as_deref()) {
             Ok(list) => match list.as_slice() {
                 [Version { from: From::Nexus { source, .. }, .. }] => source.file_id,

@@ -3,7 +3,7 @@
 
 use super::browse_tab::{self, Pending};
 use super::versions_prompt::{self, Pick};
-use super::{AppWindow, INSTALL_LOCK, PickItem, State, replace_prompt, set_msg, set_progress};
+use super::{AppWindow, INSTALL_LOCK, PickItem, State, nexus_get, replace_prompt, set_msg, set_progress};
 use crate::collections::{self, Collection, Item, Link};
 use crate::games::Game;
 use crate::profile_code::Profile;
@@ -20,7 +20,7 @@ pub fn ask(ui: &AppWindow, state: &mut State) {
     let Some(g) = state.game() else { return };
     let lists = g.loader == crate::games::Loader::Files;
     let title = tr!("Import a list of mods into {}", "Importar uma lista de mods para o {}", g.steam.name);
-    let text = tr!("Paste a profile code (r2modman, Thunderstore app) or the address of a Nexus collection. Files of profiles (.r2z) and of Wabbajack lists can be dropped on the window.", "Cole um código de perfil (r2modman, app da Thunderstore) ou o endereço de uma coleção do Nexus. Arquivos de perfil (.r2z) e de listas do Wabbajack podem ser soltos na janela.");
+    let text = tr!("Paste a profile code (r2modman, Thunderstore app), the address of a Nexus collection, or the one of a mod on GitHub. Files of profiles (.r2z) and of Wabbajack lists can be dropped on the window.", "Cole um código de perfil (r2modman, app da Thunderstore), o endereço de uma coleção do Nexus, ou o de um mod no GitHub. Arquivos de perfil (.r2z) e de listas do Wabbajack podem ser soltos na janela.");
     browse_tab::confirm(ui, state, &title, &text, &tr!("Import", "Importar"), Pending::Import);
     ui.set_confirm_value(Default::default());
     ui.set_confirm_input(true);
@@ -34,10 +34,29 @@ pub fn run(ui: &AppWindow, state: &mut State, value: &str) {
     }
     let Some(game) = state.game().cloned() else { return };
     let value = value.trim().to_string();
+    if let Some(repo) = crate::github::parse(&value, false) {
+        return github(ui, game, repo);
+    }
     if profile_code::is_code(&value) {
         return read(ui, game, move || profile_code::fetch(&value));
     }
-    set_msg(ui, tr!("This is neither a profile code nor the address of a collection.", "Isto não é um código de perfil nem o endereço de uma coleção."), true);
+    set_msg(ui, tr!("This is neither a profile code nor the address of a collection or of a mod on GitHub.", "Isto não é um código de perfil nem o endereço de uma coleção ou de um mod no GitHub."), true);
+}
+
+/// The address of a repository: from there on it is a mod like the ones of the other sites.
+fn github(ui: &AppWindow, game: Game, repo: String) {
+    set_progress(ui, tr!("Looking for the files of {}…", "Procurando os arquivos de {}…", repo));
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let found = crate::github::find(&repo);
+        let _ = weak.upgrade_in_event_loop(move |ui| match found {
+            Ok((mod_id, name)) => nexus_get::one(&ui, game, nexus_get::Want { domain: crate::github::DOMAIN.into(), mod_id, name, have: None, with_needs: false }),
+            Err(e) => {
+                set_progress(&ui, "");
+                set_msg(&ui, format!("{repo}: {e:#}"), true);
+            }
+        });
+    });
 }
 
 /// The lists of Wabbajack's gallery for this game.
@@ -285,7 +304,7 @@ fn waiting(appid: u32) -> Vec<String> {
 
 /// Is the mod among the ones that were chosen and didn't come yet?
 pub fn coming(appid: u32, mod_id: u64) -> bool {
-    pages(|all| all.iter().any(|p| p.appid == appid && p.item.mod_id == mod_id && !crate::gamebanana::is(&p.item.domain)))
+    pages(|all| all.iter().any(|p| p.appid == appid && p.item.mod_id == mod_id && nexus::is(&p.item.domain)))
 }
 
 /// How many mods of the game were chosen and didn't come yet.
@@ -444,8 +463,8 @@ fn collect(weak: slint::Weak<AppWindow>, mut plan: Plan, new: bool) {
     if plan.items.is_empty() && plan.of.is_some() || plan.premium && !plan.items.is_empty() {
         return download_all(weak, plan);
     }
-    // GameBanana's need no click on a page.
-    let (now, rest) = std::mem::take(&mut plan.items).into_iter().partition::<Vec<_>, _>(|i| crate::gamebanana::is(&i.domain));
+    // Only the Nexus asks for a click on a page.
+    let (now, rest) = std::mem::take(&mut plan.items).into_iter().partition::<Vec<_>, _>(|i| !nexus::is(&i.domain));
     plan.items = rest;
     if !now.is_empty() {
         get_items(weak.clone(), plan.game.clone(), now, Vec::new());

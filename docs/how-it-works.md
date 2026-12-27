@@ -106,7 +106,7 @@ keeps a record of every file it puts there, and this page says what that record 
 
 | Where | What |
 | --- | --- |
-| `~/.local/share/linmods/` | The records, one file per game, and `<game>.sums.json`, with the size and the SHA-256 of what was installed, to find what changed since; the downloads kept (you can choose another folder, or not keep them); collections; saves of profiles; `pages.json`, the mods you chose whose page is still to be clicked. |
+| `~/.local/share/linmods/` | The records, one file per game, and `<game>.sums.json`, with the size and the SHA-256 of what was installed, to find what changed since; the downloads kept (you can choose another folder, or not keep them); collections; saves of profiles; `github.json`, the names of the repositories that mods came from; `pages.json`, the mods you chose whose page is still to be clicked. |
 | `~/.local/share/linmods/save-copies/` | Copies of the saves, made when the mods changed and the saves are not the ones of the last copy. The last 5 stay, and the last 5 you asked for. The app only does it by itself up to 1 GB, and in games whose folder of saves it knows: the ones it has a definition of, Unity games, and the ones of the list of Ludusavi (`assets/saves.txt.gz`), which it reads without the internet. Going back to a copy only replaces what that copy has. |
 | `~/.config/linmods/` | Preferences, and the games you define. |
 | `~/.local/share/linmods/web/` | Cookies of the Nexus, when you use linmods' own window for its pages. Only your user can read them; **Sign out** in Settings deletes them. |
@@ -170,7 +170,7 @@ the game would only be modded when started by the app, and not from Steam.
 ## What it asks the internet for
 
 The Nexus, Thunderstore, GameBanana and Hexium, for what you search, install and check (GameBanana is asked once per
-game, by its name, if it has mods for it); smapi.io, for SMAPI mods; GitHub, for the app, the mod loaders, the
+game, by its name, if it has mods for it); smapi.io, for SMAPI mods; GitHub, for the app, the mods you install from there, the mod loaders, the
 tools and Wabbajack lists you choose to download, the mods that the ones for Reloaded-II need (or Reloaded-II's own site,
 when they aren't there), LOOT's lists and the list of games (once a day, with the
 same switch as updates); Microsoft, for the .NET of Reloaded-II. There is no telemetry.

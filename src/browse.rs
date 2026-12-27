@@ -299,7 +299,7 @@ pub fn ts_versions(community: &str, r: &PackageRef) -> Result<Vec<(String, u64)>
 }
 
 /// "2026-10-11T12:00:00Z" → Unix time of that day. 0 when it isn't a date.
-fn unix_time(s: &str) -> u64 {
+pub fn unix_time(s: &str) -> u64 {
     let n: Vec<i64> = s.get(..10).unwrap_or_default().split('-').filter_map(|p| p.parse().ok()).collect();
     let [y, m, d] = n[..] else { return 0 };
     let y = if m <= 2 { y - 1 } else { y };
@@ -355,10 +355,10 @@ pub enum Match {
 pub fn match_installed(l: &Listing, installed: &[Mod]) -> Match {
     let newer = |m: &Mod| m.version.as_deref().is_some_and(|v| !l.version.is_empty() && crate::nexus::is_newer(&l.version, v));
     let same = installed.iter().find(|m| match l.source {
-        Some(Source::Nexus) => m.nexus_key.as_ref().is_some_and(|(d, id)| !crate::gamebanana::is(d) && id.to_string() == l.id),
+        Some(Source::Nexus) => m.nexus_key.as_ref().is_some_and(|(d, id)| crate::nexus::is(d) && id.to_string() == l.id),
         Some(Source::GameBanana) => m.nexus_key.as_ref().is_some_and(|(d, id)| crate::gamebanana::is(d) && id.to_string() == l.id),
         Some(Source::Thunderstore | Source::Hexium) => m.package().is_some_and(|p| p.key() == l.id.to_lowercase()),
-        Some(Source::Unknown) | None => false,
+        Some(Source::GitHub | Source::Unknown) | None => false,
     });
     if let Some(m) = same {
         return Match::Installed { newer: newer(m) };

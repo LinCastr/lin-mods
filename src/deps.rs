@@ -302,7 +302,7 @@ pub fn requirements(node: &serde_json::Value) -> Needed {
 
 /// The mods of the Nexus among these.
 pub fn from_nexus(installed: &[mods::Mod]) -> HashSet<u64> {
-    installed.iter().filter_map(|m| m.nexus_key.as_ref().filter(|(d, _)| !crate::gamebanana::is(d)).map(|(_, id)| *id)).collect()
+    installed.iter().filter_map(|m| m.nexus_key.as_ref().filter(|(d, _)| crate::nexus::is(d)).map(|(_, id)| *id)).collect()
 }
 
 fn ask_requirements(domain: &str, ids: &[u64]) -> Result<HashMap<u64, Needed>> {

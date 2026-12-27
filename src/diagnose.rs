@@ -65,6 +65,7 @@ pub fn report(game: Option<&Game>) -> String {
                 mods::Source::Thunderstore => ", Thunderstore",
                 mods::Source::GameBanana => ", GameBanana",
                 mods::Source::Hexium => ", Hexium",
+                mods::Source::GitHub => ", GitHub",
                 mods::Source::Unknown => "",
             };
             let _ = writeln!(t, "  [{}] {} {}{from}", if m.enabled { "x" } else { " " }, m.name, m.version.as_deref().unwrap_or("-"));
