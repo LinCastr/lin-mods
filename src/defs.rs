@@ -123,6 +123,13 @@ pub struct GameDef {
     /// `*` is the package's full name.
     #[serde(default)]
     pub packages: BTreeMap<String, String>,
+    /// The folder of a package that has this file, wherever it is, is the mod: it goes to `mods` with the package's full
+    /// name. `packages` is for the ones without it.
+    #[serde(default)]
+    pub package_mod: Option<String>,
+    /// The version of Microsoft's .NET ("8.0") that the loader needs, when a mod brings one of `dlls`.
+    #[serde(default)]
+    pub dotnet: Option<String>,
     /// Where an Unreal game reads plugins (folders with an .uplugin); `expand` fills it in.
     #[serde(skip)]
     pub uplugins: Option<String>,
@@ -230,13 +237,15 @@ pub struct Need {
     pub page: String,
 }
 
-/// With `has` in the game folder, Steam must start `with` instead of `program`.
+/// With `has` in the game folder, Steam must start `with` instead of `program`. Without them, only `args` are added.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Launch {
     pub name: String,
     pub has: String,
+    #[serde(default)]
     pub program: String,
+    #[serde(default)]
     pub with: String,
     #[serde(default)]
     pub args: String,
@@ -272,7 +281,12 @@ fn check(games: Vec<GameDef>) -> Result<Vec<GameDef>> {
         // These become part of a command.
         for l in &g.launch {
             let plain = |s: &str| s.chars().all(|c| c.is_ascii_alphanumeric() || "._-/ ".contains(c));
-            if !is_safe(&l.has) || !is_safe(&l.with) || l.program.is_empty() || l.program.contains('/') || ![&l.program, &l.with, &l.args].into_iter().all(|s| plain(s)) {
+            // Another program, or only what is written after the game's.
+            let known = match l.with.is_empty() {
+                true => l.program.is_empty() && !l.args.is_empty(),
+                false => is_safe(&l.with) && !l.program.is_empty() && !l.program.contains('/'),
+            };
+            if !is_safe(&l.has) || !known || ![&l.program, &l.with, &l.args].into_iter().all(|s| plain(s)) {
                 bail!("{}: {}", g.name, tr!("invalid `launch`: {}", "`launch` inválido: {}", l.name));
             }
         }
@@ -380,6 +394,18 @@ fn expand(d: &'static GameDef, dir: &Path) -> &'static GameDef {
     for (k, to) in [("LogicMods/", &paks), ("~mods/", &paks), ("Paks/", &format!("{p}/Content")), ("Content/", &p), ("Binaries/", &p), ("dwmapi.dll", &bin), ("ue4ss/", &bin)] {
         n.beside.entry(k.into()).or_insert_with(|| to.clone());
     }
+    // Thunderstore's packages are made for its shimloader, which shows these folders to UE4SS as the game's.
+    for (k, to) in [
+        ("mod/", format!("{scripts}/*")),
+        ("Scripts/", format!("{scripts}/*/Scripts")),
+        ("dlls/", format!("{scripts}/*/dlls")),
+        ("enabled.txt", format!("{scripts}/*")),
+        ("pak/", format!("{paks}/LogicMods/*")),
+        ("cfg/", format!("{p}/Config")),
+        ("overlay/", bin.clone()),
+    ] {
+        n.packages.entry(k.into()).or_insert(to);
+    }
     n.uplugins = Some(format!("{p}/Mods"));
     // Only the Windows version keeps them in the prefix.
     if n.user.is_none() && dir.join(&bin).is_dir() {
@@ -447,8 +473,10 @@ mod tests {
     #[test]
     fn built_in_games_are_valid() {
         let g = parse(BUILT_IN).unwrap();
-        // Daggerfall Unity is on no store.
-        assert!(g.iter().all(|g| (!g.steam.is_empty() || g.name == "Daggerfall Unity") && g.nexus.is_some()));
+        // These are on no store.
+        let free = ["Daggerfall Unity", "Voices of the Void"];
+        // Some are on Thunderstore and not on the Nexus.
+        assert!(g.iter().all(|g| (!g.steam.is_empty() || free.contains(&g.name.as_str())) && (g.nexus.is_some() || g.unreal || !g.packages.is_empty())));
         let mut ids: Vec<u32> = g.iter().flat_map(|g| g.steam.clone()).collect();
         let n = ids.len();
         ids.sort();

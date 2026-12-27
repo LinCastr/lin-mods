@@ -17,6 +17,8 @@
   Logger and Trainwreck (Skyrim), Buffout (Fallout 4), the Unreal Engine and Reloaded-II.
 - Mods that are known not to work on Linux are pointed out when installed and in "Problems", with the version that fixed them.
   So are .dll mods in the versions of games made for Linux.
+- Titanfall 2 (Northstar), WEBFISHING (GDWeave), Resonite (BepisLoader), Voices of the Void, Astroneer, Goat Simulator 3 and other
+  Unreal Engine games: mods from Thunderstore, with the loader that each one needs. Not tried in the games themselves.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

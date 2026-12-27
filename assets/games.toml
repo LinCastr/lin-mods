@@ -3,7 +3,7 @@
 
 # One more at each change of this file: installed copies read the list of the repository, and
 # leave it out when it is older than the one they came with.
-revision = 5
+revision = 6
 
 [[game]]
 name = "Stardew Valley"
@@ -2567,3 +2567,137 @@ loader = "files"
 nexus = "persona4golden"
 gamebanana = 17755
 mods = "Reloaded-II/Mods"
+
+[[game]]
+name = "Titanfall 2"
+steam = [1237970]
+loader = "files"
+nexus = "titanfall2"
+mods = "R2Northstar/mods"
+marker = "mod.json"
+roots = ["R2Northstar", "bin", "platform", "vpk"]
+beside = { "NorthstarLauncher.exe" = "", "Northstar.dll" = "" }
+packages = { "Northstar/" = "", "mods/" = "R2Northstar/mods", "plugins/" = "R2Northstar/plugins" }
+dlls = ["bin/x64_retail/wsock32.dll"]
+launch = [{ name = "Northstar", has = "NorthstarLauncher.exe", args = "-northstar" }]
+needs = [
+    { name = "Northstar", mods = "R2Northstar/mods/", has = ["NorthstarLauncher.exe"], page = "https://thunderstore.io/c/northstar/p/northstar/Northstar/" },
+]
+
+[[game]]
+name = "WEBFISHING"
+steam = [3146520]
+loader = "files"
+mods = "GDWeave/mods"
+marker = "manifest.json"
+roots = ["GDWeave"]
+beside = { "winmm.dll" = "" }
+packages = { "GDWeave/" = "GDWeave", "winmm.dll" = "" }
+package_mod = "manifest.json"
+dlls = ["winmm.dll"]
+dotnet = "8.0"
+needs = [
+    { name = "GDWeave", mods = "GDWeave/mods/", has = ["winmm.dll"], page = "https://thunderstore.io/c/webfishing/p/NotNet/GDWeave/" },
+]
+
+[[game]]
+name = "Resonite"
+steam = [2519830]
+loader = "files"
+mods = "BepInEx/plugins"
+roots = ["BepInEx", "Renderer"]
+# BepisLoader, and the BepInEx of the program that draws.
+packages = { "" = "BepInEx/plugins/*", "plugins/" = "BepInEx/plugins/*", "core/" = "BepInEx/core/*", "patchers/" = "BepInEx/patchers/*", "config/" = "BepInEx/config", "Renderer/" = "Renderer/BepInEx/plugins/*", "Renderer/BepInEx/" = "Renderer/BepInEx", "Renderer/BepInEx/plugins/" = "Renderer/BepInEx/plugins/*", "BepInExPack/" = "" }
+dlls = ["hostfxr.dll"]
+launch = [{ name = "BepisLoader", has = "BepisLoader.dll", args = "--hookfxr-enable" }]
+needs = [
+    { name = "BepisLoader", mods = "BepInEx/plugins/", has = ["BepisLoader.dll"], page = "https://thunderstore.io/c/resonite/p/ResoniteModding/BepisLoader/" },
+]
+
+[[game]]
+name = "Voices of the Void"
+steam = []
+loader = "files"
+nexus = "voicesofthevoid"
+unreal = true
+
+[[game]]
+name = "Panicore"
+steam = [2695940]
+loader = "files"
+nexus = "panicore"
+unreal = true
+
+[[game]]
+name = "Astroneer"
+steam = [361420]
+loader = "files"
+nexus = "astroneer"
+unreal = true
+
+[[game]]
+name = "BIGFOOT"
+steam = [509980]
+loader = "files"
+unreal = true
+
+[[game]]
+name = "Dread Hunger"
+steam = [1418630]
+loader = "files"
+unreal = true
+
+[[game]]
+name = "Escape from Playtime"
+steam = [2087540]
+loader = "files"
+nexus = "escapefromplaytime"
+unreal = true
+
+[[game]]
+name = "Goat Simulator 3"
+steam = [850190]
+loader = "files"
+nexus = "goatsimulator3"
+unreal = true
+
+[[game]]
+name = "Grain Rot"
+steam = [4450620]
+loader = "files"
+nexus = "grainrot"
+unreal = true
+
+[[game]]
+name = "MECCHA CHAMELEON"
+steam = [4704690]
+loader = "files"
+nexus = "mecchachameleon"
+unreal = true
+
+[[game]]
+name = "MINOS"
+steam = [3181650]
+loader = "files"
+unreal = true
+
+[[game]]
+name = "Permafrost"
+steam = [2254990]
+loader = "files"
+nexus = "permafrost"
+unreal = true
+
+[[game]]
+name = "RV There Yet?"
+steam = [3949040]
+loader = "files"
+nexus = "rvthereyet"
+unreal = true
+
+[[game]]
+name = "SOULCALIBUR VI"
+steam = [544750]
+loader = "files"
+nexus = "soulcaliburvi"
+unreal = true

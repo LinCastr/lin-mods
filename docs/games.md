@@ -50,7 +50,7 @@ And these say where things go:
 | `plugins` | The game has plugins with a load order: `skyrimse`, `skyrimvr`, `skyrim`, `enderal`, `enderalse`, `fallout4`, `fallout4vr`, `falloutnv`, `fallout3`, `oblivion`, `oblivionremastered`, `morrowind` or `starfield`. |
 | `saves` | The game's saves, for profiles with their own: paths in the Windows user's folder (`"Documents/My Games/X/Saves"`), or `"~/..."` for a Linux game. |
 | `settings` | The game's settings files, in the same way. |
-| `launch` | Programs that have to start in the place of the game's: `{ name, has, program, with, args }`. When the file `has` is in the game folder, the app shows the launch option that starts `with` instead of `program`. |
+| `launch` | Programs that have to start in the place of the game's: `{ name, has, program, with, args }`. When the file `has` is in the game folder, the app shows the launch option that starts `with` instead of `program`. With only `args`, it shows the option that adds them. |
 | `needs` | What some mods don't work without: `{ name, mods, has, page }`. When a mod that is on has files like `mods` (`"folder/"` or `"*.ext"`) and none of the files of `has` is in the game folder, the app says so, with a link to `page`. |
 | `lml` | `true` for Red Dead Redemption 2, whose archives mix several kinds of mod. The other keys about where files go aren't used. |
 | `me3` | The name that [me3](https://github.com/garyttierney/me3) gives the game (`eldenring`, `nightreign`, `armoredcore6`). The app offers to install it and starts the game with it: `Game/mod` is its package, and the `.dll` files in `Game/mods` its natives. |
@@ -58,6 +58,8 @@ And these say where things go:
 | `bundles` | `true` for Helldivers 2: a mod's `<name>.patch_N` files are linked in `data` with numbers that don't repeat. |
 | `zipped` | The folder where the game reads mods packed (`"data"`). The app puts there the `.zip` files that the archive has, or makes one from its files. `inside` tells what a mod has at its top; a name can end in `*`. |
 | `packages` | Where the files of a Thunderstore package go: what their path starts with (`"plugins/"`, or `""` for all the others) and the folder, where `*` is the full name of the package. What is in `config/` is only copied when it isn't there yet. |
+| `package_mod` | A file that the mod inside a Thunderstore package has. The folder with it, wherever it is, goes to `mods` with the full name of the package. |
+| `dotnet` | The version of Microsoft's .NET (`"8.0"`) that the loader needs. The app puts it in the game's prefix when a package brings one of `dlls`. |
 | `addins` | Dragon Age: Origins' `AddIns.xml`, in the Windows user's folder. |
 | `linux` | What is different in the game's version for Linux: a list of `{ has, mods, user, modsettings, roots, markers, loose, saves, lowercase }`, where each key takes the place of the game's. `has` is a file or folder that only that version has; without it, the entry is for when the game doesn't run in Proton. `user` and the others start with `"~/"`. `dlls`, `needs` and `launch` aren't used there. |
 | `lowercase` | `true` when the game only finds files whose names are in lower case. |

@@ -121,8 +121,12 @@ fn option(e: &Extender) -> String {
 pub fn missing_option(g: &Game) -> Option<(&'static str, String)> {
     let def = g.def.filter(|_| g.loader == crate::games::Loader::Files && !crate::me3::starts(g))?;
     if let Some(l) = def.launch.iter().find(|l| g.dir().join(&l.has).is_file()) {
-        let set = crate::steam::launch_options(g.steam.appid).iter().any(|o| o.contains(&l.with));
-        return (g.steam.other.is_none() && !set).then(|| (l.name.as_str(), swap(&l.program, &l.with, &l.args)));
+        let (sign, option) = match l.with.is_empty() {
+            true => (&l.args, format!("%command% {}", l.args)),
+            false => (&l.with, swap(&l.program, &l.with, &l.args)),
+        };
+        let set = crate::steam::launch_options(g.steam.appid).iter().any(|o| o.contains(sign));
+        return (g.steam.other.is_none() && !set).then(|| (l.name.as_str(), option));
     }
     let ext = extender(kind(g)?);
     let there = !ext.program.is_empty() && g.steam.other.is_none() && g.dir().join(ext.loader).is_file();

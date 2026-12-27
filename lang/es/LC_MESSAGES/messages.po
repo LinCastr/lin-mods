@@ -2208,9 +2208,6 @@ msgstr "no se cargará mientras estos estén desactivados: {}"
 msgid "it won't load without {}"
 msgstr "no se cargará sin {}"
 
-msgid "the .NET from Microsoft's site is too old for Reloaded-II"
-msgstr "el .NET del sitio de Microsoft es demasiado antiguo para Reloaded-II"
-
 msgid "the file has another mod in it"
 msgstr "el archivo contiene otro mod"
 
@@ -2411,3 +2408,9 @@ msgstr "necesita el Visual C++ de Microsoft para cargar, y el juego aún no lo t
 
 msgid "{h:?} has to be a path inside the game folder"
 msgstr "{h:?} tiene que ser una ruta dentro de la carpeta del juego"
+
+msgid "the .NET from Microsoft's site is older than the mods need"
+msgstr "el .NET del sitio de Microsoft es más antiguo de lo que necesitan los mods"
+
+msgid "it needs Microsoft's .NET {}, which couldn't be installed ({e:#}). The game will offer to download it when it opens"
+msgstr "necesita el .NET {} de Microsoft, que no se pudo instalar ({e:#}). El juego ofrecerá descargarlo al abrirse"

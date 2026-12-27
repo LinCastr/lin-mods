@@ -221,6 +221,8 @@ Games without a loader work too when the app knows where their mods go:
   **Jagged Alliance 3**, **Daggerfall Unity**
 - **Hades** and **Hades II** (mods with a `modfile.txt`, without Mod Importer; the ones for Hell2Modding come from
   Thunderstore, in the Browse tab)
+- **Titanfall 2** (with Northstar), **WEBFISHING** (GDWeave), **Resonite** (BepisLoader), **Voices of the Void**, **Astroneer**,
+  **Goat Simulator 3**, **SOULCALIBUR VI**, **RV There Yet?**, **Panicore** and other Unreal Engine games of Thunderstore
 - **Balatro** and **Risk of Rain Returns** (also from Thunderstore), **Project Zomboid**, **Slay the Spire 2**, **RimWorld**, **The Sims** 3 and 4, **Celeste** (with
   Everest), **Factorio**, **Cities: Skylines**, **Kerbal Space Program**, **Starbound**, **Kenshi**, **BATTLETECH**,
   **Darkest Dungeon**, **Planet Zoo**, **My Summer Car** and **My Winter Car**, **Lobotomy Corporation**

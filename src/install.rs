@@ -1392,14 +1392,28 @@ fn install_package(game: &Game, archive: &Path, folder: &str, name: &str, source
     let mut files = Vec::new();
     walk(&tmp.0, &mut files);
     let mut plan = Plan::default();
+    let of_loader = |f: &PathBuf| def.dlls.iter().any(|l| f.ends_with(l));
+    // The one at the top is the package's own.
+    let has_mod = |f: &&PathBuf| def.package_mod.as_ref().is_some_and(|n| f.file_name().is_some_and(|x| x.eq_ignore_ascii_case(n))) && f.parent() != Some(&*tmp.0);
+    let mut homes: Vec<PathBuf> = if files.iter().any(of_loader) { Vec::new() } else { files.iter().filter(has_mod).filter_map(|f| Some(f.parent()?.to_path_buf())).collect() };
+    homes.sort();
+    let inner: Vec<PathBuf> = homes.iter().filter(|h| homes.iter().any(|o| o != *h && h.starts_with(o))).cloned().collect();
+    homes.retain(|h| !inner.contains(h));
     for f in files {
+        if !homes.is_empty() {
+            let Some(home) = homes.iter().find(|h| f.starts_with(h)) else { continue };
+            let own = if homes.len() == 1 { folder.to_string() } else { format!("{folder}-{}", home.file_name().unwrap_or_default().to_string_lossy()) };
+            let dst = Path::new(&def.mods).join(own).join(f.strip_prefix(home)?);
+            plan.files.push((f, dst));
+            continue;
+        }
         let rel = f.strip_prefix(&tmp.0).unwrap_or(&f).to_path_buf();
         let low = rel.to_string_lossy().to_lowercase();
         let Some((start, to)) = def.packages.iter().filter(|(k, _)| low.starts_with(&k.to_lowercase())).max_by_key(|(k, _)| k.len()) else { continue };
         let rest = rel.components().skip(start.matches('/').count()).collect::<PathBuf>();
         let dst = Path::new(&to.replace('*', folder)).join(rest);
         // The settings are the user's from then on.
-        if start == "config/" { plan.configs.push((f, dst)) } else { plan.files.push((f, dst)) }
+        if start == "config/" || start == "cfg/" { plan.configs.push((f, dst)) } else { plan.files.push((f, dst)) }
     }
     // The page of the loader's package isn't a mod.
     if plan.files.iter().any(|(_, d)| def.dlls.iter().any(|l| d == Path::new(l))) {
@@ -1408,8 +1422,13 @@ fn install_package(game: &Game, archive: &Path, folder: &str, name: &str, source
     if plan.files.is_empty() {
         bail!("{}", tr!("the package has nothing to install", "o pacote não tem nada para instalar"));
     }
+    let net = def.dotnet.as_deref().filter(|_| plan.files.iter().any(|(_, d)| def.dlls.iter().any(|l| d == Path::new(l))));
     let archive = archive.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    place(game, plan, Record { name: name.to_string(), archive, thunderstore: source, installed_at: records::now(), ..Default::default() }, replace, true)
+    let mut rec = place(game, plan, Record { name: name.to_string(), archive, thunderstore: source, installed_at: records::now(), ..Default::default() }, replace, true)?;
+    if let Some(Err(e)) = net.map(|v| crate::reloaded::install_dotnet(game, v)) {
+        rec.warning = Some(tr!("it needs Microsoft's .NET {}, which couldn't be installed ({e:#}). The game will offer to download it when it opens", "ele precisa do .NET {} da Microsoft, que não deu para instalar ({e:#}). O jogo vai oferecer para baixar quando abrir", net.unwrap_or_default()));
+    }
+    Ok(rec)
 }
 
 /// Thunderstore package into a BepInEx game, in r2modman's layout: the package goes to

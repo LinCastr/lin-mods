@@ -104,7 +104,9 @@ impl PackageRef {
 /// The loader packs (BepInExPack, BepInExPack_<Game>, MelonLoader) are installed by the
 /// loader installer, not as mods.
 pub fn is_loader_pack(r: &PackageRef) -> bool {
-    r.name.starts_with("BepInExPack") || r.name.eq_ignore_ascii_case("MelonLoader") || r.full_name() == "BepInEx-BepInEx"
+    // UE4SS takes the place of the shimloaders, which only work with the folders of r2modman.
+    let shim = ["unreal_shimloader", "votv_shimloader"].iter().any(|n| r.name.eq_ignore_ascii_case(n));
+    shim || r.name.starts_with("BepInExPack") || r.name.eq_ignore_ascii_case("MelonLoader") || r.full_name() == "BepInEx-BepInEx"
 }
 
 fn get(url: &str) -> Result<serde_json::Value> {
@@ -283,6 +285,10 @@ pub fn game_for<'a>(r: &PackageRef, games: &'a [Game]) -> Option<&'a Game> {
 
 /// Is this package (any version) already in the game? Then a dependency is not reinstalled.
 pub fn installed(game: &Game, p: &Package) -> bool {
+    if game.loader == Loader::Files {
+        let same = |t: &crate::records::TsSource| t.namespace.eq_ignore_ascii_case(&p.namespace) && t.name.eq_ignore_ascii_case(&p.name);
+        return crate::records::load(game.steam.appid).mods.iter().any(|r| r.thunderstore.as_ref().is_some_and(same));
+    }
     let unit = format!("BepInEx/plugins/{}", p.folder());
     game.dir().join(&unit).exists() || game.dir().join(crate::deploy::DISABLED).join(&unit).exists()
 }

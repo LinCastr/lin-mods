@@ -172,7 +172,9 @@ pub fn detect_loader(dir: &Path) -> Option<Loader> {
 
 fn from_steam(s: SteamGame) -> Option<Game> {
     let def = defs::find(&s);
-    let installed = detect_loader(&s.dir).or(def.map(|d| d.loader).filter(|l| *l == Loader::Files));
+    // A loader of the game's own that keeps BepInEx's folders (Resonite) doesn't make it one of BepInEx's games.
+    let own = def.filter(|d| d.loader == Loader::Files && d.mods.starts_with("BepInEx/")).map(|d| d.loader);
+    let installed = own.or_else(|| detect_loader(&s.dir)).or(def.map(|d| d.loader).filter(|l| *l == Loader::Files));
     let loader = installed.or(def.map(|d| d.loader))?;
     Some(Game { installed_loader: installed, loader, nexus: def.and_then(|d| d.nexus.clone()), def, steam: s })
 }

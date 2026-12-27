@@ -399,8 +399,16 @@ fn has_net(at: &Path, want: Version) -> bool {
 
 /// Puts Microsoft's .NET in the prefix. Without it the game would open to a message about it.
 fn install_net(g: &Game) -> Result<()> {
+    put_net(g, wanted_net(g))
+}
+
+/// The same for other loaders made in .NET ("8.0").
+pub fn install_dotnet(g: &Game, want: &str) -> Result<()> {
+    if g.steam.uses_proton() { put_net(g, version(want)) } else { Ok(()) }
+}
+
+fn put_net(g: &Game, want: Version) -> Result<()> {
     let at = dotnet(g).with_context(|| not_opened(g))?;
-    let want = wanted_net(g);
     if has_net(&at, want) {
         return Ok(());
     }
@@ -419,7 +427,7 @@ fn install_net(g: &Game) -> Result<()> {
     let mut tx = Deploy::new(&at);
     tx.copy_tree(&tmp.0, &at)?;
     if !has_net(&at, want) {
-        bail!("{}", tr!("the .NET from Microsoft's site is too old for Reloaded-II", "o .NET do site da Microsoft é antigo demais para o Reloaded-II"));
+        bail!("{}", tr!("the .NET from Microsoft's site is older than the mods need", "o .NET do site da Microsoft é mais antigo do que os mods precisam"));
     }
     tx.commit();
     Ok(())

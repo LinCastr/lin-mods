@@ -58,18 +58,21 @@ impl Home {
         p
     }
 
-    fn run(&self, args: &[&str]) -> (bool, String) {
-        let out = Command::new(env!("CARGO_BIN_EXE_linmods"))
-            .args(args)
+    fn command(&self, args: &[&str]) -> Command {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_linmods"));
+        c.args(args)
             .env_clear()
             .env("HOME", &self.0)
             .env("PATH", format!("{}:{}", self.0.join("bin").display(), std::env::var("PATH").unwrap_or_default()))
             .env("LANG", "C")
             // Nothing here talks to the real site.
             .env("LINMODS_THUNDERSTORE", "http://127.0.0.1:9")
-            .env("LINMODS_GITHUB", "http://127.0.0.1:9")
-            .output()
-            .unwrap();
+            .env("LINMODS_GITHUB", "http://127.0.0.1:9");
+        c
+    }
+
+    fn run(&self, args: &[&str]) -> (bool, String) {
+        let out = self.command(args).output().unwrap();
         let text = String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
         (out.status.success(), text)
     }
@@ -3607,4 +3610,55 @@ fn persona_5_royal_uses_reloaded() {
     assert!(!ok && out.contains("for another game"), "{out}");
     let (ok, out) = h.run(&["install", "1687950", h.zip("loose.zip", &[("data/a.bin", "x")]).to_str().unwrap()]);
     assert!(!ok && out.contains("nothing in this archive"), "{out}");
+}
+
+/// Titanfall 2, WEBFISHING, Resonite and the Unreal games of Thunderstore: each loader has its folders.
+#[test]
+fn packages_for_the_other_loaders_of_thunderstore() {
+    let h = Home::new("loaders");
+    let install = |id: &str, full: &str, files: &[(&str, &str)]| {
+        let name = full.split_once('-').unwrap().1;
+        let man = format!("{{\"name\": \"{name}\", \"version_number\": \"1.0.0\", \"dependencies\": []}}");
+        let mut all = vec![("manifest.json", man.as_str()), ("README.md", "r"), ("icon.png", "i")];
+        all.extend(files);
+        h.ok(&["install", id, h.zip(&format!("{full}-1.0.0.zip"), &all).to_str().unwrap()])
+    };
+
+    let g = h.game(1237970, "Titanfall2", &["Titanfall2.exe", "bin/x64_retail/client.dll"]);
+    install("1237970", "northstar-Northstar", &[("Northstar/NorthstarLauncher.exe", "n"), ("Northstar/bin/x64_retail/wsock32.dll", "w"), ("Northstar/R2Northstar/mods/Northstar.Client/mod.json", "{}")]);
+    install("1237970", "EladNLG-HUDRevamp", &[("mods/EladNLG.HUD/mod.json", "{}"), ("plugins/hud.dll", "p")]);
+    for f in ["NorthstarLauncher.exe", "bin/x64_retail/wsock32.dll", "R2Northstar/mods/Northstar.Client/mod.json", "R2Northstar/mods/EladNLG.HUD/mod.json", "R2Northstar/plugins/hud.dll"] {
+        assert!(g.join(f).is_file(), "{f}");
+    }
+    assert!(!g.join("README.md").exists() && !g.join("Northstar").exists());
+    assert!(h.ok(&["diagnose", "1237970"]).contains("%command% -northstar"));
+
+    let g = h.game(3146520, "WEBFISHING", &["webfishing.exe"]);
+    // The game hasn't been opened, so there is nowhere to put .NET.
+    let out = install("3146520", "NotNet-GDWeave", &[("winmm.dll", "w"), ("GDWeave/core/GDWeave.dll", "g"), ("GDWeave/core/manifest.json", "{}")]);
+    assert!(out.contains(".NET 8.0") && g.join("GDWeave/core/GDWeave.dll").is_file() && g.join("winmm.dll").is_file(), "{out}");
+    install("3146520", "PuppyGirl-TackleBox", &[("GDWeave/mods/TackleBox/manifest.json", "{}"), ("GDWeave/mods/TackleBox/a/TackleBox.dll", "t")]);
+    install("3146520", "eng-cosmetics", &[("Cosmetics/manifest.json", "{}"), ("Cosmetics/x.pck", "t"), ("Other/manifest.json", "{}")]);
+    for f in ["PuppyGirl-TackleBox/a/TackleBox.dll", "PuppyGirl-TackleBox/manifest.json", "eng-cosmetics-Cosmetics/x.pck", "eng-cosmetics-Other/manifest.json"] {
+        assert!(g.join("GDWeave/mods").join(f).is_file(), "{f}");
+    }
+
+    let g = h.game(2519830, "Resonite", &["Resonite.exe", "LinuxBootstrap.sh"]);
+    fs::write(g.join("LinuxBootstrap.sh"), "of the game").unwrap();
+    install("2519830", "ResoniteModding-BepisLoader", &[("BepInExPack/BepisLoader.dll", "b"), ("BepInExPack/hostfxr.dll", "h"), ("BepInExPack/LinuxBootstrap.sh", "of the loader"), ("BepInExPack/BepInEx/core/x.dll", "c")]);
+    install("2519830", "ResoniteModding-Settings", &[("plugins/Settings/s.dll", "s"), ("config/s.cfg", "c"), ("Renderer/r.dll", "r")]);
+    assert_eq!(read(g.join("LinuxBootstrap.sh")), "of the loader");
+    for f in ["BepInEx/core/x.dll", "BepInEx/plugins/ResoniteModding-Settings/Settings/s.dll", "BepInEx/config/s.cfg", "Renderer/BepInEx/plugins/ResoniteModding-Settings/r.dll"] {
+        assert!(g.join(f).is_file(), "{f}");
+    }
+    assert!(h.ok(&["diagnose", "2519830"]).contains("--hookfxr-enable"));
+    h.ok(&["remove", "2519830", "BepisLoader"]);
+    assert_eq!(read(g.join("LinuxBootstrap.sh")), "of the game");
+
+    let g = h.game(361420, "ASTRONEER", &["Astro.exe", "Astro/Content/Paks/Astro-WindowsNoEditor.pak", "Astro/Binaries/Win64/Astro-Win64-Shipping.exe"]);
+    install("361420", "Some-Mod", &[("mod/Scripts/main.lua", "l"), ("mod/enabled.txt", ""), ("pak/Mod.pak", "p"), ("cfg/mod.cfg", "c")]);
+    for f in ["Binaries/Win64/ue4ss/Mods/Some-Mod/Scripts/main.lua", "Binaries/Win64/ue4ss/Mods/Some-Mod/enabled.txt", "Content/Paks/LogicMods/Some-Mod/Mod.pak", "Config/mod.cfg"] {
+        assert!(g.join("Astro").join(f).is_file(), "{f}");
+    }
+    assert!(h.ok(&["mods", "361420"]).contains("UE4SS") || h.ok(&["diagnose", "361420"]).contains("UE4SS"));
 }
