@@ -11,6 +11,10 @@ use std::path::PathBuf;
 
 const COMMAND: &str = "%command%";
 
+/// The script that starts a game where it only sees its own files. It stays in the app's folder, so that the game opens
+/// also without the app.
+const CLOSED: &str = "linmods-closed";
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum How {
     /// A program that goes in front of the game's.
@@ -18,12 +22,14 @@ enum How {
     Gamescope,
     /// Something that the game's Proton does when this has the value 1.
     Variable(&'static str),
+    /// `CLOSED`, with bubblewrap.
+    Closed,
 }
 
 #[derive(Debug, Clone)]
 pub struct Extra {
     pub key: &'static str,
-    pub name: &'static str,
+    pub name: String,
     /// What it does, in the window.
     pub what: String,
     /// It is in this system.
@@ -88,7 +94,7 @@ impl Line {
     }
 
     fn program(&self, name: &str) -> Option<usize> {
-        self.before.iter().position(|w| w.rsplit('/').next() == Some(name))
+        self.before.iter().position(|w| w.trim_matches(['"', '\'']).rsplit('/').next() == Some(name))
     }
 
     /// The words of Gamescope: from its name to the "--" that ends its options.
@@ -107,6 +113,7 @@ impl Line {
         match how {
             How::Program("mangohud") => self.program("mangohud").is_some() || self.gamescope().is_some_and(|r| self.before[r].iter().any(|w| w == "--mangoapp")),
             How::Program(p) => self.program(p).is_some(),
+            How::Closed => self.program(CLOSED).is_some(),
             How::Gamescope => self.gamescope().is_some(),
             How::Variable(v) => self.variables().any(|(n, value)| n == v && !["", "0"].contains(&value.trim_matches(['"', '\'']))),
         }
@@ -129,6 +136,13 @@ impl Line {
             }
             (How::Program(p), false) => {
                 self.before.retain(|w| w.rsplit('/').next() != Some(p) && !(p == "mangohud" && w == "--mangoapp"));
+            }
+            // The last one, right before the game: the others need what it closes.
+            (How::Closed, true) => self.before.push(format!("\"{}\"", closed().display())),
+            (How::Closed, false) => {
+                if let Some(i) = self.program(CLOSED) {
+                    self.before.remove(i);
+                }
             }
             (How::Variable(v), _) => {
                 self.before.retain(|w| !is_variable(w) || w.split_once('=').is_none_or(|(n, _)| n != v));
@@ -161,6 +175,23 @@ impl Line {
     }
 }
 
+fn closed() -> PathBuf {
+    records::data_dir().join(CLOSED)
+}
+
+fn write_closed() -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let (to, text) = (closed(), include_str!("../assets/closed.sh"));
+    if fs::read_to_string(&to).is_ok_and(|t| t == text) {
+        return Ok(());
+    }
+    fs::create_dir_all(records::data_dir())?;
+    let new = to.with_extension("new");
+    fs::write(&new, text)?;
+    fs::set_permissions(&new, fs::Permissions::from_mode(0o755))?;
+    Ok(fs::rename(new, to)?)
+}
+
 /// The size of the biggest screen that is on: without it, Gamescope makes the game 1280x720.
 fn screen() -> Option<(u32, u32)> {
     let read = |p: PathBuf| fs::read_to_string(p).unwrap_or_default();
@@ -190,19 +221,32 @@ pub fn extras(g: &Game, line: &str) -> Vec<Extra> {
         return Vec::new();
     }
     let line = Line::read(line);
-    let one = |key, name, what, how| {
+    let one = |key, name: &str, what, how| {
         let there = match how {
             How::Program(p) => proton::have(p),
             How::Gamescope => proton::have("gamescope"),
+            How::Closed => proton::have("bwrap"),
             How::Variable(_) => true,
         };
-        Extra { key, name, what, there, on: line.has(how), how }
+        Extra { key, name: String::from(name), what, there, on: line.has(how), how }
     };
     let mut all = vec![
         one("gamemode", "GameMode", tr!("Asks the system for all its speed while the game is open", "Pede ao sistema toda a velocidade enquanto o jogo está aberto"), How::Program("gamemoderun")),
         one("mangohud", "MangoHud", tr!("Shows the frames per second and the temperatures over the game", "Mostra os quadros por segundo e as temperaturas por cima do jogo"), How::Program("mangohud")),
         one("gamescope", "Gamescope", tr!("Gives the game a screen of its own: helps with alt-tab and with the size of the window", "Dá ao jogo uma tela só dele: ajuda com o alt-tab e com o tamanho da janela"), How::Gamescope),
     ];
+    // A game for Linux keeps its saves in the user's folder, and the ones that the app starts need files of the app.
+    if g.steam.uses_proton() && !ours(g) {
+        let name = tr!("Only its own files", "Só os arquivos dele");
+        let what = tr!("The game and its mods see their folders and Steam's, and not your documents, the browser or your keys. New: if the game doesn't open, turn it off", "O jogo e os mods veem as pastas deles e as da Steam, e não os seus documentos, o navegador ou as suas chaves. É novo: se o jogo não abrir, desligue");
+        all.push(one("closed", &name, what, How::Closed));
+        // An update of the app can have a newer one, and it could have been deleted.
+        if line.has(How::Closed)
+            && let Err(e) = write_closed()
+        {
+            crate::log::line(&format!("{CLOSED}: {e:#}"));
+        }
+    }
     // Only some builds of Proton can (GE-Proton, Proton-CachyOS), and theirs is the word on what they know.
     let knows = tools::proton_of_game(g).and_then(|p| fs::read_to_string(p.join("proton")).ok()).unwrap_or_default();
     for (key, name, what, variable) in [
@@ -224,6 +268,9 @@ pub fn with(g: &Game, line: &str, key: &str, on: bool) -> Result<String> {
     let e = all.iter().find(|e| e.key == key).with_context(|| tr!("choose one of: {}", "escolha um destes: {}", all.iter().map(|e| e.key).collect::<Vec<_>>().join(", ")))?;
     if on && !e.there {
         bail!("{}", tr!("{} isn't installed on this system", "o {} não está instalado neste sistema", e.name));
+    }
+    if e.how == How::Closed && on {
+        write_closed()?;
     }
     let mut l = Line::read(line);
     l.set(e.how, on);
@@ -327,6 +374,15 @@ mod tests {
         // A version of DLSS chosen by hand counts as on.
         assert!(Line::read("PROTON_DLSS_UPGRADE=310.2.1 %command%").has(dlss) && !Line::read("%command% PROTON_DLSS_UPGRADE=1").has(dlss));
         assert_eq!(set("", dlss, true), "PROTON_DLSS_UPGRADE=1 %command%");
+    }
+
+    #[test]
+    fn the_closed_folders_go_next_to_the_game() {
+        let on = set("gamescope -f -- mangohud %command% -novid", How::Closed, true);
+        assert!(on.starts_with("gamescope -f -- mangohud \"/") && on.ends_with("/linmods-closed\" %command% -novid"), "{on}");
+        assert_eq!(set(&on, How::Closed, false), "gamescope -f -- mangohud %command% -novid");
+        let mode = set(&set("", How::Closed, true), How::Program("gamemoderun"), true);
+        assert!(mode.starts_with("gamemoderun \"/"), "{mode}");
     }
 
     #[test]

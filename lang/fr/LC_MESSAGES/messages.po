@@ -2801,3 +2801,9 @@ msgstr "ce n'est pas un regulation.bin de ce jeu"
 
 msgid "Joining {}…"
 msgstr "Fusion de {}…"
+
+msgid "Only its own files"
+msgstr "Seulement ses fichiers"
+
+msgid "The game and its mods see their folders and Steam's, and not your documents, the browser or your keys. New: if the game doesn't open, turn it off"
+msgstr "Le jeu et ses mods voient leurs dossiers et ceux de Steam, mais pas vos documents, votre navigateur ni vos clés. C'est nouveau : si le jeu ne s'ouvre pas, désactivez-le"

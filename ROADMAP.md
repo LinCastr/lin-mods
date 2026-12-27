@@ -61,7 +61,6 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 
 | # | What | Where it was seen, and why | Size | Who |
 | --- | --- | --- | --- | --- |
-| 57 | Run the game in a sandbox | A mod is a program with access to all your files. [Mortar](https://github.com/Rethunk-Tech/mortar) has it with bubblewrap, off by default, and says it isn't proven with real games. **?** See how it gets along with Proton's own container | L | |
 | 58 | Other ways to install | CachyOS' repository (Amethyst [asked for a place there](https://github.com/CachyOS/CachyOS-PKGBUILDS/issues/1687)), Nix, and AppImage updates that Gear Lever understands | S each | |
 
 ## 4. Needs a person

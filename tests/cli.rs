@@ -4410,6 +4410,55 @@ fn starts_with_company_and_a_log() {
     assert_eq!(read(proton.join("user_settings.py")), "mine");
 }
 
+/// The script that starts a game where it only sees its own files, with a bubblewrap that says what it was asked.
+#[test]
+fn a_game_that_only_sees_its_own_files() {
+    use std::os::unix::fs::PermissionsExt;
+    let h = Home::new("closed");
+    let g = h.game(620, "Portal 2", &["portal2.exe", "BepInEx/core/BepInEx.dll"]);
+    h.game(400, "Portal", &["hl2.sh", "BepInEx/core/BepInEx.dll"]);
+    let bin = h.0.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    fs::write(bin.join("bwrap"), "#!/bin/sh\n[ \"$1\" = --help ] && echo --tmp-overlay && exit\nprintf '%s\\n' \"$@\"\n").unwrap();
+    fs::set_permissions(bin.join("bwrap"), fs::Permissions::from_mode(0o755)).unwrap();
+    let path = format!("{}:/usr/bin:/bin", bin.display());
+    prefix(&h, 620);
+    let run = |args: &[&str]| String::from_utf8_lossy(&h.command(args).env("PATH", &path).output().unwrap().stdout).to_string();
+    let script = h.0.join(".local/share/linmods/linmods-closed");
+    assert!(run(&["start", "620", "closed", "on"]).ends_with(&format!("\n\"{}\" %command%\n", script.display())));
+    // A game for Linux keeps its saves in the user's folder.
+    let linux = run(&["start", "400"]);
+    assert!(linux.contains("gamemode") && !linux.contains("closed"), "{linux}");
+
+    let data = g.parent().unwrap().parent().unwrap().join("compatdata/620");
+    let steam = h.0.join(".local/share/Steam");
+    fs::create_dir_all(steam.join("config")).unwrap();
+    fs::write(steam.join("config/config.vdf"), "secret").unwrap();
+    let start = |data: Option<&Path>| {
+        let mut c = std::process::Command::new(&script);
+        c.args(["a b", "", "it's \"x\""]).env_clear().env("HOME", &h.0).env("PATH", &path).env("STEAM_COMPAT_CLIENT_INSTALL_PATH", &steam);
+        c.env("STEAM_COMPAT_INSTALL_PATH", &g).env("STEAM_COMPAT_TOOL_PATHS", format!("{}:/nowhere", steam.join("steamapps/common").display()));
+        if let Some(d) = data {
+            c.env("STEAM_COMPAT_DATA_PATH", d);
+        }
+        c.output().unwrap()
+    };
+    let out = start(Some(&data));
+    let said: Vec<String> = String::from_utf8_lossy(&out.stdout).lines().map(String::from).collect();
+    assert_eq!(said[said.len() - 4..], ["--", "a b", "", "it's \"x\""], "{said:?}");
+    let at = |what: &[&str]| said.windows(what.len()).position(|w| w == what).unwrap_or_else(|| panic!("{what:?} in {said:?}"));
+    let (home, steam, g, data) = (h.0.to_str().unwrap(), steam.to_str().unwrap(), g.to_str().unwrap(), data.to_str().unwrap());
+    // The user's folder is emptied before what the game needs is put in it.
+    let empty = at(&["--tmpfs", home]);
+    let shown = at(&["--ro-bind", steam, steam]);
+    let secret = at(&["--dev-bind", "/dev/null", &format!("{steam}/config/config.vdf")]);
+    assert!(at(&["--ro-bind", "/", "/"]) < empty && empty < shown && shown < secret);
+    assert!(shown < at(&["--bind", g, g]) && shown < at(&["--bind", data, data]) && !said.contains(&"/nowhere".to_string()));
+    // Without a prefix it is a game for Linux: it doesn't start, rather than losing the saves.
+    let out = start(None);
+    assert!(!out.status.success() && out.stdout.is_empty() && String::from_utf8_lossy(&out.stderr).contains("Proton"));
+}
+
 /// What Steam keeps is only shown, by the names of its site.
 #[test]
 fn shows_the_steam_workshop() {

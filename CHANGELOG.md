@@ -33,6 +33,9 @@
   the number of these games in another place of its list.
 - "When the game starts", in the Tools tab and as `linmods start`: GameMode, MangoHud and Gamescope for each game. The app makes the
   launch option, which you paste in Steam.
+- "Only its own files", in the same list: a mod is a program, and this starts the game where it and its mods don't see your
+  documents, the browser or your keys, and can't change the system. For games in Proton, with bubblewrap. Tried with Proton itself
+  (four versions of it, inside Steam's container), and not yet with games.
 - "Play with the log", in the same tab and as `linmods play <game> --log`: one start with Proton's log, which opens when the game closes.
 - `linmods --json <command>` answers for other programs, and `linmods open <game> [profile]` opens the window on it.
 - "Compare with another…", in the menu of the profile and as `linmods profiles <game> compare`: what is missing, what is extra and what
