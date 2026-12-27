@@ -164,14 +164,14 @@ Mods
   endorse <game> <mod> on|off     endorse a mod of the Nexus with your account
   track <game> <mod> on|off       track a mod of the Nexus with your account
   search <game> <site> [words]    search mods on a site: nexus, ts (Thunderstore), gb (GameBanana), hexium,
-                                  or list (CKAN, for the games that have one)
+                                  or list (CKAN, ficsit.app or Modlinks, by the game)
   ts install <game> <package>     install a Thunderstore package and its dependencies
                                   (Owner-Name[-1.2.3], a thunderstore.io page or ror2mm:// link;
                                   hexium:Owner-Name or its page for the ones of Hexium)
   gb install <game> <mod> [file]  install a mod from GameBanana (its address or number)
   gh install <game> <repository> [file]
                                   install a mod from the releases of a repository on GitHub
-  list install <game> <name>      install a mod of the game's own list (CKAN) and what it needs
+  list install <game> <name>      install a mod of the game's own list and what it needs
   tools <game> [get <name> | add <file> [options] | run <name> | remove <name>]
                                   programs that run in the game's Windows (xEdit, DynDOLOD...)
   collection <game> <address> [install]

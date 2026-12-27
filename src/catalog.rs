@@ -184,11 +184,12 @@ fn file_of(site: Site) -> PathBuf {
 fn known(site: Site) -> Option<Arc<Vec<Entry>>> {
     let mut lists = LISTS.lock().unwrap_or_else(|e| e.into_inner());
     let lists = lists.get_or_insert_default();
-    if !lists.contains_key(&site) {
-        let list: Vec<Entry> = serde_json::from_str(&fs::read_to_string(file_of(site)).ok()?).ok()?;
-        lists.insert(site, Arc::new(list));
+    if let Some(l) = lists.get(&site) {
+        return Some(l.clone());
     }
-    lists.get(&site).cloned()
+    let list: Arc<Vec<Entry>> = Arc::new(serde_json::from_str(&fs::read_to_string(file_of(site)).ok()?).ok()?);
+    lists.insert(site, list.clone());
+    Some(list)
 }
 
 /// The list, asked for once a day.
@@ -635,6 +636,23 @@ pub fn missing(g: &Game) -> Result<HashMap<String, Vec<Missing>>> {
     Ok(mine.into_iter().map(|(id, n)| (id, of(n))).filter(|(_, l)| !l.is_empty()).collect())
 }
 
+/// The Modding API has the code of the game in it, of one version: with another, the game doesn't open. Its address
+/// says which ("…/download/1.5.78.11833-77/…").
+fn other_version(g: &Game, url: &str) -> Option<String> {
+    let made_for = url.split('/').find_map(|p| p.split_once('-').map(|(v, _)| v).filter(|v| parts(v).len() == 4))?;
+    let in_file = |p: PathBuf| fs::read(p).is_ok_and(|b| b.windows(made_for.len()).any(|w| w == made_for.as_bytes()));
+    // Steam keeps the old versions of this game as betas, by their number.
+    let library = g.dir().parent().and_then(Path::parent);
+    let beta = library.is_some_and(|l| in_file(l.join(format!("appmanifest_{}.acf", g.steam.appid))));
+    let data = g.mods_dir().parent().and_then(Path::parent).map(|d| d.join("globalgamemanagers"));
+    (!beta && !data.is_some_and(in_file)).then(|| {
+        tr!(
+            "It is made for version {made_for} of the game. If yours is another one, the game doesn't open: in Steam, choose {made_for} in the game's Properties, Betas",
+            "Ela é feita para a versão {made_for} do jogo. Se a sua for outra, o jogo não abre: na Steam, escolha {made_for} nas Propriedades do jogo, em Betas"
+        )
+    })
+}
+
 /// The mods that are installed and need another one that is: (mod, the one it needs).
 pub fn links(g: &Game) -> Vec<(String, String)> {
     let Some((site, l)) = of(g).and_then(|s| Some((s, known(s)?))) else { return Vec::new() };
@@ -657,6 +675,9 @@ pub fn warning(g: &Game, rec: &Record) -> Option<String> {
     let l = known(site)?;
     let clash = |a: &Entry, b: &Entry| about(g).best(a).is_some_and(|r| r.conflicts.iter().any(|c| c.eq_ignore_ascii_case(&b.key)));
     let new = find(&l, s.mod_id)?;
+    if site == Site::Modlinks && new.key == API {
+        return other_version(g, &new.releases.first()?.url);
+    }
     let others = mods::list(g).into_iter().filter(|m| m.enabled).filter_map(|m| m.nexus_key).filter(|(d, id)| d.eq_ignore_ascii_case(site.domain()) && *id != s.mod_id);
     let names: Vec<String> = others.filter_map(|(_, id)| find(&l, id)).filter(|o| clash(new, o) || clash(o, new)).map(|o| o.name.clone()).collect();
     (!names.is_empty()).then(|| tr!("The authors say that it doesn't work with: {}. Keep only one of them on.", "Os autores dizem que ele não funciona com: {}. Deixe só um deles ligado.", names.join(", ")))

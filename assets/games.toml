@@ -1596,6 +1596,33 @@ beside = { "dinput8.dll" = "", "winmm.dll" = "", "version.dll" = "", "dxgi.dll" 
 dlls = ["dinput8.dll", "winmm.dll", "version.dll", "dxgi.dll", "d3d12.dll"]
 
 [[game]]
+name = "Satisfactory"
+steam = [526870]
+loader = "files"
+nexus = "satisfactory"
+catalog = "ficsit"
+unreal = true
+mods = "FactoryGame/Mods"
+needs = [
+    { name = "Satisfactory Mod Loader", mods = "*.uplugin", has = ["FactoryGame/Mods/SML/SML.uplugin"], page = "https://ficsit.app/mod/SML" },
+]
+
+# The mods are for the Modding API, which takes the place of some of the game's files.
+[[game]]
+name = "Hollow Knight"
+steam = [367520]
+loader = "files"
+nexus = "hollowknight"
+catalog = "modlinks"
+mods = "hollow_knight_Data/Managed/Mods"
+roots = ["hollow_knight_Data"]
+inside = ["*.dll"]
+wrap = true
+needs = [
+    { name = "Modding API", mods = "*.dll", has = ["hollow_knight_Data/Managed/MMHOOK_Assembly-CSharp.dll"], page = "https://github.com/hk-modding/api" },
+]
+
+[[game]]
 name = "Kerbal Space Program"
 steam = [220200]
 loader = "files"

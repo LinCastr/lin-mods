@@ -4473,3 +4473,64 @@ fn kerbal_mods_come_from_ckan() {
     let out = run(&["updates", "220200"], &site("2.1"));
     assert!(out.contains("Rockets mod  2.0 → 2.1"), "{out}");
 }
+
+#[test]
+fn satisfactory_mods_come_from_their_site() {
+    let h = Home::new("ficsit");
+    let g = h.game(526870, "Satisfactory", &["FactoryGameSteam.exe", "FactoryGame/Content/Paks/FactoryGame-Windows.pak", "FactoryGame/Binaries/Win64/x.dll"]);
+    let version = |link: &str, needs: &str| format!(r#""versions":[{{"version":"1.2.0","created_at":"2026-01-01T00:00:00Z","stability":"release","dependencies":[{needs}],"targets":[{{"targetName":"LinuxServer","link":"/no","size":1}},{{"targetName":"Windows","link":"{link}"}}]}}]"#);
+    let one = |id: &str, rest: String| format!(r#"{{"mod_reference":"{id}","name":"{id} name","short_description":"x","logo":"","downloads":5,"authors":[{{"user":{{"username":"Ann"}}}}],{rest}}}"#);
+    let mods = [
+        one("Belts", version("/belts", r#"{"mod_id":"SML","optional":false},{"mod_id":"Extra","optional":true}"#)),
+        one("SML", version("/sml", "")),
+        one("Extra", version("/extra", "")),
+        one("Page", r#""versions":[]"#.into()),
+    ];
+    let list = format!(r#"{{"data":{{"getMods":{{"count":4,"mods":[{}]}}}}}}"#, mods.join(","));
+    let site = serve(vec![("/v2/query".into(), list.into()), ("/belts".into(), zipped(&[("Belts.uplugin", b"{}"), ("Content/b.pak", b"b")])), ("/sml".into(), zipped(&[("SML.uplugin", b"{}")]))]);
+    let run = |args: &[&str]| {
+        let out = h.command(args).env("LINMODS_CATALOG", &site).output().unwrap();
+        format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr))
+    };
+    let found = run(&["search", "526870", "list"]);
+    assert!(found.contains("Belts name 1.2.0 — Ann") && !found.contains("Page"), "{found}");
+    let out = run(&["list", "install", "526870", "Belts", "name"]);
+    assert_eq!(out.matches("Installed: ").count(), 2, "{out}");
+    let mods = g.join("FactoryGame/Mods");
+    assert!(mods.join("Belts/Content/b.pak").is_file() && mods.join("SML/SML.uplugin").is_file() && !mods.join("Extra").exists());
+    // One that comes from elsewhere goes in the folder of its own name.
+    let by_hand = h.zip("download.zip", &[("Hand.uplugin", "{}"), ("Content/h.pak", "h")]);
+    h.ok(&["install", "526870", by_hand.to_str().unwrap()]);
+    assert!(mods.join("Hand/Content/h.pak").is_file());
+}
+
+#[test]
+fn hollow_knight_mods_come_with_the_api() {
+    let h = Home::new("hollow");
+    let g = h.game(367520, "Hollow Knight", &["hollow_knight.x86_64", "hollow_knight_Data/Managed/Assembly-CSharp.dll"]);
+    let managed = g.join("hollow_knight_Data/Managed");
+    fs::write(managed.join("Assembly-CSharp.dll"), "the game's").unwrap();
+    let files = serve(vec![
+        ("/download/1.5.78.11833-77/linux.zip".into(), zipped(&[("Assembly-CSharp.dll", b"modded"), ("MMHOOK_Assembly-CSharp.dll", b"m")])),
+        ("/timer.dll".into(), b"MZ timer".to_vec()),
+        ("/lib.zip".into(), zipped(&[("Lib.dll", b"l")])),
+    ]);
+    let api = format!("<ApiLinks xmlns=\"x\"><Manifest><Version>77</Version><Links><Linux><![CDATA[{files}/download/1.5.78.11833-77/linux.zip]]></Linux><Windows><![CDATA[{files}/none.zip]]></Windows></Links></Manifest></ApiLinks>");
+    let mods = format!("<ModLinks xmlns=\"x\"><Manifest><Name>Timer</Name><DisplayName>Boss Timer</DisplayName><Description>d</Description><Version>1.1.0.0</Version><Link><![CDATA[{files}/timer.dll]]></Link><Dependencies><Dependency>Lib</Dependency></Dependencies><Authors><Author>Ann</Author></Authors></Manifest><Manifest><Name>Lib</Name><Version>2</Version><Link>\n {files}/lib.zip </Link><Dependencies /></Manifest></ModLinks>");
+    let site = serve(vec![("/ModLinks.xml".into(), mods.into()), ("/ApiLinks.xml".into(), api.into())]);
+    let run = |args: &[&str]| {
+        let out = h.command(args).env("LINMODS_CATALOG", &site).output().unwrap();
+        format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr))
+    };
+    let out = run(&["list", "install", "367520", "Boss", "Timer"]);
+    assert_eq!(out.matches("Installed: ").count(), 3, "{out}");
+    assert!(out.contains("made for version 1.5.78.11833"), "{out}");
+    assert_eq!(read(managed.join("Assembly-CSharp.dll")), "modded");
+    assert!(managed.join("Mods/Timer/timer.dll").is_file() && managed.join("Mods/Lib/Lib.dll").is_file());
+    // The game's own comes back.
+    h.ok(&["remove", "367520", "Modding API"]);
+    assert_eq!(read(managed.join("Assembly-CSharp.dll")), "the game's");
+    assert!(run(&["deps", "367520"]).contains("Modding API"));
+    fs::write(g.join("hollow_knight_Data/globalgamemanagers"), "x 1.5.78.11833 y").unwrap();
+    assert!(!run(&["list", "install", "367520", "Modding", "API"]).contains("made for version"));
+}

@@ -2765,3 +2765,6 @@ msgstr "{} no tiene una lista de mods que la app lea"
 
 msgid "no mod has this name: {name}"
 msgstr "ningún mod tiene este nombre: {name}"
+
+msgid "It is made for version {made_for} of the game. If yours is another one, the game doesn't open: in Steam, choose {made_for} in the game's Properties, Betas"
+msgstr "Está hecha para la versión {made_for} del juego. Si la tuya es otra, el juego no se abre: en Steam, elige {made_for} en las Propiedades del juego, en Betas"
