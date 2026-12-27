@@ -25,6 +25,8 @@
   whose `IPA.exe` doesn't have to run. Songs and sabers go to their folders too. Not tried in the game.
 - Fields of Mistria: "Play" runs Mods of Mistria Installer, which the app downloads, when the mods or the game changed. Without
   mods, the game's own archive comes back. The first Mass Effect and the third one too. Not tried in the games themselves.
+- A package for Nix (`nix run github:LinCastr/linmods`), and the AppImage says where its next version is, for Gear Lever and
+  AppImageUpdate.
 - "Mod Manager Download" works for the mods of Fallout: London, which go in Fallout 4.
 - A profile can follow the list of a friend: import it by the address of its file (`.r2z`), or by the code of a profile that Gale
   keeps in sync, and the app says when it changes. "Update from the list…", in the menu of the profile, shows what is new and brings it.

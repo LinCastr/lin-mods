@@ -47,12 +47,6 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 | --- | --- | --- | --- | --- |
 | 68 | Popular games without a definition | Each of the ones left needs a program for Windows that changes the game's own files, or a step of its own: Diablo II: Resurrected (one mod at a time with `-mod`; most are for D2RMM, which runs their scripts), XCOM: Enemy Unknown (Long War is an installer, the others need UPKUtils), FINAL FANTASY XIII, Assassin's Creed Odyssey and Valhalla (Forger, Anvil), Divinity: Original Sin 2 (the first edition, inside the other one). Textures of the first three Mass Effect need Mass Effect Modder | S each | |
 
-### Nexus, downloads and the rest
-
-| # | What | Where it was seen, and why | Size | Who |
-| --- | --- | --- | --- | --- |
-| 58 | Other ways to install | CachyOS' repository (Amethyst [asked for a place there](https://github.com/CachyOS/CachyOS-PKGBUILDS/issues/1687)), Nix, and AppImage updates that Gear Lever understands | S each | |
-
 ## 4. Needs a person
 
 No code solves these.
@@ -63,6 +57,7 @@ No code solves these.
 | 16 | Dragon Age: Inquisition (and The Veilguard) | Who has the game. `.daimod` and `.fbmod` files are changes to the archives of the Frostbite engine; today they go in with Frosty, from the Tools tab. Writing those archives without a game to check with can leave it broken |
 | 60 | Register linmods with the Nexus | The owner of the repository. [Their policy](https://help.nexusmods.com/article/114-api-acceptable-use-policy) asks public apps to contact support when there is a version to test. Until then, everyone pastes their own key, which the policy doesn't see as the way for a public app |
 | 61 | Publish to the AUR (`packaging/aur/PKGBUILD`) | Someone with an account there |
+| 73 | CachyOS' repository | Whoever publishes the AUR package (61): theirs usually comes from there, by [request](https://github.com/CachyOS/CachyOS-PKGBUILDS/issues) |
 | 62 | Try on the real thing | Anyone with the game: Skyrim, Fallout 4, Baldur's Gate 3, RE Engine, Hades, Balatro, Project Zomboid, Darktide, Owlcat's games, The Sims 4, RimWorld, Helldivers 2; a Nexus collection and a Wabbajack list from start to end; tools; sharing through Thunderstore; protontricks |
 | 63 | Controller and Steam Deck | Anyone with one |
 | 64 | ELDEN RING's archives (`Data*.bhd`) | Who has the game: `src/archive.rs` never read the real ones |
@@ -99,4 +94,4 @@ Wabbajack, LOOT, Stardrop, RimSort, Irony, CKAN, BG3 Mod Manager, BSManager, Sat
 Faugus, Playnite, SteamTinkerLaunch, DLSS Swapper, OptiScaler Client and the Decky plugins for mods: what they say they do, and the most
 voted requests of each. They were read about, not run.
 
-Next free number: 73.
+Next free number: 74.

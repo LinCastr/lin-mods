@@ -305,6 +305,8 @@ What the app writes, keeps and undoes is in [docs/how-it-works.md](docs/how-it-w
 The releases page also has the program alone (`linmods-x86_64`). Both need glibc 2.35 or newer (Ubuntu 22.04, Debian 12,
 Fedora 36, Arch) and update themselves.
 
+With Nix, `nix run github:LinCastr/linmods` starts it, and `nix profile install github:LinCastr/linmods` keeps it.
+
 On Arch, [packaging/aur/PKGBUILD](packaging/aur/PKGBUILD) builds a package with `makepkg -si`. To build
 it yourself anywhere, with Rust and the headers of dbus and fontconfig:
 

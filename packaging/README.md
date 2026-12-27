@@ -4,6 +4,9 @@
 
 `.github/workflows/release.yml` builds both for each tag `vX.Y.Z` and publishes them.
 
+The AppImage says where its next version is (`gh-releases-zsync`), and the release carries its `.zsync`: Gear Lever and
+AppImageUpdate can update it. The app also updates itself.
+
 ## Plugin for the Steam Deck
 
 `decky.sh` makes `linmods-decky.zip` from [`decky/`](../decky/README.md), and the release carries it. It isn't in Decky's store:
@@ -27,6 +30,15 @@ git push
 
 It needs an account on aur.archlinux.org with an SSH key. A copy from the AUR doesn't update itself:
 pacman does.
+
+The repository of CachyOS takes packages by [request](https://github.com/CachyOS/CachyOS-PKGBUILDS/issues), and the ones there are usually
+on the AUR first.
+
+## Nix
+
+`flake.nix`, at the top of the repository, with `package.nix`. `nix run github:LinCastr/linmods` starts it, and
+`nix profile install github:LinCastr/linmods` keeps it. `.github/workflows/nix.yml` builds it when what it is made of changes. A copy
+from Nix doesn't update itself.
 
 ## Flatpak
 
