@@ -70,6 +70,7 @@ mod rdr2;
 mod records;
 mod regulation;
 mod reloaded;
+mod rimworld;
 mod sets;
 mod start;
 mod steam;

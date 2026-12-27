@@ -153,7 +153,7 @@ or keys. Post it in the [discussions](https://github.com/LinCastr/linmods/discus
 
 ## Games with something of their own
 
-- **RimWorld**: turn the mods on in the game's own menu, too.
+- **RimWorld**: open the game once first, so that it makes its list of mods. From then on the app turns its mods on in it and puts each one after what it needs. The order you give them in the game stays until you change the mods in the app.
 - **The Sims 4**: allow script mods in the game's options.
 - **Baldur's Gate 3**: open the game once before, so the list of mods exists. Press **Play** in the app
   after installing.

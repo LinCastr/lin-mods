@@ -2414,6 +2414,39 @@ fn rimworld_mods_are_folders() {
 }
 
 #[test]
+fn rimworld_loads_the_mods_in_order() {
+    let h = Home::new("rimworld-order");
+    let g = h.game(294100, "RimWorld", &["RimWorldLinux", "Mods/Place mods here.txt"]);
+    fs::write(g.join("Version.txt"), "1.6.4518 rev100").unwrap();
+    let put = |name: &str, about: &str| {
+        let z = h.zip(&format!("{name}.zip"), &[(&format!("{name}/About/About.xml"), &format!("<ModMetaData><packageId>Ann.{name}</packageId>{about}</ModMetaData>")), (&format!("{name}/Defs/a.xml"), "x")]);
+        h.ok(&["install", "294100", z.to_str().unwrap()]);
+    };
+    // Before the game was ever open there is nowhere to write.
+    put("Late", "<modDependencies><li><packageId>ann.library</packageId></li></modDependencies>");
+    let at = h.0.join(".config/unity3d/Ludeon Studios/RimWorld by Ludeon Studios/Config/ModsConfig.xml");
+    fs::create_dir_all(at.parent().unwrap()).unwrap();
+    let config = |ids: &[&str]| format!("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ModsConfigData>\n  <version>1.6.4518 rev100</version>\n  <activeMods>\n{}  </activeMods>\n</ModsConfigData>", ids.iter().map(|i| format!("    <li>{i}</li>\n")).collect::<String>());
+    fs::write(&at, config(&["ludeon.rimworld", "by.hand"])).unwrap();
+    fs::create_dir_all(h.0.join(".cache/linmods")).unwrap();
+    fs::write(h.0.join(".cache/linmods/rimworld-rules.json"), r#"{"rules":{"ann.first":{"loadBefore":{"ludeon.rimworld":{}}}}}"#).unwrap();
+    put("Library", "");
+    let now = || read(at.clone());
+    assert_eq!(now(), config(&["ludeon.rimworld", "by.hand", "ann.library", "ann.late"]));
+    put("First", "<loadBefore><li>Ludeon.RimWorld</li></loadBefore>");
+    assert_eq!(now(), config(&["ann.first", "ludeon.rimworld", "by.hand", "ann.library", "ann.late"]));
+    // Off in the game: it stays off when another one comes.
+    fs::write(&at, config(&["ann.first", "ludeon.rimworld", "ann.library", "by.hand"])).unwrap();
+    put("New", "");
+    assert_eq!(now(), config(&["ann.first", "ludeon.rimworld", "by.hand", "ann.library", "ann.new"]));
+    h.ok(&["disable", "294100", "First"]);
+    h.ok(&["remove", "294100", "New"]);
+    assert_eq!(now(), config(&["ludeon.rimworld", "by.hand", "ann.library"]));
+    h.ok(&["restore", "294100"]);
+    assert_eq!(now(), config(&["ludeon.rimworld", "by.hand"]));
+}
+
+#[test]
 fn the_sims_4_mods_go_to_documents() {
     let h = Home::new("sims");
     let g = h.game(1222670, "The Sims 4", &["Game/Bin/TS4_x64.exe"]);
