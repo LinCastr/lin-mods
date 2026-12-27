@@ -67,8 +67,7 @@ pub fn check(weak: &slint::Weak<AppWindow>, g: Game, since: Option<SystemTime>) 
                 n => tr!("{n} mods lost files", "{n} mods perderam arquivos"),
             };
             page.link = if page.link.is_empty() { link } else { format!("{link} · {}", page.link) };
-            let lost = damage.iter().map(|d| ProblemItem { name: d.name.clone().into(), text: d.text().into(), fix: d.id.clone().into(), ..Default::default() });
-            page.items = lost.chain(page.items).collect();
+            page.items = damage.iter().map(lost).chain(page.items).collect();
         }
         let _ = weak.upgrade_in_event_loop(move |ui| {
             if ui.get_games().row_data(ui.get_current() as usize).is_none_or(|i| i.appid != g.steam.appid as i32) {
@@ -83,6 +82,18 @@ pub fn check(weak: &slint::Weak<AppWindow>, g: Game, since: Option<SystemTime>) 
             }
         });
     });
+}
+
+fn lost(d: &health::Damage) -> ProblemItem {
+    ProblemItem { name: d.name.clone().into(), text: d.text().into(), fix: d.id.clone().into(), ..Default::default() }
+}
+
+/// What the check of the files found, in the same dialog.
+pub fn show_damage(ui: &AppWindow, damage: &[health::Damage], note: String) {
+    ui.set_problems(ModelRc::new(VecModel::from(damage.iter().map(lost).collect::<Vec<_>>())));
+    ui.set_problems_note(note.into());
+    ui.set_problems_log(false);
+    ui.set_problems_open(true);
 }
 
 fn last_run(weak: &slint::Weak<AppWindow>, g: &Game, since: Option<SystemTime>) -> Option<Page> {

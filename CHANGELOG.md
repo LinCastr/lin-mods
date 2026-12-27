@@ -43,6 +43,8 @@
 - A mod whose page was removed or hidden on the Nexus is pointed out in the list, with one notice.
 - The Order and Conflicts tabs, and `linmods conflicts`, also show the conflicts inside `.bsa` and `.ba2`, and inside the `.pak` and
   `.utoc` of the Unreal Engine, with the reason why one wins.
+- "Files of the mods", in the Tools tab, and `linmods check <game>`: which files are gone, or changed since they were installed.
+  Those of mods installed before this version have nothing to be compared with.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

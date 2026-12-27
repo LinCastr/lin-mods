@@ -557,6 +557,12 @@ fn place(game: &Game, mut plan: Plan, mut rec: Record, replace: bool, fresh: boo
     }
     records::save(appid, &recs)?;
     tx.commit();
+    if let Some(i) = recs.same_mod(&rec) {
+        let files = crate::sums::each(&plan.units, &plan.files);
+        let noted = crate::sums::note(appid, &recs, &recs.mods[i].name, files.iter().map(|(from, to)| (from.as_path(), to.clone())), fresh);
+        // The mod is there all the same.
+        let _ = noted.inspect_err(|e| crate::log::line(&format!("sums of {}: {e:#}", rec.name)));
+    }
     if fresh {
         gone.iter().for_each(|p| crate::mods::prune(&dir, p));
         crate::mods::remove_empty(&dir.join(crate::deploy::KEPT));

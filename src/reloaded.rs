@@ -764,6 +764,7 @@ pub fn sync(g: &Game) -> Result<()> {
         if let Some(dll) = fs::read(g.dir().join(f)).ok().and_then(|b| mend_costumes(&b)) {
             closed()?;
             rewrite(g, f, &dll)?;
+            crate::sums::refresh(g, f)?;
         }
     }
 

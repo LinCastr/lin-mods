@@ -750,5 +750,11 @@ msgstr "Limpiar"
 msgid "Inside archives"
 msgstr "Dentro de paquetes"
 
+msgid "Files of the mods"
+msgstr "Archivos de los mods"
+
+msgid "Compares each one with what was installed, to find what is gone or changed"
+msgstr "Compara cada uno con lo que se instaló, para encontrar lo que falta o cambió"
+
 msgid "Check"
 msgstr "Comprobar"

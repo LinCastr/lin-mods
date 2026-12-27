@@ -72,6 +72,7 @@ mod reloaded;
 mod sets;
 mod start;
 mod steam;
+mod sums;
 mod texts;
 mod theme;
 mod thunderstore;
@@ -139,6 +140,7 @@ Mods
   plugins <game> notes            what LOOT says about the plugins that are on
   plugins <game> clean <plugin>   take the leftovers out of a plugin with xEdit
   generated <game>                list the files that mods created while you played
+  check <game>                    find the files of the mods that are gone, or changed since
   restore <game>                  send everything the app installed to the trash
   deps <game>                     list missing dependencies (SMAPI)
   updates <game>                  check the game's mods for new versions
@@ -602,6 +604,13 @@ fn run(args: &[String]) -> Result<()> {
             {
                 println!("{}", tr!("Proton still has to be told to load it: {e:#}. Then run `linmods fix`.", "Falta avisar o Proton para carregar ele: {e:#}. Depois rode `linmods fix`."));
             }
+        }
+        ("check", [q]) => {
+            let (damage, note) = health::verify(&game(q)?);
+            for d in &damage {
+                println!("{}: {}", d.name, d.text());
+            }
+            println!("{note}");
         }
         ("problems", [q]) => {
             let g = game(q)?;

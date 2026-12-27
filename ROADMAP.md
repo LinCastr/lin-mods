@@ -80,7 +80,6 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 | --- | --- | --- | --- | --- |
 | 42 | A profile that follows a friend's | In Gale, who receives gets the changes of who shares. Today a code is a photo of that day. Gale has [a server for it](https://github.com/Kesomannen/gale-sync). **?** Find out where to keep the list without one of ours. Leave each person their own cosmetic mods: [it is what people ask Gale for](https://github.com/Kesomannen/gale/issues/428) | L | |
 | 72 | Conflicts inside the archives of RE Engine, Baldur's Gate 3 and Kingdom Come | `src/packs.rs` reads the ones of Bethesda and of the Unreal Engine. The names inside the `.pak` of RE Engine are only hashes | M | |
-| 49 | Check the installed files | `health.rs` sees what is gone; a file changed by something else goes unnoticed. Keep the hash in the record when installing, and compare on request | M | guilhermegonwiemes |
 | 52 | Import from Mod Organizer 2 | Was left out for lack of something to try it on, and Amethyst's author dropped theirs because profiles don't match well: import a copy, never touch the original. [GoodbyeWindows](https://github.com/Marc1326/GoodbyeWindows) shows that `modlist.txt` and each mod's `meta.ini` (which has the Nexus number) are enough. **?** Needs a real folder to test with | L | |
 
 ### Nexus, downloads and the rest

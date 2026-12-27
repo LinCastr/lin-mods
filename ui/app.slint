@@ -3632,6 +3632,8 @@ export component AppWindow inherits Window {
     callback toggle-start(string, bool);
     callback copy-start();
     callback play-with-log();
+    in property <bool> checking-files;
+    callback check-files();
     callback open-proton-log();
     in property <string> app-version;
     in-out property <string> new-version;
@@ -4404,6 +4406,18 @@ export component AppWindow inherits Window {
                                 Button {
                                     text: @tr("Play with the log");
                                     clicked => { root.play-with-log(); }
+                                }
+                            }
+                        }
+                        StartRow {
+                            name: @tr("Files of the mods");
+                            what: @tr("Compares each one with what was installed, to find what is gone or changed");
+                            VerticalLayout {
+                                alignment: center;
+                                Button {
+                                    text: root.checking-files ? @tr("Checking…") : @tr("Check");
+                                    enabled: !root.checking-files;
+                                    clicked => { root.check-files(); }
                                 }
                             }
                         }

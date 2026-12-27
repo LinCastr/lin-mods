@@ -4,7 +4,7 @@ use super::browse_tab::{self, Pending};
 use super::{AppWindow, StartItem, State, ToolItem, log, set_msg};
 use crate::games::Game;
 use crate::{start, tools};
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -161,6 +161,25 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
         if let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game().cloned()) {
             play_with_log(&ui, g);
         }
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_check_files(move || {
+        let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game().cloned()) else { return };
+        ui.set_checking_files(true);
+        let weak = weak.clone();
+        std::thread::spawn(move || {
+            let (damage, note) = crate::health::verify(&g);
+            let _ = weak.upgrade_in_event_loop(move |ui| {
+                ui.set_checking_files(false);
+                if ui.get_games().row_data(ui.get_current() as usize).is_none_or(|i| i.appid != g.steam.appid as i32) {
+                    return;
+                }
+                if damage.is_empty() {
+                    return set_msg(&ui, note, false);
+                }
+                super::problems_prompt::show_damage(&ui, &damage, note);
+            });
+        });
     });
     let st = state.clone();
     ui.on_open_proton_log(move || {

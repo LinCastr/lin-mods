@@ -503,6 +503,11 @@ pub fn clean(g: &Game, name: &str) -> Result<bool> {
     let at = g.mods_dir().join(&p.name);
     let before = fs::read(&at)?;
     crate::tools::run(g, &edit)?;
-    Ok(fs::read(&at)? != before)
+    let changed = fs::read(&at)? != before;
+    if changed {
+        let _lock = crate::records::lock(g.steam.appid)?;
+        crate::sums::refresh(g, &format!("{}/{}", g.mods_rel(), p.name))?;
+    }
+    Ok(changed)
 }
 

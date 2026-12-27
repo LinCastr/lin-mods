@@ -2570,3 +2570,21 @@ msgstr "Están en paquetes: gana el del plugin que viene después en la pestaña
 
 msgid "They are in archives: the game uses the one whose name comes last in the alphabet, and a number before \"_P\" counts more."
 msgstr "Están en paquetes: el juego usa el que tiene el nombre último en el alfabeto, y un número antes de \"_P\" cuenta más."
+
+msgid "The file {} isn't as it was installed."
+msgstr "El archivo {} no está como se instaló."
+
+msgid "{n} files aren't as they were installed ({})."
+msgstr "{n} archivos no están como se instalaron ({})."
+
+msgid "The files of the mods are as they were installed."
+msgstr "Los archivos de los mods están como se instalaron."
+
+msgid "A tool that you used can have changed a file, and then it is fine. If not, install the mod again."
+msgstr "Una herramienta que usaste puede haber cambiado un archivo, y entonces está bien. Si no, instala el mod de nuevo."
+
+msgid " 1 mod was installed before the app kept what to compare with."
+msgstr " 1 mod se instaló antes de que la app guardara con qué comparar."
+
+msgid " {n} mods were installed before the app kept what to compare with."
+msgstr " {n} mods se instalaron antes de que la app guardara con qué comparar."

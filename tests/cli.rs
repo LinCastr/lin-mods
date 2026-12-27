@@ -2960,6 +2960,41 @@ fn zipped(e: &[(&str, &[u8])]) -> Vec<u8> {
 }
 
 #[test]
+fn finds_the_files_that_changed() {
+    let h = Home::new("sums");
+    let game = h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/Skyrim.esm"]);
+    let one = h.zip("One.zip", &[("textures/a.dds", "a"), ("textures/b.dds", "b"), ("one.ini", "x=1")]);
+    let two = h.zip("Two.zip", &[("textures/a.dds", "z")]);
+    h.ok(&["install", "skyrim", one.to_str().unwrap()]);
+    let fine = "The files of the mods are as they were installed.\n";
+    assert_eq!(h.ok(&["check", "skyrim"]), fine);
+    // Settings are the user's.
+    fs::write(game.join("Data/one.ini"), "x=2").unwrap();
+    assert_eq!(h.ok(&["check", "skyrim"]), fine);
+    // The same size, so only the content tells. A mod that is under another one, or off, is looked at where it waits.
+    fs::write(game.join("Data/textures/b.dds"), "c").unwrap();
+    let said = |t: String| assert!(t.starts_with("One: The file Data/textures/b.dds isn't as it was installed."), "{t}");
+    said(h.ok(&["check", "skyrim"]));
+    h.ok(&["install", "--replace", "skyrim", two.to_str().unwrap()]);
+    said(h.ok(&["check", "skyrim"]));
+    h.ok(&["disable", "skyrim", "One"]);
+    said(h.ok(&["check", "skyrim"]));
+    h.ok(&["enable", "skyrim", "One"]);
+    h.ok(&["install", "--replace", "skyrim", one.to_str().unwrap()]);
+    assert_eq!(h.ok(&["check", "skyrim"]), fine);
+    fs::remove_file(h.0.join(".local/share/linmods/489830.sums.json")).unwrap();
+    assert!(h.ok(&["check", "skyrim"]).contains("2 mods were installed before"));
+
+    // With a loader a mod is a folder.
+    let sv = h.game(413150, "Stardew Valley", &["StardewModdingAPI.dll", "StardewValley"]);
+    let z = h.zip("Cool.zip", &[("Cool/manifest.json", r#"{"Name":"Cool","UniqueID":"x.Cool","Version":"1.0.0"}"#), ("Cool/Cool.dll", "code")]);
+    h.ok(&["install", "stardew", z.to_str().unwrap()]);
+    assert_eq!(h.ok(&["check", "stardew"]), fine);
+    fs::write(sv.join("Mods/Cool/Cool.dll"), "edoc").unwrap();
+    assert!(h.ok(&["check", "stardew"]).contains("Cool.dll isn't as"));
+}
+
+#[test]
 fn conflicts_inside_archives() {
     let h = Home::new("inside");
     let game = h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/"]);
