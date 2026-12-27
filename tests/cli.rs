@@ -3430,6 +3430,8 @@ fn a_wabbajack_list_becomes_a_profile() {
     let hand = zipped(&[("c.dds", b"hand")]);
     // "update" → "updated!"
     let patch = [b"OCTODELTA\x01\x04SHA1".to_vec(), vec![0; 4], b">>>".to_vec(), vec![0x60], vec![0; 8], 6i64.to_le_bytes().to_vec(), vec![0x80], 2i64.to_le_bytes().to_vec(), b"d!".to_vec()].concat();
+    // "onetwo" → "onetwo!"
+    let join = [b"OCTODELTA\x01\x04SHA1".to_vec(), vec![0; 4], b">>>".to_vec(), vec![0x60], vec![0; 8], 6i64.to_le_bytes().to_vec(), vec![0x80], 1i64.to_le_bytes().to_vec(), b"!".to_vec()].concat();
     let ini = r"path={--||MO2_PATH_MAGIC_BACK||--}\mods\First\textures;{--||GAME_PATH_MAGIC_FORWARD||--}/x";
     let modlist = "# Mod Organizer\n+Second\n+First\n-Off\n*DLC: x\n+Order_separator\n";
     let from = |to: &str, archive: &[u8], path: &[&str], out: &[u8]| serde_json::json!({"$type": "FromArchive", "Hash": hash(out), "Size": out.len(), "To": to, "ArchiveHashPath": std::iter::once(hash(archive)).chain(path.iter().map(|p| p.to_string())).collect::<Vec<_>>()});
@@ -3457,6 +3459,12 @@ fn a_wabbajack_list_becomes_a_profile() {
             {"$type": "CreateBSA", "To": r"mods\Second\Second.bsa", "TempID": "77", "Hash": "", "Size": 0, "State": {}, "FileStates": []},
             from(r"mods\Off\off.dds", &two, &["b.dds"], b"two"),
             from("ModOrganizer.exe", b"mo2", &["x.exe"], b"x"),
+            // Two plugins of mods that are off, joined by zEdit, and one of what isn't in the list.
+            from(r"mods\Off\one.esp", &one, &[r"Pack\A.dds"], b"one"),
+            from(r"mods\Off\two.esp", &two, &["b.dds"], b"two"),
+            {"$type": "MergedPatch, Wabbajack.Lib", "To": r"mods\Second\Merged.esp", "Hash": hash(b"onetwo!"), "Size": 7, "PatchID": "p2",
+                "Sources": [{"Hash": hash(b"one"), "RelativePath": r"mods\Off\one.esp"}, {"Hash": hash(b"two"), "RelativePath": r"mods\off\two.esp"}]},
+            {"$type": "MergedPatch", "To": r"mods\Second\Lost.esp", "Hash": hash(b"x"), "Size": 1, "PatchID": "p2", "Sources": [{"Hash": hash(b"x"), "RelativePath": r"mods\Off\none.esp"}]},
             patched]});
     let file = h.0.join("big.wabbajack");
     fs::write(&file, "x").unwrap();
@@ -3465,7 +3473,7 @@ fn a_wabbajack_list_becomes_a_profile() {
     gz.write_all(part.as_bytes()).unwrap();
     let base = serve(vec![("/two/definition.json.gz".into(), gz.finish().unwrap()), ("/two/parts/0".into(), two[..20].to_vec()), ("/two/parts/1".into(), two[20..].to_vec())]);
     let text = list.to_string().replace("BASE", &base);
-    fs::write(&file, zipped(&[("modlist", text.as_bytes()), ("m1", modlist.as_bytes()), ("m2", ini.as_bytes()), ("p1", &patch)])).unwrap();
+    fs::write(&file, zipped(&[("modlist", text.as_bytes()), ("m1", modlist.as_bytes()), ("m2", ini.as_bytes()), ("p1", &patch), ("p2", &join)])).unwrap();
     let nexus = || {
         let d = "/games/skyrimspecialedition/mods/1/files/10";
         vec![("/users/validate.json".to_string(), br#"{"name":"t","is_premium":true}"#.to_vec()), (format!("{d}/download_link.json"), br#"[{"URI":"BASE/cdn"}]"#.to_vec()), ("/cdn".into(), one.clone())]
@@ -3485,6 +3493,9 @@ fn a_wabbajack_list_becomes_a_profile() {
     let (z, plain) = (format!("Z:{}", game.display()).replace('/', "\\"), format!("Z:{}", game.display()));
     assert_eq!(data("tool.ini"), format!(r"path={z}\Data\textures;{plain}/x"));
     assert!(game.join("skse64_loader.exe").is_file() && !game.join("Data/off.dds").exists());
+    assert_eq!(data("Merged.esp"), "onetwo!");
+    assert!(!game.join("Data/one.esp").exists() && !game.join("Data/Lost.esp").exists());
+    assert!(h.ok(&["wabbajack", "skyrim", file.to_str().unwrap()]).contains("missing: 1."));
     assert_eq!(record_names(&h.records(489830)), ["Second (archives)", "First", "Second"]);
     assert!(h.ok(&["profiles", "skyrim"]).starts_with("* Big List\n"));
     h.ok(&["profiles", "skyrim", "use", "Default"]);

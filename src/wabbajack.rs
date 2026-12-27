@@ -61,6 +61,14 @@ struct RawDirective {
     patch_id: Option<String>,
     #[serde(rename = "TempID")]
     temp_id: Option<String>,
+    #[serde(default)]
+    sources: Vec<RawSource>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct RawSource {
+    relative_path: String,
 }
 
 /// Where an archive comes from.
@@ -90,11 +98,14 @@ enum Make {
     Inline(String, bool),
     /// Out of an archive (or of one inside it), maybe with a patch.
     Take { archive: u64, path: Vec<String>, patch: Option<String> },
+    /// Plugins that zEdit made one: other files of the list, one after the other, with a patch. The paths are of the list
+    /// until `items` is complete, and `Item`s then.
+    Merged { from: Vec<String>, items: Vec<usize>, patch: String },
 }
 
 #[derive(Debug, Clone)]
 struct Item {
-    /// Position in `mods`.
+    /// Position in `mods`, or `NOWHERE`.
     owner: usize,
     /// In the game folder.
     rel: String,
@@ -201,6 +212,9 @@ pub fn read(file: &Path) -> Result<List> {
                 let mut p = d.archive_hash_path.context("ArchiveHashPath")?.into_iter();
                 Some(Make::Take { archive: hash_of(&p.next().context("ArchiveHashPath")?)?, path: p.collect(), patch: d.patch_id })
             }
+            "MergedPatch" if !d.sources.is_empty() => {
+                Some(Make::Merged { from: d.sources.iter().map(|s| parts(&s.relative_path).join("/").to_lowercase()).collect(), items: Vec::new(), patch: d.patch_id.context("PatchID")? })
+            }
             "CreateBSA" => {
                 if let (Some(id), [m, name, ..]) = (d.temp_id, to.as_slice())
                     && m.eq_ignore_ascii_case("mods")
@@ -268,12 +282,22 @@ pub fn read(file: &Path) -> Result<List> {
             _ => None,
         }
     };
-    let impossible = unknown.iter().filter(|to| locate(to).is_some()).map(|to| to.join("/")).collect();
-    let mut items = Vec::new();
+    let mut impossible: Vec<String> = unknown.iter().filter(|to| locate(to).is_some()).map(|to| to.join("/")).collect();
+    let mut items: Vec<Item> = Vec::new();
+    // What zEdit joined is usually off in the list, and still has to be made.
+    let sources: BTreeSet<String> = all.iter().filter(|(to, ..)| locate(to).is_some()).filter_map(|a| if let Make::Merged { from, .. } = &a.3 { Some(from.clone()) } else { None }).flatten().collect();
+    let mut by_path: HashMap<String, usize> = HashMap::new();
     for (to, hash, texture, make) in all {
-        let Some((owner, rel)) = locate(&to) else { continue };
+        let path = to.join("/").to_lowercase();
+        let source = sources.contains(&path);
+        let (owner, rel) = match locate(&to) {
+            Some(found) => found,
+            None if source => (NOWHERE, path.clone()),
+            None => continue,
+        };
         // A copy of the game's own files, unchanged.
         if owner == on.len()
+            && !source
             && let Make::Take { archive, patch: None, .. } = &make
             && archives.get(archive).is_some_and(|a| matches!(a.from, From::Game(_)))
         {
@@ -282,10 +306,28 @@ pub fn read(file: &Path) -> Result<List> {
         if !is_safe(&rel) {
             bail!("{}", tr!("the list has a path that leaves the game folder: {rel}", "a lista tem um caminho que sai da pasta do jogo: {rel}"));
         }
+        if source {
+            by_path.insert(path, items.len());
+        }
         items.push(Item { owner, rel, hash: hash_of(&hash)?, make, texture });
+    }
+    // One made of what isn't in the list, or of another merged one, can't be made. It stays in its place, as the others
+    // are known by their position.
+    let merged: BTreeSet<usize> = items.iter().enumerate().filter(|(_, i)| matches!(i.make, Make::Merged { .. })).map(|(n, _)| n).collect();
+    for item in &mut items {
+        let Make::Merged { from, items: found, .. } = &mut item.make else { continue };
+        *found = from.iter().filter_map(|p| by_path.get(p)).filter(|i| !merged.contains(i)).copied().collect();
+        if found.len() != from.len() {
+            impossible.push(item.rel.replace(DATA, "Data"));
+            item.owner = NOWHERE;
+            found.clear();
+        }
     }
     Ok(List { file: file.to_path_buf(), name: raw.name, author: raw.author, version: raw.version, domain, archives, mods, items, profile, impossible })
 }
+
+/// The owner of a file that is only there to make others.
+const NOWHERE: usize = usize::MAX;
 
 /// Stands for the game's folder of mods until the game is known.
 const DATA: &str = "\u{1}";
@@ -304,7 +346,7 @@ impl List {
     }
 
     pub fn mod_count(&self) -> usize {
-        self.items.iter().map(|i| i.owner).collect::<BTreeSet<_>>().len()
+        self.items.iter().map(|i| i.owner).filter(|o| *o != NOWHERE).collect::<BTreeSet<_>>().len()
     }
 
     /// What the user should know before it starts.
@@ -652,6 +694,7 @@ fn build(g: &Game, l: &List, archives: &HashMap<u64, PathBuf>, work: &Path, out:
                 fs::write(out.join(i.to_string()), b)?;
             }
             Make::Take { archive, path, .. } => by_archive.entry(*archive).or_default().push((path, i)),
+            Make::Merged { .. } => {}
         }
     }
     let total = by_archive.len();
@@ -687,6 +730,20 @@ fn build(g: &Game, l: &List, archives: &HashMap<u64, PathBuf>, work: &Path, out:
         };
         take(&archives[&hash], &wanted, work, &mut put).with_context(|| a.name.clone())?;
     }
+    for (i, item) in l.items.iter().enumerate().filter(|(_, i)| i.owner != NOWHERE) {
+        let Make::Merged { items, patch, .. } = &item.make else { continue };
+        let name = || item.rel.replace(DATA, g.mods_rel());
+        step(tr!("Joining {}…", "Juntando {}…", name()));
+        let mut old = Vec::new();
+        for n in items {
+            fs::File::open(out.join(n.to_string()))?.read_to_end(&mut old)?;
+        }
+        let new = patched(&old, &part(&mut zip, patch)?).with_context(name)?;
+        if hash_bytes(&new) != item.hash {
+            bail!("{}", tr!("{} came out different from the list", "{} saiu diferente do que está na lista", name()));
+        }
+        fs::write(out.join(i.to_string()), new)?;
+    }
     Ok(())
 }
 
@@ -720,7 +777,7 @@ pub fn install(g: &Game, l: &List, step: &dyn Fn(String)) -> Result<Vec<String>>
     };
     profiles::create(g, &profiles::free_name(g, &l.name), true)?;
     let mut by_mod: BTreeMap<usize, BTreeMap<String, (PathBuf, PathBuf)>> = BTreeMap::new();
-    for (i, item) in l.items.iter().enumerate() {
+    for (i, item) in l.items.iter().enumerate().filter(|(_, i)| i.owner != NOWHERE) {
         let rel = item.rel.replace(DATA, g.mods_rel()).trim_start_matches('/').to_string();
         // The same file with another letter case is the same file for the game.
         by_mod.entry(item.owner).or_default().insert(rel.to_lowercase(), (out.join(i.to_string()), rel.into()));

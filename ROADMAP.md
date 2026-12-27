@@ -34,7 +34,6 @@ Nothing here is new code: it is trying what exists. 0.2.5 comes out after this, 
 | --- | --- | --- | --- | --- |
 | 10 | mod.io for Baldur's Gate 3 | Needs each person's own key (`401` without one); read [the terms](https://mod.io/legal/apiterms) first | M | |
 | 11 | Nexus sign-in in the browser | The code is there, off until `LINMODS_NEXUS_APP`. Waits for 60 | S | |
-| 12 | Wabbajack: patches of merged files | The lists that use them can't be finished today | L | |
 | 13 | Create and update Nexus collections | After 11 | L | |
 | 16 | Dragon Age: Inquisition | Its mods need a tool of their own | L | |
 

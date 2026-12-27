@@ -228,8 +228,8 @@
   Plugins, Enter takes a row and the arrows move it. A controller does the same, and screen readers say
   what everything is.
 - Lists of Wabbajack for Skyrim and Fallout: drop the `.wabbajack` file on the window. It becomes a new
-  profile with the list's mods, order, plugins and settings, without Mod Organizer. What the app can't
-  make (merged patches) is said before anything is downloaded.
+  profile with the list's mods, order, plugins and settings, without Mod Organizer. Plugins that the author merged
+  with zEdit are made too. What the app can't make is said before anything is downloaded.
 - A "Tools" tab: run xEdit, DynDOLOD, Pandora, BodySlide and others in the game's own prefix, with its
   Proton. What they create becomes a mod you can turn off.
 - Collections of the Nexus come whole: the author's options in the installers, which mod wins, patches,

@@ -2798,3 +2798,6 @@ msgstr "Füge einen Profilcode ein (r2modman, Thunderstore-App), die Adresse ein
 
 msgid "it isn't a regulation.bin of this game"
 msgstr "das ist keine regulation.bin dieses Spiels"
+
+msgid "Joining {}…"
+msgstr "{} wird zusammengefügt…"

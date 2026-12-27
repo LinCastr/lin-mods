@@ -134,8 +134,8 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
 - **Nexus collections** the way their author made them: options, order, patches and plugins. Premium
   accounts install everything at once; free ones get the pages one at a time, because the Nexus asks
   for a click.
-- **Wabbajack** lists for Skyrim and Fallout, chosen from its gallery, without Mod Organizer. Merged patches are the exception,
-  and the app says so before downloading.
+- **Wabbajack** lists for Skyrim and Fallout, chosen from its gallery, without Mod Organizer. What the app
+  can't make is said before downloading.
 - **Import an r2modman profile** into the game folder, so the game runs modded straight from Steam.
 
 </details>
