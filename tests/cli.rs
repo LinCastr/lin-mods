@@ -852,6 +852,12 @@ fn games_can_be_defined_by_the_user() {
     assert!(!h.run(&["install", "my game", odd.to_str().unwrap()]).0);
 }
 
+fn crc32(b: &[u8]) -> u32 {
+    let mut sum = flate2::Crc::new();
+    sum.update(b);
+    sum.sum()
+}
+
 /// Every file under a folder, with its content.
 fn tree(dir: &std::path::Path) -> Vec<(PathBuf, String)> {
     let mut out = Vec::new();
@@ -938,6 +944,16 @@ fn plugins_are_turned_on_and_sorted() {
     }
     h.ok(&["plugins", "skyrim", "sort"]);
     assert_eq!(read(local.join("Plugins.txt")).replace('\r', ""), "*Beta.esp\n*Alpha.esp\n");
+    // What the list says about them.
+    let sum = crc32(&fs::read(game.join("Data/Beta.esp")).unwrap());
+    let list = format!("plugins:\n  - name: 'Beta.esp'\n    req: ['Skyrim.esm', 'Other.esp']\n    inc: ['Alpha.esp', 'Nothing.esp']\n    msg:\n      - type: say\n        content: 'See [its page](https://a.test/1) and `x`.'\n      - type: say\n        content: 'Never.'\n        condition: 'file(\"Nothing.esp\")'\n    dirty:\n      - crc: 0x{sum:X}\n        util: 'x'\n        itm: 3\n      - crc: 0x1\n        util: 'x'\n        itm: 9\n");
+    let before = fs::read(loot.join("skyrimse/masterlist.yaml")).unwrap();
+    fs::write(loot.join("skyrimse/masterlist.yaml"), list).unwrap();
+    let text = h.ok(&["plugins", "skyrim", "notes"]);
+    assert_eq!(text, "Beta.esp  (can be cleaned)\n  !! It needs Other.esp\n  !! It doesn't work together with Alpha.esp\n  ! It has leftovers of its making: 3 records equal to the game's\n  - See its page (https://a.test/1) and x.\n");
+    fs::write(loot.join("skyrimse/masterlist.yaml"), before).unwrap();
+    let (ok, text) = h.run(&["plugins", "skyrim", "clean", "Beta.esp"]);
+    assert!(!ok && text.contains("Tools tab"), "{text}");
     // Back, but for what was turned off meanwhile; only once.
     h.ok(&["plugins", "skyrim", "off", "Beta.esp"]);
     h.ok(&["plugins", "skyrim", "undo"]);

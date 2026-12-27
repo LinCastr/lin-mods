@@ -135,6 +135,8 @@ Mods
   plugins <game>                  list the plugins (.esp, .esm, .esl) in load order
   plugins <game> on|off <plugin>  turn a plugin on or off
   plugins <game> sort|undo        put them in the order LOOT suggests, or as they were before it
+  plugins <game> notes            what LOOT says about the plugins that are on
+  plugins <game> clean <plugin>   take the leftovers out of a plugin with xEdit
   generated <game>                list the files that mods created while you played
   restore <game>                  send everything the app installed to the trash
   deps <game>                     list missing dependencies (SMAPI)
@@ -498,6 +500,20 @@ fn run(args: &[String]) -> Result<()> {
             0 => println!("{}", tr!("Already in LOOT's order.", "Já está na ordem do LOOT.")),
             n => println!("{}", tr!("{n} plugins changed place.", "{n} plugins mudaram de lugar.")),
         },
+        ("plugins", [q, "notes"]) => {
+            let g = game(q)?;
+            let notes = plugins::notes(&g)?;
+            for p in plugins::list(&g)? {
+                let Some(n) = notes.get(&p.name.to_lowercase()) else { continue };
+                println!("{}{}", p.name, if n.dirty { tr!("  (can be cleaned)", "  (dá para limpar)") } else { String::new() });
+                for (level, text) in &n.list {
+                    println!("  {} {text}", ["-", "!", "!!"][*level as usize]);
+                }
+            }
+        }
+        ("plugins", [q, "clean", name]) => {
+            println!("{}", if plugins::clean(&game(q)?, name)? { tr!("{name} is clean.", "{name} está limpo.") } else { tr!("xEdit closed without changing {name}.", "O xEdit fechou sem mudar {name}.") });
+        }
         ("plugins", [q, "undo"]) => plugins::undo_sort(&game(q)?)?,
         ("plugins", [q, on @ ("on" | "off"), name]) => plugins::set_active(&game(q)?, name, *on == "on")?,
         ("plugins", [q, "move", name, place]) => {

@@ -390,7 +390,7 @@ fn keep(g: &Game, t: &Tool, before: &BTreeSet<String>) -> Result<Vec<String>> {
     let mods = g.mods_rel().to_string();
     // A program that is right in the mods' folder has no folder of its own.
     let own = t.path.parent().and_then(|p| p.strip_prefix(g.dir()).ok()).map(|p| p.to_string_lossy().to_string()).filter(|p| !p.is_empty() && !p.eq_ignore_ascii_case(&mods));
-    let is_result = |f: &String| g.loader == Loader::Files && !own.as_ref().is_some_and(|o| is_inside(f, o)) && (mods.is_empty() || is_inside(f, &mods)) && !f.to_lowercase().ends_with(".log");
+    let is_result = |f: &String| g.loader == Loader::Files && !own.as_ref().is_some_and(|o| is_inside(f, o)) && (mods.is_empty() || is_inside(f, &mods)) && !f.to_lowercase().ends_with(".log") && !f.to_lowercase().contains("edit backups/");
     let (made, rest): (Vec<String>, Vec<String>) = new.into_iter().partition(is_result);
     recs.generated.extend(rest);
     if !made.is_empty() {

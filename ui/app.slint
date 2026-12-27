@@ -2944,6 +2944,10 @@ export struct PluginItem {
     fixed: bool,
     // Plugins it needs that are off or missing.
     needs: string,
+    // The first thing that LOOT says about it, how much it matters (2: an error), and whether xEdit can clean it.
+    note: string,
+    level: int,
+    dirty: bool,
 }
 
 component PluginRow inherits Rectangle {
@@ -2954,6 +2958,8 @@ component PluginRow inherits Rectangle {
     callback dropped();
     callback follow(length);
     callback toggled(bool);
+    callback show-notes();
+    callback clean();
     height: 36px;
     opacity: drag.from == place - 1 ? 0.4 : 1;
     border-radius: Theme.radius;
@@ -3010,6 +3016,23 @@ component PluginRow inherits Rectangle {
             font-size: 12px;
             vertical-alignment: center;
             overflow: elide;
+            max-width: item.needs != "" ? 10000px : 0px;
+        }
+        if item.note != "": LinkText {
+            text: item.note;
+            color: self.active ? Theme.text : item.level == 2 ? Theme.error : item.level == 1 ? Theme.warn : Theme.faint;
+            vertical-alignment: center;
+            overflow: elide;
+            stop: false;
+            clicked => { root.show-notes(); }
+        }
+        if item.dirty: LinkText {
+            text: @tr("Clean");
+            vertical-alignment: center;
+            horizontal-stretch: 0;
+            min-width: self.preferred-width;
+            stop: false;
+            clicked => { root.clean(); }
         }
         Rectangle {
             width: 32px;
@@ -3461,6 +3484,8 @@ export component AppWindow inherits Window {
     callback prefer-mod(string, string);
     callback open-plugins();
     callback toggle-plugin(string, bool);
+    callback show-plugin-notes(string);
+    callback clean-plugin(string);
     callback sort-plugins();
     in property <bool> can-undo-sort;
     callback undo-sort();
@@ -4417,6 +4442,8 @@ export component AppWindow inherits Window {
                                 }
                                 dropped => { if root.place() != i { root.move-plugin(p.name, root.place()); } }
                                 toggled(v) => { root.toggle-plugin(p.name, v); }
+                                show-notes => { root.show-plugin-notes(p.name); }
+                                clean => { if !root.busy { root.clean-plugin(p.name); } }
                             }
                             DropLine { drag: root.drag; }
                         }

@@ -2504,3 +2504,51 @@ msgstr "Es para la versión {made} del juego, y la instalada es la {game}: los m
 
 msgid "{file} isn't for version {game} of the game, so it won't load. Look for a newer version of the mod."
 msgstr "{file} no es para la versión {game} del juego, así que no va a cargar. Busca una versión más nueva del mod."
+
+msgid "It needs {}"
+msgstr "Necesita {}"
+
+msgid "It doesn't work together with {}"
+msgstr "No funciona junto con {}"
+
+msgid "{same} records equal to the game's"
+msgstr "{same} registros iguales a los del juego"
+
+msgid "{gone} deleted references"
+msgstr "{gone} referencias borradas"
+
+msgid "{meshes} deleted navigation meshes, which only its author can fix"
+msgstr "{meshes} mallas de navegación borradas, que solo su autor puede corregir"
+
+msgid "It has leftovers of its making: {}"
+msgstr "Tiene restos de cuando se hizo: {}"
+
+msgid "no such plugin: {name}"
+msgstr "no existe ese plugin: {name}"
+
+msgid "xEdit isn't here yet: get it in the Tools tab"
+msgstr "xEdit aún no está aquí: descárgalo en la pestaña Herramientas"
+
+msgid "  (can be cleaned)"
+msgstr "  (se puede limpiar)"
+
+msgid "{name} is clean."
+msgstr "{name} está limpio."
+
+msgid "xEdit closed without changing {name}."
+msgstr "xEdit se cerró sin cambiar {name}."
+
+msgid "Note"
+msgstr "Nota"
+
+msgid "Warning"
+msgstr "Aviso"
+
+msgid "Error"
+msgstr "Error"
+
+msgid "What LOOT says about {name}"
+msgstr "Lo que dice LOOT de {name}"
+
+msgid "Cleaning {name} with xEdit…"
+msgstr "Limpiando {name} con xEdit…"

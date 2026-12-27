@@ -99,6 +99,8 @@ keeps a record of every file it puts there, and this page says what that record 
 - A tool runs in the game's prefix with the game's Proton. In Skyrim, Fallout and Oblivion the app writes in
   the prefix's registry where the game is, because the tools look there. The files it creates in the game folder
   become a mod called "Output of …".
+- "Clean", in the Plugins tab, opens xEdit on that plugin, which takes out what LOOT says is left over and closes. xEdit keeps a
+  copy of the plugin in its own folder of backups, in `Data`.
 
 ## Outside the game folder
 

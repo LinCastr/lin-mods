@@ -138,7 +138,7 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
 <summary><b>Skyrim, Fallout, Oblivion and Starfield</b></summary>
 
 - **Plugins** turned on with their mod, in load order, with the ones that need a missing file marked,
-  and sorted by LOOT's own library and lists.
+  and sorted by LOOT's own library and lists. What LOOT says about each one is beside it, and xEdit cleans the ones that need it.
 - **Script extenders** (SKSE, F4SE, NVSE and the others) start with the game, from Steam too, and loose
   textures work with no .ini to edit.
 - **Tools** tab: xEdit, DynDOLOD, BodySlide and others run in the game's prefix. The app downloads xEdit

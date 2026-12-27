@@ -38,6 +38,8 @@
 - A limit of speed, and how many downloads go at once, in the Downloads page.
 - Skyrim, Fallout 4 and Starfield: "Problems" says when the script extender, or a plugin of it, is for another version of the game.
   Not tried in the games themselves.
+- What LOOT says about each plugin is beside it in the Plugins tab, and "Clean" opens xEdit on the ones that need it. Not tried with
+  the real xEdit.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

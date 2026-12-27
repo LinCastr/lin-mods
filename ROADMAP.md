@@ -79,7 +79,6 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 | # | What | Where it was seen, and why | Size | Who |
 | --- | --- | --- | --- | --- |
 | 42 | A profile that follows a friend's | In Gale, who receives gets the changes of who shares. Today a code is a photo of that day. Gale has [a server for it](https://github.com/Kesomannen/gale-sync). **?** Find out where to keep the list without one of ours. Leave each person their own cosmetic mods: [it is what people ask Gale for](https://github.com/Kesomannen/gale/issues/428) | L | |
-| 46 | What LOOT says about each plugin | `libloot` already gives the messages, dirty edits and what is incompatible; the app only sorts. Then "Clean" with xEdit, which it downloads | M | guilhermegonwiemes |
 | 48 | Conflicts inside `.bsa`, `.ba2` and `.pak` | [Asked for in MO2](https://github.com/ModOrganizer2/modorganizer/issues/260). `src/bsa.rs` already reads the first two | M | guilhermegonwiemes |
 | 49 | Check the installed files | `health.rs` sees what is gone; a file changed by something else goes unnoticed. Keep the hash in the record when installing, and compare on request | M | guilhermegonwiemes |
 | 50 | Warn about mods taken down from the Nexus | The site removes or hides files, for malware too, and who already installed is never told. By its description, the new API (53) refuses links to files in quarantine and says when a mod was removed. Asking about the installed ones once a day is enough | S | guilhermegonwiemes |

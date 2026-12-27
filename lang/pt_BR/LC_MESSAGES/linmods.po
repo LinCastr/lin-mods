@@ -743,3 +743,6 @@ msgstr "Limite de velocidade"
 
 msgid "No limit"
 msgstr "Sem limite"
+
+msgid "Clean"
+msgstr "Limpar"
