@@ -153,6 +153,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/paradox.rs` | The strategy games of Paradox: writes the mods that are on, in order, to the list that the game loads. |
 | `src/workshop.rs`, `src/gui/workshop_list.rs` | What Steam keeps for a game from the Steam Workshop, only to look. |
 | `src/openmw.rs` | OpenMW: the plugins and archives of Morrowind's mods in its `openmw.cfg`. |
+| `src/repak.rs` | The `.pak` of the RE Engine: reads the numbers of the files in one, and makes one of loose files. |
 | `src/meta.rs` | Mod icons (64px PNG cache) and cached Nexus mod info (6 h TTL). |
 | `src/loaders.rs` | Installing MelonLoader / BepInEx (5 for Mono, 6 BE for IL2CPP) into Unity games. |
 | `src/desktop.rs` | `.desktop` entry, icon, `x-scheme-handler/nxm` registration. |

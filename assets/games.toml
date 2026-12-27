@@ -335,7 +335,8 @@ needs = [
     { name = "ScriptHookRDR2 .NET", mods = "scripts/", has = ["ScriptHookRDRDotNet.asi", "ScriptHookRDRNetAPI.dll"], page = "https://www.nexusmods.com/reddeadredemption2/mods/70" },
 ]
 
-# Capcom's RE Engine: REFramework (dinput8.dll) makes the games read loose files from "natives".
+# Capcom's RE Engine: REFramework (dinput8.dll) makes the games read loose files from "natives". Without it, the app
+# puts them in a .pak (src/patches.rs).
 
 [[game]]
 name = "Resident Evil 2"

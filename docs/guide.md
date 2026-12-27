@@ -157,8 +157,8 @@ or keys. Post it in the [discussions](https://github.com/LinCastr/linmods/discus
 - **The Sims 4**: allow script mods in the game's options.
 - **Baldur's Gate 3**: open the game once before, so the list of mods exists. Press **Play** in the app
   after installing.
-- **Resident Evil, Monster Hunter and other RE Engine games**: mods made of loose files need
-  REFramework. Numbered `.pak` patches aren't supported.
+- **Resident Evil, Monster Hunter and other RE Engine games**: mods made of loose files work with REFramework or without it, and the
+  app numbers the `.pak` patches. Mods with scripts (`reframework/`) still need it.
 - **Unreal Engine games**: mods for UE4SS need UE4SS installed, and an `enabled.txt` in their folder.
 
 What the app writes, keeps and undoes is in [how-it-works.md](how-it-works.md).

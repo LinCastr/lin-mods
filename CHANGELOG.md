@@ -69,6 +69,8 @@
 - RimWorld: the app says which mod took the place of one that was abandoned.
 - The mods that Steam keeps for a game (Steam Workshop), only to look, in the list of mods and as `linmods workshop`.
 - OpenMW: the plugins and archives of Morrowind's mods that are on go to its `openmw.cfg`. Not tried in the game itself.
+- Resident Evil, Monster Hunter and the other games of the RE Engine: mods made of loose files work without REFramework, because the app
+  makes a `.pak` of them. Not tried in the games themselves.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

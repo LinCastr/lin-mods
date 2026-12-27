@@ -2506,6 +2506,26 @@ fn unreal_plugins_and_versions_of_paks() {
     assert!(mods.join("red.pak").is_file() && mods.join("red.utoc").is_file() && !mods.join("blue.pak").exists());
 }
 
+/// Without REFramework the loose files go in a .pak, after the ones of the mods.
+#[test]
+fn re_engine_takes_loose_files_without_reframework() {
+    let h = Home::new("natives");
+    let g = h.game(2050650, "RESIDENT EVIL 4", &["re4.exe", "re_chunk_000.pak"]);
+    let patch = |n: u32| g.join(format!("re_chunk_000.pak.patch_{n:03}.pak"));
+    let put = |name: &str, files: &[(&str, &str)]| h.ok(&["install", "2050650", h.zip(&format!("{name}.zip"), files).to_str().unwrap()]);
+    let said = put("Coat", &[("modinfo.ini", "name=x"), ("natives/STM/coat.tex.1", "blue coat")]);
+    assert!(!said.contains("REFramework"), "{said}");
+    let bytes = |n: u32| fs::read(patch(n)).unwrap();
+    assert!(bytes(1).starts_with(b"KPKA") && bytes(1).ends_with(b"blue coat"));
+    put("Hat", &[("modinfo.ini", "name=x"), ("Hat.pak", "hat")]);
+    assert!(read(patch(1)) == "hat" && bytes(2).ends_with(b"blue coat"));
+    // With REFramework there, the game reads them as they are.
+    put("REFramework", &[("dinput8.dll", "x"), ("reframework/autorun/a.lua", "a")]);
+    assert!(!g.join(".linmods-paks/linmods-natives.pak").exists() && fs::symlink_metadata(patch(3)).is_err());
+    h.ok(&["restore", "2050650"]);
+    assert!(fs::symlink_metadata(patch(1)).is_err() && !g.join(".linmods-paks").exists() && !g.join("natives/STM").exists());
+}
+
 /// The RE Engine reads a .pak only under the next free number of its own patches.
 #[test]
 fn re_engine_paks_get_the_next_numbers() {

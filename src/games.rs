@@ -130,7 +130,9 @@ impl Game {
             let k = n.mods.to_lowercase();
             files.iter().any(|f| k.strip_prefix('*').map_or_else(|| f.starts_with(&k), |ext| f.ends_with(ext)))
         };
-        let mut out: Vec<&crate::defs::Need> = d.needs.iter().filter(|n| used(n) && !there(n)).collect();
+        // The app does this one's work.
+        let packed = |n: &crate::defs::Need| n.mods == "natives/" && crate::patches::packs(self);
+        let mut out: Vec<&crate::defs::Need> = d.needs.iter().filter(|n| used(n) && !there(n) && !packed(n)).collect();
         out.dedup_by(|a, b| a.name == b.name);
         out
     }

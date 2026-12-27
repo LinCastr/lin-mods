@@ -74,6 +74,7 @@ mod rdr2;
 mod records;
 mod regulation;
 mod reloaded;
+mod repak;
 mod reshade;
 mod rimworld;
 mod sets;

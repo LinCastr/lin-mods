@@ -36,7 +36,6 @@ Nothing here is new code: it is trying what exists. 0.2.5 comes out after this, 
 | 11 | Nexus sign-in in the browser | The code is there, off until `LINMODS_NEXUS_APP`. Waits for 60 | S | |
 | 12 | Wabbajack: patches of merged files | The lists that use them can't be finished today | L | |
 | 13 | Create and update Nexus collections | After 11 | L | |
-| 14 | RE Engine: more mods without REFramework | | M | guilhermegonwiemes |
 | 15 | me3 for Sekiro and Dark Souls III; joining for Nightreign and Armored Core VI | [docs/elden-ring-research.md](docs/elden-ring-research.md) | L | guilhermegonwiemes |
 | 16 | Dragon Age: Inquisition | Its mods need a tool of their own | L | |
 | 17 | More languages, and a tutorial with pictures of the common games | [docs/translating.md](docs/translating.md) | M | guilhermegonwiemes |
