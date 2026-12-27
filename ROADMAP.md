@@ -53,7 +53,6 @@ No code solves these.
 | 73 | CachyOS' repository | Whoever publishes the AUR package (61): theirs usually comes from there, by [request](https://github.com/CachyOS/CachyOS-PKGBUILDS/issues) |
 | 62 | Try on the real thing | Anyone with the game: Skyrim, Fallout 4, Baldur's Gate 3, RE Engine, Hades, Balatro, Project Zomboid, Darktide, Owlcat's games, The Sims 4, RimWorld, Helldivers 2; a Nexus collection and a Wabbajack list from start to end; tools; sharing through Thunderstore; protontricks |
 | 63 | Controller and Steam Deck | Anyone with one |
-| 64 | ELDEN RING's archives (`Data*.bhd`) | Who has the game: `src/archive.rs` never read the real ones |
 
 ## 5. Known small fixes
 

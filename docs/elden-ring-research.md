@@ -88,8 +88,13 @@ itself, changed them, and in four runs the app brought back exactly those change
 way, and only have the check by hashes.
 
 Tested with files made for it, with the files of real mods, and with the real me3 up to the point where it calls Proton. **Not
-tested in the game**: the four questions at the end are still open. Nor were the archives of the game (`Data*.bhd`) read yet: the
-reader was tested with one made for it.
+tested in the game**: the four questions at the end are still open.
+
+The files of the game itself were tried on 2026-12-27, in version 1.17.3, without starting it. The app took a file of events and two of
+texts out of the real `Data*.bhd` in 7 seconds. Two pairs of mods made for this changed the same row of `regulation.bin`, texts and events: read without
+the app's code, the 37428 texts and 253 events were what they should be, the row had the changes of the two, and the app named the
+three clashes. The definitions fill the rows of all 194 tables. The same tables marked as from 1.17.1 and from 1.10.0, with one weapon changed, came
+back as the game's own with only that change.
 
 ## Proposal for linmods
 

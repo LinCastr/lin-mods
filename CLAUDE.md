@@ -250,7 +250,7 @@ Next / open:
   the binary and publishes them with that version's notes from `CHANGELOG.md`. Bump `Cargo.toml`,
   `Cargo.lock` and `packaging/aur/PKGBUILD` first. Only when the user asks.
 - ELDEN RING through me3, with tables, texts and events joined and old tables brought up to date, is there as experimental,
-  never tried in the game. The archives' reader (`archive.rs`) was never tried on the real `Data*.bhd`. After an update of
+  never tried in the game. The archives' reader (`archive.rs`) and the joining were tried on the game's own files (1.17.3). After an update of
   the game, run `packaging/eldenring.py` with a new Smithbox (`docs/elden-ring-research.md`).
 - Not tried on the real thing yet: every game without a loader (Skyrim, Baldur's Gate 3, RE Engine, Unreal,
   Elden Ring and Nightreign, Hades, Balatro, Project Zomboid, Darktide, Owlcat's games, The Sims 4, RimWorld, GTA, Helldivers 2 and the others added with them), a real collection and Wabbajack list, the Nexus sign-in, tools (xEdit cleaning and ReShade included), a profile in the Steam library, a real
