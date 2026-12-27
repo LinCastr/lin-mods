@@ -3992,6 +3992,11 @@ fn starts_with_company_and_a_log() {
     assert!(!run(&["play", "620", "--log"]).0, "never opened");
     let data = prefix(&h, 620).parent().unwrap().to_path_buf();
     fs::write(data.join("config_info"), format!("9.0\n{}/files/share/fonts/\n", proton.display())).unwrap();
+    // Only what this Proton knows is offered.
+    assert!(!run(&["start", "620"]).1.contains("optiscaler"));
+    fs::write(proton.join("proton"), "check_environment(\"PROTON_USE_OPTISCALER\", \"optiscaler\")").unwrap();
+    assert!(run(&["start", "620", "optiscaler", "on"]).1.ends_with("\nPROTON_USE_OPTISCALER=1 gamemoderun %command% -novid\n"));
+    assert!(!run(&["start", "620", "dlss", "on"]).0);
     let ask = |id: &str| format!(" (cd '{}' && SteamAppId={id} python3 -B -c 'import user_settings as u; print(u.user_settings.get(\"PROTON_LOG_DIR\", \"\"))')", proton.display());
     // The game stays open for a moment, or the app would wait for it.
     let game = h.0.join(".local/share/Steam/steamapps/common/Portal 2/game-sleep");

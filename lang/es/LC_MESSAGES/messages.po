@@ -2609,3 +2609,15 @@ msgstr "\"{name}\" de GitHub también está instalado: deja solo uno"
 
 msgid "Similar to \"{name}\", installed from GitHub"
 msgstr "Parecido a \"{name}\", instalado desde GitHub"
+
+msgid "Swaps the upscaler of the game (DLSS, FSR or XeSS) for another one. Never in online games: it can get you banned"
+msgstr "Cambia el escalador del juego (DLSS, FSR o XeSS) por otro. Nunca en juegos en línea: te pueden expulsar"
+
+msgid "The newest DLSS in the place of the game's, on NVIDIA cards. Never in online games: it can get you banned"
+msgstr "El DLSS más nuevo en lugar del que trae el juego, en tarjetas NVIDIA. Nunca en juegos en línea: te pueden expulsar"
+
+msgid "FSR 4 in the place of the game's FSR 3.1, on AMD cards. Never in online games: it can get you banned"
+msgstr "FSR 4 en lugar del FSR 3.1 del juego, en tarjetas AMD. Nunca en juegos en línea: te pueden expulsar"
+
+msgid "The newest XeSS in the place of the game's. Never in online games: it can get you banned"
+msgstr "El XeSS más nuevo en lugar del que trae el juego. Nunca en juegos en línea: te pueden expulsar"

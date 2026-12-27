@@ -69,7 +69,6 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 
 | # | What | Where it was seen, and why | Size | Who |
 | --- | --- | --- | --- | --- |
-| 35 | Upscaling: DLSS, FSR and XeSS | [OptiScaler](https://github.com/optiscaler/OptiScaler) has 13.9 thousand stars, and [a client that runs on Linux](https://github.com/Optiscaler-Client/Optiscaler-Client). On Linux, the [request in DLSS Swapper](https://github.com/beeradmoore/dlss-swapper/issues/104) has over 100 votes. [Proton-CachyOS](https://github.com/CachyOS/proton-cachyos) does it with variables (`PROTON_USE_OPTISCALER`, `PROTON_DLSS_UPGRADE`): with that Proton, only offering the switch is enough. Its authors say **never in online games**, and the app has to say it too | M | guilhermegonwiemes |
 | 37 | Put a profile in Steam as a game, with its art | Heroic and Jackify do it. Makes it show up in game mode; today it goes only to the applications menu. Steam has to be closed: it writes `shortcuts.vdf` again when it exits | M | guilhermegonwiemes |
 | 39 | A plugin for the Steam Deck's game mode ([Decky](https://github.com/SteamDeckHomebrew/decky-loader)) | Change profile, turn mods on and off without leaving the game. Better after 41, which gives it something to talk to | L | |
 

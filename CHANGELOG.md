@@ -48,6 +48,7 @@
 - Mods from the releases of a repository on GitHub: paste its address in "Import a list", or `linmods gh install`. New versions show up
   as the others do.
 - RimWorld: the app turns the mods on in the game's own list, each after what it needs. Not tried in the game itself.
+- OptiScaler and newer versions of DLSS, FSR 4 and XeSS, in the Tools tab, when the game's Proton knows them. Never in online games.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

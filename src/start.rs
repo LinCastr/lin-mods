@@ -16,6 +16,8 @@ enum How {
     /// A program that goes in front of the game's.
     Program(&'static str),
     Gamescope,
+    /// Something that the game's Proton does when this has the value 1.
+    Variable(&'static str),
 }
 
 #[derive(Debug, Clone)]
@@ -96,11 +98,17 @@ impl Line {
         Some(start..start + end)
     }
 
+    /// What is set for the game, by its name.
+    fn variables(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.before.iter().take_while(|w| is_variable(w)).filter_map(|w| w.split_once('='))
+    }
+
     fn has(&self, how: How) -> bool {
         match how {
             How::Program("mangohud") => self.program("mangohud").is_some() || self.gamescope().is_some_and(|r| self.before[r].iter().any(|w| w == "--mangoapp")),
             How::Program(p) => self.program(p).is_some(),
             How::Gamescope => self.gamescope().is_some(),
+            How::Variable(v) => self.variables().any(|(n, value)| n == v && !["", "0"].contains(&value.trim_matches(['"', '\'']))),
         }
     }
 
@@ -121,6 +129,12 @@ impl Line {
             }
             (How::Program(p), false) => {
                 self.before.retain(|w| w.rsplit('/').next() != Some(p) && !(p == "mangohud" && w == "--mangoapp"));
+            }
+            (How::Variable(v), _) => {
+                self.before.retain(|w| !is_variable(w) || w.split_once('=').is_none_or(|(n, _)| n != v));
+                if on {
+                    self.before.insert(0, format!("{v}=1"));
+                }
             }
             (How::Gamescope, true) => {
                 let hud = self.has(How::Program("mangohud"));
@@ -177,14 +191,31 @@ pub fn extras(g: &Game, line: &str) -> Vec<Extra> {
     }
     let line = Line::read(line);
     let one = |key, name, what, how| {
-        let program = if let How::Program(p) = how { p } else { "gamescope" };
-        Extra { key, name, what, there: proton::have(program), on: line.has(how), how }
+        let there = match how {
+            How::Program(p) => proton::have(p),
+            How::Gamescope => proton::have("gamescope"),
+            How::Variable(_) => true,
+        };
+        Extra { key, name, what, there, on: line.has(how), how }
     };
-    vec![
+    let mut all = vec![
         one("gamemode", "GameMode", tr!("Asks the system for all its speed while the game is open", "Pede ao sistema toda a velocidade enquanto o jogo está aberto"), How::Program("gamemoderun")),
         one("mangohud", "MangoHud", tr!("Shows the frames per second and the temperatures over the game", "Mostra os quadros por segundo e as temperaturas por cima do jogo"), How::Program("mangohud")),
         one("gamescope", "Gamescope", tr!("Gives the game a screen of its own: helps with alt-tab and with the size of the window", "Dá ao jogo uma tela só dele: ajuda com o alt-tab e com o tamanho da janela"), How::Gamescope),
-    ]
+    ];
+    // Only some builds of Proton can (GE-Proton, Proton-CachyOS), and theirs is the word on what they know.
+    let knows = tools::proton_of_game(g).and_then(|p| fs::read_to_string(p.join("proton")).ok()).unwrap_or_default();
+    for (key, name, what, variable) in [
+        ("optiscaler", "OptiScaler", tr!("Swaps the upscaler of the game (DLSS, FSR or XeSS) for another one. Never in online games: it can get you banned", "Troca o upscaler do jogo (DLSS, FSR ou XeSS) por outro. Nunca em jogos online: pode dar banimento"), "PROTON_USE_OPTISCALER"),
+        ("dlss", "DLSS", tr!("The newest DLSS in the place of the game's, on NVIDIA cards. Never in online games: it can get you banned", "O DLSS mais novo no lugar do que vem no jogo, em placas NVIDIA. Nunca em jogos online: pode dar banimento"), "PROTON_DLSS_UPGRADE"),
+        ("fsr4", "FSR 4", tr!("FSR 4 in the place of the game's FSR 3.1, on AMD cards. Never in online games: it can get you banned", "O FSR 4 no lugar do FSR 3.1 do jogo, em placas AMD. Nunca em jogos online: pode dar banimento"), "PROTON_FSR4_UPGRADE"),
+        ("xess", "XeSS", tr!("The newest XeSS in the place of the game's. Never in online games: it can get you banned", "O XeSS mais novo no lugar do que vem no jogo. Nunca em jogos online: pode dar banimento"), "PROTON_XESS_UPGRADE"),
+    ] {
+        if knows.contains(variable) || line.has(How::Variable(variable)) {
+            all.push(one(key, name, what, How::Variable(variable)));
+        }
+    }
+    all
 }
 
 /// The line with one of them on or off.
@@ -284,6 +315,18 @@ mod tests {
         assert_eq!(set(swap, mode, false), swap);
         assert_eq!(set("gamemoderun %command%", mode, false), "");
         assert!(Line::read("/usr/bin/gamemoderun %command%").has(mode));
+    }
+
+    #[test]
+    fn variables_go_first() {
+        let dlss = How::Variable("PROTON_DLSS_UPGRADE");
+        let with = set("A=\"x y\" gamemoderun %command%", dlss, true);
+        assert_eq!(with, "PROTON_DLSS_UPGRADE=1 A=\"x y\" gamemoderun %command%");
+        assert_eq!(set(&with, dlss, false), "A=\"x y\" gamemoderun %command%");
+        assert_eq!(set("PROTON_DLSS_UPGRADE=0 %command%", dlss, true), "PROTON_DLSS_UPGRADE=1 %command%");
+        // A version of DLSS chosen by hand counts as on.
+        assert!(Line::read("PROTON_DLSS_UPGRADE=310.2.1 %command%").has(dlss) && !Line::read("%command% PROTON_DLSS_UPGRADE=1").has(dlss));
+        assert_eq!(set("", dlss, true), "PROTON_DLSS_UPGRADE=1 %command%");
     }
 
     #[test]
