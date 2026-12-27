@@ -27,6 +27,9 @@
 - [Hexium](https://hexium.gg), a site with mods for Valheim, Risk of Rain 2 and a dozen other games, in the Browse tab: search, install
   with what each mod needs (also from Thunderstore), updates, versions and what changed.
 - Thunderstore's list of Valheim opens again in the Browse tab: it had grown past what the app could read.
+- "When the game starts", in the Tools tab and as `linmods start`: GameMode, MangoHud and Gamescope for each game. The app makes the
+  launch option, which you paste in Steam.
+- "Play with the log", in the same tab and as `linmods play <game> --log`: one start with Proton's log, which opens when the game closes.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

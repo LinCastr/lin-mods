@@ -2426,3 +2426,39 @@ msgstr "\"{name}\" de Hexium también está instalado: deja solo uno"
 
 msgid "Similar to \"{name}\", installed from Hexium"
 msgstr "Parecido a \"{name}\", instalado desde Hexium"
+
+msgid "Asks the system for all its speed while the game is open"
+msgstr "Pide al sistema toda su velocidad mientras el juego está abierto"
+
+msgid "Shows the frames per second and the temperatures over the game"
+msgstr "Muestra los fotogramas por segundo y las temperaturas sobre el juego"
+
+msgid "Gives the game a screen of its own: helps with alt-tab and with the size of the window"
+msgstr "Le da al juego una pantalla propia: ayuda con el alt-tab y con el tamaño de la ventana"
+
+msgid "choose one of: {}"
+msgstr "elige uno de estos: {}"
+
+msgid "{} isn't installed on this system"
+msgstr "{} no está instalado en este sistema"
+
+msgid "put this in the game's launch options on Steam: {}"
+msgstr "pon esto en las opciones de lanzamiento del juego en Steam: {}"
+
+msgid "Put this in the game's launch options on Steam:"
+msgstr "Pon esto en las opciones de lanzamiento del juego en Steam:"
+
+msgid "this Proton already has settings of yours"
+msgstr "este Proton ya tiene configuraciones tuyas"
+
+msgid "Proton wrote no log"
+msgstr "Proton no escribió un registro"
+
+msgid " (not installed on this system)"
+msgstr " (no está instalado en este sistema)"
+
+msgid "The log opens when the game closes."
+msgstr "El registro se abre cuando el juego se cierre."
+
+msgid "Copied. In the window of Steam, paste it in \"Launch options\", over what is there."
+msgstr "Copiado. En la ventana de Steam, pégalo en «Opciones de lanzamiento», encima de lo que haya."

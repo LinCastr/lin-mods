@@ -3785,3 +3785,50 @@ fn hexium_is_another_store() {
     let out = run(&one, &["ts", "install", "892970", "The-Owner-Boats"]);
     assert!(out.contains("not a Thunderstore package"), "{out}");
 }
+
+/// What goes along with the game: the app makes the launch option, Steam keeps it. And one start with Proton's log.
+#[test]
+fn starts_with_company_and_a_log() {
+    use std::os::unix::fs::PermissionsExt;
+    let h = Home::new("start");
+    h.game(620, "Portal 2", &["portal2.exe", "UnityPlayer.dll", "BepInEx/core/BepInEx.dll"]);
+    let bin = h.0.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    let script = |name: &str, text: &str| {
+        fs::write(bin.join(name), format!("#!/bin/sh\n{text}\n")).unwrap();
+        fs::set_permissions(bin.join(name), fs::Permissions::from_mode(0o755)).unwrap();
+    };
+    let run = |args: &[&str]| {
+        let o = h.command(args).env("PATH", format!("{}:/usr/bin:/bin", bin.display())).output().unwrap();
+        (o.status.success(), String::from_utf8_lossy(&o.stdout).to_string() + &String::from_utf8_lossy(&o.stderr))
+    };
+    script("gamemoderun", "exec \"$@\"");
+    assert!(run(&["start", "620", "gamemode", "on"]).1.ends_with("\ngamemoderun %command%\n"));
+    assert!(run(&["start", "620"]).1.starts_with("off  gamemode"), "Steam doesn't have it");
+    let options = h.0.join(".local/share/Steam/userdata/1/config/localconfig.vdf");
+    fs::create_dir_all(options.parent().unwrap()).unwrap();
+    fs::write(&options, r#""UserLocalConfigStore" { "Software" { "Valve" { "Steam" { "apps" { "620" { "LaunchOptions" "gamemoderun %command% -novid" } } } } } }"#).unwrap();
+    assert!(run(&["start", "620"]).1.starts_with("on   gamemode"));
+    assert!(run(&["start", "620", "gamemode", "off"]).1.ends_with("\n%command% -novid\n"));
+
+    // A Proton that does what the real one does with the file.
+    let proton = h.0.join("Proton");
+    fs::create_dir_all(&proton).unwrap();
+    fs::write(proton.join("proton"), "").unwrap();
+    assert!(!run(&["play", "620", "--log"]).0, "never opened");
+    let data = prefix(&h, 620).parent().unwrap().to_path_buf();
+    fs::write(data.join("config_info"), format!("9.0\n{}/files/share/fonts/\n", proton.display())).unwrap();
+    let ask = |id: &str| format!(" (cd '{}' && SteamAppId={id} python3 -B -c 'import user_settings as u; print(u.user_settings.get(\"PROTON_LOG_DIR\", \"\"))')", proton.display());
+    // The game stays open for a moment, or the app would wait for it.
+    let game = h.0.join(".local/share/Steam/steamapps/common/Portal 2/game-sleep");
+    let sleep = format!("cp \"$(command -v sleep)\" '{0}'\nexec '{0}' 1", game.display());
+    script("xdg-open", &format!("[ -z \"$({})\" ] || exit 1\necho said > \"$({})/steam-620.log\"\n{sleep}", ask("7"), ask("620")));
+    let (ok, out) = run(&["play", "620", "--log"]);
+    assert!(ok, "{out}");
+    assert_eq!(read(PathBuf::from(out.trim())), "said\n");
+    assert!(!proton.join("user_settings.py").exists());
+    // The user's own isn't touched.
+    fs::write(proton.join("user_settings.py"), "mine").unwrap();
+    assert!(!run(&["play", "620", "--log"]).0);
+    assert_eq!(read(proton.join("user_settings.py")), "mine");
+}

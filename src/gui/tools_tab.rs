@@ -1,9 +1,9 @@
 //! The "Tools" tab: programs that run in the game's Windows.
 
 use super::browse_tab::{self, Pending};
-use super::{AppWindow, State, ToolItem, log, set_msg};
+use super::{AppWindow, StartItem, State, ToolItem, log, set_msg};
 use crate::games::Game;
-use crate::tools;
+use crate::{start, tools};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -22,6 +22,57 @@ static GETTING: Mutex<Vec<(u32, &'static str)>> = Mutex::new(Vec::new());
 
 fn getting() -> std::sync::MutexGuard<'static, Vec<(u32, &'static str)>> {
     GETTING.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+thread_local! {
+    /// The launch option being made for a game, while it isn't the one that Steam has.
+    static DRAFT: RefCell<Option<(u32, String)>> = const { RefCell::new(None) };
+}
+
+/// The section "When the game starts".
+fn refresh_start(ui: &AppWindow, g: &Game) {
+    let now = start::line(g);
+    let line = DRAFT.with(|d| {
+        let mut d = d.borrow_mut();
+        if d.as_ref().is_some_and(|(a, l)| *a != g.steam.appid || *l == now) {
+            *d = None;
+        }
+        d.as_ref().map(|d| d.1.clone())
+    });
+    ui.set_start_changed(line.is_some());
+    let line = line.unwrap_or(now);
+    let items = start::extras(g, &line).into_iter().map(|e| StartItem { key: e.key.into(), name: e.name.into(), what: e.what.into(), there: e.there, on: e.on });
+    ui.set_start_items(ModelRc::new(VecModel::from(items.collect::<Vec<_>>())));
+    ui.set_start_line(line.into());
+    ui.set_proton_log(if !g.steam.uses_proton() || g.steam.other.is_some() { 0 } else if start::log_of(g).is_file() { 2 } else { 1 });
+}
+
+fn toggle_start(ui: &AppWindow, g: &Game, key: &str, on: bool) {
+    let line = start::with(g, &ui.get_start_line(), key, on);
+    let done = line.and_then(|line| {
+        if start::ours(g) {
+            return start::save(g, &line);
+        }
+        DRAFT.with(|d| *d.borrow_mut() = Some((g.steam.appid, line)));
+        Ok(())
+    });
+    if let Err(e) = done {
+        set_msg(ui, format!("{e:#}"), true);
+    }
+    refresh_start(ui, g);
+}
+
+/// Starts the game with Proton's log on, and shows it when the game closes.
+fn play_with_log(ui: &AppWindow, g: Game) {
+    let weak = ui.as_weak();
+    set_msg(ui, tr!("The log opens when the game closes.", "O log abre quando o jogo fechar."), false);
+    std::thread::spawn(move || match start::with_log(&g) {
+        Ok(f) => {
+            super::open(&f.to_string_lossy());
+            done(weak, g.steam.appid, Ok(String::new()));
+        }
+        Err(e) => done(weak, g.steam.appid, Err(e)),
+    });
 }
 
 /// Downloads one of the programs the app offers.
@@ -51,13 +102,14 @@ fn get(ui: &AppWindow, g: &Game, name: &str) {
 }
 
 pub fn refresh(ui: &AppWindow, g: &Game) {
-    ui.set_has_tools(tools::applies(g));
+    ui.set_has_tools(tools::applies(g) || g.steam.other.is_none());
     if ui.get_game_tab() != 5 {
         return;
     }
     if !ui.get_has_tools() {
         return ui.set_game_tab(0);
     }
+    refresh_start(ui, g);
     let mut items: Vec<ToolItem> = tools::list(g)
         .into_iter()
         .map(|t| {
@@ -87,6 +139,33 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
     ui.on_open_tools(move || {
         if let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game()) {
             refresh(&ui, g);
+        }
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_toggle_start(move |key, on| {
+        if let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game()) {
+            toggle_start(&ui, g, &key, on);
+        }
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_copy_start(move || {
+        let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game().cloned()) else { return };
+        if !super::copy_text(&ui.get_start_line()) {
+            return set_msg(&ui, tr!("Couldn't copy: install wl-clipboard or xclip.", "Não deu para copiar: instale o wl-clipboard ou o xclip."), true);
+        }
+        start::open_steam(&g);
+        set_msg(&ui, tr!("Copied. In the window of Steam, paste it in \"Launch options\", over what is there.", "Copiado. Na janela da Steam, cole em \"Opções de inicialização\", por cima do que estiver lá."), false);
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_play_with_log(move || {
+        if let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game().cloned()) {
+            play_with_log(&ui, g);
+        }
+    });
+    let st = state.clone();
+    ui.on_open_proton_log(move || {
+        if let Some(g) = st.borrow().game() {
+            super::open(&start::log_of(g).to_string_lossy());
         }
     });
     let (weak, st) = (ui.as_weak(), state.clone());

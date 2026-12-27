@@ -108,6 +108,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/health.rs` | Files of the mods that are gone, or that Steam put the game's own over; keeps `Records::originals` in line with the updates of the game. |
 | `src/generated.rs` | Files that mods create while the game runs: folder compared before and after "Play". |
 | `src/play.rs` | Starting a game as "Play" does, also from the entries of the applications menu (`desktop::add_profile`). |
+| `src/start.rs` | What goes along when a game starts: GameMode, MangoHud, Gamescope (the launch option for Steam), and one start with Proton's log. |
 | `src/plugins.rs` | Plugins (.esp/.esm/.esl): libloadorder reads and writes the order in the prefix, libloot sorts it with LOOT's masterlists. |
 | `src/aliases.rs` | Skyrim and the others like it, in Proton: links with the other spellings of the folders of `Data` (`data`, `Data/TEXTURES`), so that Wine doesn't read whole folders. |
 | `src/bethesda.rs` | Script extenders (their loader takes the launcher's place) the .ini keys for loose files, and the list of archives of Fallout 76. `sync` runs after every change and before "Play". |

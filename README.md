@@ -102,6 +102,8 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
 - **ELDEN RING** (experimental): the game starts with me3, and the tables, texts and events that several mods change are
   joined. Tables made for an older version of the game are brought up to date.
 - **Play once without mods** (the menu of the profile): they go off for that start, and come back when the game closes.
+- **When the game starts** (Tools tab): GameMode, MangoHud and Gamescope for each game, as the launch option to paste in Steam, and
+  one start with Proton's log, to find out why the game closes.
 - **Find a broken mod**: half of the mods go off at a time, you say whether the problem is still there,
   and the app narrows it down to one. Then everything goes back as it was.
 - **Restore to vanilla** sends every mod the app installed, and the loader if the app installed it, to

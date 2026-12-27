@@ -118,6 +118,9 @@ pub struct Records {
     /// The game was started without its mods, and they still have to come back.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aside: Option<crate::without::Aside>,
+    /// What goes along when the app starts the game (see `start`), as a launch option.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub start: String,
     /// Numbers the kept copies: the highest one is the last to be replaced.
     #[serde(default)]
     pub kept: u64,

@@ -701,3 +701,30 @@ msgstr "Jogar uma vez sem mods"
 
 msgid "Bring the mods back"
 msgstr "Trazer os mods de volta"
+
+msgid "When the game starts"
+msgstr "Quando o jogo abre"
+
+msgid "Not installed on this system"
+msgstr "Não está instalado neste sistema"
+
+msgid "Steam doesn't have this yet"
+msgstr "A Steam ainda não tem isto"
+
+msgid "The launch options have to be empty"
+msgstr "As opções de inicialização têm que ficar vazias"
+
+msgid "Copy and open Steam"
+msgstr "Copiar e abrir a Steam"
+
+msgid "Proton's log"
+msgstr "Log do Proton"
+
+msgid "Opens the game once writing down what happens, to find out why it closes or doesn't open"
+msgstr "Abre o jogo uma vez anotando o que acontece, para descobrir por que ele fecha ou não abre"
+
+msgid "Open the last one"
+msgstr "Abrir o último"
+
+msgid "Play with the log"
+msgstr "Jogar com o log"

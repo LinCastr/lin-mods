@@ -275,6 +275,12 @@ fn proton_of(data: &Path) -> Option<PathBuf> {
     info.lines().skip(1).find_map(|l| ["/files/", "/dist/"].iter().find_map(|d| Some(PathBuf::from(&l[..l.find(d)?])))).filter(|p| p.join("proton").is_file())
 }
 
+/// The Proton that opened this game the last time.
+pub fn proton_of_game(g: &Game) -> Option<PathBuf> {
+    let prefix = proton::prefix(&g.steam).filter(|p| p.ends_with("pfx"))?;
+    proton_of(prefix.parent()?)
+}
+
 /// The command that runs a Windows program in the game's prefix.
 pub fn windows(g: &Game, exe: &Path) -> Result<Command> {
     let no_prefix = || tr!("open {} once so its Windows folder is created, then try again", "abra {} uma vez para a pasta do Windows dele ser criada e tente de novo", g.steam.name);

@@ -2986,6 +2986,44 @@ export struct ToolItem {
     offer: bool,
 }
 
+export struct StartItem {
+    key: string,
+    name: string,
+    what: string,
+    there: bool,
+    on: bool,
+}
+
+// A line of "When the game starts": what it is, and a control at the end.
+component StartRow inherits Rectangle {
+    in property <string> name;
+    in property <string> what;
+    height: 52px;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 18px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.name;
+                color: Theme.text;
+                font-weight: 600;
+                overflow: elide;
+            }
+            Text {
+                text: root.what;
+                color: Theme.dim;
+                font-size: 12px;
+                overflow: elide;
+            }
+        }
+        @children
+    }
+}
+
 component ToolRow inherits Rectangle {
     in property <ToolItem> item;
     callback run();
@@ -3495,6 +3533,17 @@ export component AppWindow inherits Window {
     callback remove-tool(int);
     callback tool-options(int);
     callback tools-changed(int);
+    // What goes along when the game starts.
+    in property <[StartItem]> start-items;
+    in property <string> start-line;
+    // Steam doesn't have this line yet.
+    in property <bool> start-changed;
+    // 0: not a game of Proton. 2: there is a log to open.
+    in property <int> proton-log;
+    callback toggle-start(string, bool);
+    callback copy-start();
+    callback play-with-log();
+    callback open-proton-log();
     in property <string> app-version;
     in-out property <string> new-version;
     in property <bool> can-update;
@@ -4209,6 +4258,55 @@ export component AppWindow inherits Window {
                             run => { if t.offer { root.get-tool(t.name); } else { root.run-tool(i); } }
                             options => { root.tool-options(i); }
                             remove => { root.remove-tool(i); }
+                        }
+                        if root.start-items.length > 0: VerticalLayout {
+                            padding-top: 18px;
+                            padding-left: 12px;
+                            padding-bottom: 4px;
+                            GroupLabel {
+                                text: @tr("When the game starts");
+                            }
+                        }
+                        for s in root.start-items: StartRow {
+                            name: s.name;
+                            what: s.there ? s.what : @tr("Not installed on this system");
+                            if s.there || s.on: Rectangle {
+                                width: 32px;
+                                Toggle {
+                                    y: (parent.height - self.height) / 2;
+                                    label: s.name;
+                                    key: s.key;
+                                    on: s.on;
+                                    toggled(v) => { root.toggle-start(s.key, v); }
+                                }
+                            }
+                        }
+                        if root.start-changed: StartRow {
+                            name: @tr("Steam doesn't have this yet");
+                            what: root.start-line != "" ? root.start-line : @tr("The launch options have to be empty");
+                            VerticalLayout {
+                                alignment: center;
+                                Button {
+                                    text: @tr("Copy and open Steam");
+                                    clicked => { root.copy-start(); }
+                                }
+                            }
+                        }
+                        if root.proton-log > 0: StartRow {
+                            name: @tr("Proton's log");
+                            what: @tr("Opens the game once writing down what happens, to find out why it closes or doesn't open");
+                            if root.proton-log == 2: LinkText {
+                                text: @tr("Open the last one");
+                                vertical-alignment: center;
+                                clicked => { root.open-proton-log(); }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Button {
+                                    text: @tr("Play with the log");
+                                    clicked => { root.play-with-log(); }
+                                }
+                            }
                         }
                     }
                 }

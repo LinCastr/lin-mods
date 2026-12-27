@@ -494,7 +494,12 @@ pub fn start(g: &Game) -> Result<Option<Child>> {
     let (root, library) = steam_of(g)?;
     check_prefix(g, &library)?;
     let said = own(g).join("last-run.txt");
-    let mut c = Command::new(program().join("bin/me3"));
+    let me3 = program().join("bin/me3");
+    let along = crate::start::before(g);
+    let mut line = along.iter().map(|w| w.trim_matches('"').to_string()).skip_while(|w| w.contains('=')).chain([me3.to_string_lossy().to_string()]);
+    let mut c = Command::new(line.next().unwrap_or_default());
+    c.args(line);
+    c.envs(along.iter().map_while(|w| w.split_once('=')).map(|(k, v)| (k, v.trim_matches('"'))));
     c.args(["--crash-reporting", "false", "--windows-binaries-dir"]).arg(program().join("bin/win64"));
     c.arg("--steam-dir").arg(root).args(["launch", "--game", id, "--profile"]).arg(profile(g));
     c.current_dir(own(g)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(fs::File::create(&said)?);

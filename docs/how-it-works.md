@@ -114,6 +114,7 @@ keeps a record of every file it puts there, and this page says what that record 
 | The prefix's `Program Files/dotnet` | Microsoft's .NET, for Reloaded-II. It stays when the loader is removed. |
 | Dragon Age: Origins' `AddIns.xml` | The add-ins (.dazip) that are on. The other entries stay. |
 | `Morrowind.ini` | The plugins that are on, in `[Game Files]`. |
+| `user_settings.py`, in the folder of the game's Proton | Only while a start with Proton's log lasts: it asks for the log, answers only for this game and for ten minutes, and goes away when the game closes. One of your own is left alone, and the app says what to write in the launch options instead. The log is in `~/.local/state/linmods/proton/`. |
 | `re_chunk_000.pak.patch_NNN.pak` in RE Engine games | Links to the `.pak` files of the mods that are on, which are in `.linmods-paks/`. The numbers follow the game's own patches, and are done again when a mod or the game changes. |
 | `data/<name>.patch_N` in Helldivers 2 | The same, for its mods: links to the files in `.linmods-paks/`, numbered after the patches that you put there yourself. |
 | Kenshi's `data/mods.cfg` and XCOM 2's `DefaultModOptions.ini` (War of the Chosen) | The mods that are on. The entries that aren't of the app's mods stay. |

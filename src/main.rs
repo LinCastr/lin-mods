@@ -65,6 +65,7 @@ mod records;
 mod regulation;
 mod reloaded;
 mod sets;
+mod start;
 mod steam;
 mod texts;
 mod theme;
@@ -117,6 +118,9 @@ Mods
                                   profile in use
   play <game> [profile]           open the game, going to the profile first
   play <game> --without-mods      open it once without mods, which come back when it closes
+  play <game> --log               open it once with Proton's log on, and say where the log is
+  start <game> [<name> on|off]    what goes along when the game starts (GameMode, MangoHud,
+                                  Gamescope), and the launch option for Steam with it
   profiles <game> rename <name> <new name>
   saves <game> [copy | use <n>]   list the copies of the saves, make one, or go back to one
   plugins <game>                  list the plugins (.esp, .esm, .esl) in load order
@@ -234,6 +238,24 @@ fn run(args: &[String]) -> Result<()> {
         }
         ("mods", [q, "--text"]) => print!("{}", mods::as_text(&game(q)?)),
         ("play", [q, "--without-mods"]) => without::play(&game(q)?, || {})?,
+        ("play", [q, "--log"]) => println!("{}", start::with_log(&game(q)?)?.display()),
+        ("start", [q]) => {
+            let g = game(q)?;
+            for e in start::extras(&g, &start::line(&g)) {
+                let there = if e.there { String::new() } else { tr!(" (not installed on this system)", " (não está instalado neste sistema)") };
+                println!("{}  {:<10} {}{there}", if e.on { "on " } else { "off" }, e.key, e.what);
+            }
+        }
+        ("start", [q, key, on @ ("on" | "off")]) => {
+            let g = game(q)?;
+            let line = start::with(&g, &start::line(&g), key, *on == "on")?;
+            if start::ours(&g) {
+                start::save(&g, &line)?;
+            } else {
+                println!("{}", tr!("Put this in the game's launch options on Steam:", "Coloque isto nas opções de inicialização do jogo na Steam:"));
+                println!("{line}");
+            }
+        }
         ("play", [q, name @ ..]) if name.len() < 2 => {
             let g = game(q)?;
             let done = play::with_profile(&g, name.first().copied().unwrap_or(&profiles::names(&g)[0]));
