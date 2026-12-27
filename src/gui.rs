@@ -1401,7 +1401,7 @@ fn is_archive(p: &std::path::Path) -> bool {
 
 /// A profile saved by this app or by r2modman.
 fn is_profile(p: &std::path::Path) -> bool {
-    p.extension().is_some_and(|e| e.eq_ignore_ascii_case("r2z")) || crate::wabbajack::is_list(p)
+    p.extension().is_some_and(|e| e.eq_ignore_ascii_case("r2z")) || crate::wabbajack::is_list(p) || crate::organizer::is(p)
 }
 
 /// Installs files dropped on the window into the open game.

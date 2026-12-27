@@ -62,6 +62,8 @@ share <game> <file.r2z> [--saves]
                                 your saves, for another computer
 profile <game> <code> [--new]   install the mods of a profile code or file (.r2z), here or in a
                                 new profile
+mo2 <game> <folder> [import]    say what a folder of Mod Organizer 2 has on, or copy it to a new
+                                profile (of the profile in use there, or of the folder of another)
 r2modman                        list r2modman profiles of installed games
 r2modman import <game> [profile]
                                 copy an r2modman profile (with BepInEx) into the game

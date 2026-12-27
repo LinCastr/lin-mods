@@ -109,6 +109,7 @@ have settings and saves of its own.
 
 - a profile code from r2modman or the Thunderstore app;
 - the address of a Nexus collection;
+- the folder of Mod Organizer 2, with the mods that are on in its profile: its path, or drop it on the window;
 - for Skyrim and Fallout, one of Wabbajack's lists: **Browse the lists of Wabbajack** shows them all, or
   drop a `.wabbajack` file on the window. The app says what it can't
   make before it starts.

@@ -748,7 +748,7 @@ pub fn install(g: &Game, l: &List, step: &dyn Fn(String)) -> Result<Vec<String>>
     Ok(notes)
 }
 
-fn set_plugins(g: &Game, active: &str, order: &str) -> Result<()> {
+pub fn set_plugins(g: &Game, active: &str, order: &str) -> Result<()> {
     let lines = |t: &str| t.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(String::from).collect::<Vec<_>>();
     // Newer games mark the ones that are on; in older ones, all of the list are.
     let marked = active.lines().any(|l| l.starts_with('*'));

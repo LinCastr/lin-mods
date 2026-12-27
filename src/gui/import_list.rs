@@ -20,7 +20,7 @@ pub fn ask(ui: &AppWindow, state: &mut State) {
     let Some(g) = state.game() else { return };
     let lists = g.loader == crate::games::Loader::Files;
     let title = tr!("Import a list of mods into {}", "Importar uma lista de mods para o {}", g.steam.name);
-    let text = tr!("Paste a profile code (r2modman, Thunderstore app), the address of a Nexus collection, or the one of a mod on GitHub. Files of profiles (.r2z) and of Wabbajack lists can be dropped on the window.", "Cole um código de perfil (r2modman, app da Thunderstore), o endereço de uma coleção do Nexus, ou o de um mod no GitHub. Arquivos de perfil (.r2z) e de listas do Wabbajack podem ser soltos na janela.");
+    let text = tr!("Paste a profile code (r2modman, Thunderstore app), the address of a Nexus collection, or the one of a mod on GitHub. Files of profiles (.r2z), of Wabbajack lists and the folder of Mod Organizer 2 can be dropped on the window.", "Cole um código de perfil (r2modman, app da Thunderstore), o endereço de uma coleção do Nexus, ou o de um mod no GitHub. Arquivos de perfil (.r2z), de listas do Wabbajack e a pasta do Mod Organizer 2 podem ser soltos na janela.");
     browse_tab::confirm(ui, state, &title, &text, &tr!("Import", "Importar"), Pending::Import);
     ui.set_confirm_value(Default::default());
     ui.set_confirm_input(true);
@@ -36,6 +36,10 @@ pub fn run(ui: &AppWindow, state: &mut State, value: &str) {
     let value = value.trim().to_string();
     if let Some(repo) = crate::github::parse(&value, false) {
         return github(ui, game, repo);
+    }
+    let folder = PathBuf::from(&value);
+    if folder.is_absolute() && crate::organizer::is(&folder) {
+        return file(ui, game, folder);
     }
     if profile_code::is_code(&value) {
         return read(ui, game, move || profile_code::fetch(&value));
@@ -104,7 +108,7 @@ pub fn gallery_picked(ui: &AppWindow, state: &State, e: crate::gallery::Entry) {
         let got = e.download(&step);
         let title = e.title.clone();
         let _ = weak.upgrade_in_event_loop(move |ui| match got {
-            Ok(path) => wabbajack(&ui, game, path),
+            Ok(path) => file(&ui, game, path),
             Err(e) => set_msg(&ui, format!("{title}: {e:#}"), true),
         });
     });
@@ -113,7 +117,10 @@ pub fn gallery_picked(ui: &AppWindow, state: &State, e: crate::gallery::Entry) {
 /// A profile file, chosen or dropped on the window.
 pub fn file(ui: &AppWindow, game: Game, path: PathBuf) {
     if wabbajack::is_list(&path) {
-        return wabbajack(ui, game, path);
+        return look(ui, move || wabbajack::read(&path).and_then(|l| wabbajack::check(&game, &l).map(|()| Ready::Wabbajack(Box::new((game, l))))));
+    }
+    if crate::organizer::is(&path) {
+        return look(ui, move || crate::organizer::read(&path).and_then(|s| crate::organizer::check(&game, &s).map(|()| Ready::Organizer(Box::new((game, s))))));
     }
     read(ui, game, move || profile_code::read_file(&path));
 }
@@ -135,13 +142,13 @@ fn read(ui: &AppWindow, game: Game, get: impl FnOnce() -> anyhow::Result<Profile
     });
 }
 
-/// A list of Wabbajack: reading it takes some seconds, it may name a hundred thousand files.
-fn wabbajack(ui: &AppWindow, game: Game, path: PathBuf) {
+/// A list of Wabbajack, or a folder of Mod Organizer: reading it takes some seconds, it may have a hundred thousand files.
+fn look(ui: &AppWindow, get: impl FnOnce() -> anyhow::Result<Ready> + Send + 'static) {
     set_progress(ui, tr!("Reading the list…", "Lendo a lista…"));
     let weak = ui.as_weak();
-    std::thread::spawn(move || match wabbajack::read(&path).and_then(|l| wabbajack::check(&game, &l).map(|()| l)) {
+    std::thread::spawn(move || match get() {
         Ok(l) => {
-            *READY.lock().unwrap_or_else(|e| e.into_inner()) = Some(Ready::Wabbajack(Box::new((game, l))));
+            *READY.lock().unwrap_or_else(|e| e.into_inner()) = Some(l);
             let _ = weak.upgrade_in_event_loop(|ui| ui.invoke_collection_ready());
         }
         Err(e) => {
@@ -153,6 +160,16 @@ fn wabbajack(ui: &AppWindow, game: Game, path: PathBuf) {
 }
 
 pub fn run_wabbajack(ui: &AppWindow, game: Game, list: List) {
+    let name = list.name.clone();
+    run_list(ui, game, name, move |g, step| wabbajack::install(g, &list, step));
+}
+
+pub fn run_organizer(ui: &AppWindow, game: Game, setup: crate::organizer::Setup) {
+    let name = setup.name.clone();
+    run_list(ui, game, name, move |g, step| crate::organizer::import(g, &setup, step));
+}
+
+fn run_list(ui: &AppWindow, game: Game, name: String, go: impl FnOnce(&Game, &dyn Fn(String)) -> anyhow::Result<Vec<String>> + Send + 'static) {
     ui.set_busy(true);
     let weak = ui.as_weak();
     std::thread::spawn(move || {
@@ -164,15 +181,15 @@ pub fn run_wabbajack(ui: &AppWindow, game: Game, list: List) {
                 let _ = weak.upgrade_in_event_loop(move |ui| set_progress(&ui, txt));
             }
         };
-        let r = wabbajack::install(&game, &list, &step);
+        let r = go(&game, &step);
         // The folder where the files downloaded by hand go.
         if r.as_ref().is_err_and(|e| e.is::<wabbajack::ByHand>()) {
             super::open(&wabbajack::store().to_string_lossy());
         }
         let (msg, err) = match r {
-            Ok(notes) if notes.is_empty() => (tr!("{} is installed, in a profile of its own.", "{} está instalada, num perfil só dela.", list.name), false),
-            Ok(notes) => (tr!("{} is installed, but:\n{}", "{} está instalada, mas:\n{}", list.name, notes.join("\n")), true),
-            Err(e) => (format!("{}: {e:#}", list.name), true),
+            Ok(notes) if notes.is_empty() => (tr!("{} is installed, in a profile of its own.", "{} está instalada, num perfil só dela.", name), false),
+            Ok(notes) => (tr!("{} is installed, but:\n{}", "{} está instalada, mas:\n{}", name, notes.join("\n")), true),
+            Err(e) => (format!("{name}: {e:#}"), true),
         };
         log::line(&msg);
         let appid = game.steam.appid as i32;
@@ -247,6 +264,7 @@ enum Ready {
     Collection(Box<Plan>, String),
     Profile(Box<(Game, Profile)>),
     Wabbajack(Box<(Game, List)>),
+    Organizer(Box<(Game, crate::organizer::Setup)>),
 }
 
 /// Read by a thread, shown by `list_ready` in the window's.
@@ -408,6 +426,7 @@ pub fn list_ready(ui: &AppWindow, state: &mut State) {
             let title = if l.1.version.is_empty() { l.1.name.clone() } else { format!("{} {}", l.1.name, l.1.version) };
             return browse_tab::confirm(ui, state, &title, &l.1.describe(), &tr!("Install", "Instalar"), Pending::Wabbajack(l));
         }
+        Some(Ready::Organizer(s)) => return browse_tab::confirm(ui, state, &s.1.name.clone(), &s.1.describe(), &tr!("Import", "Importar"), Pending::Organizer(s)),
         Some(Ready::Profile(p)) => {
             let title = if p.1.name.is_empty() { tr!("Profile", "Perfil") } else { p.1.name.clone() };
             let n = p.1.extra.nexus.len() + p.1.mods.iter().filter(|m| !crate::thunderstore::is_loader_pack(&m.package)).count();

@@ -66,7 +66,6 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 | # | What | Where it was seen, and why | Size | Who |
 | --- | --- | --- | --- | --- |
 | 42 | A profile that follows a friend's | In Gale, who receives gets the changes of who shares. Today a code is a photo of that day. Gale has [a server for it](https://github.com/Kesomannen/gale-sync). **?** Find out where to keep the list without one of ours. Leave each person their own cosmetic mods: [it is what people ask Gale for](https://github.com/Kesomannen/gale/issues/428) | L | |
-| 52 | Import from Mod Organizer 2 | Was left out for lack of something to try it on, and Amethyst's author dropped theirs because profiles don't match well: import a copy, never touch the original. [GoodbyeWindows](https://github.com/Marc1326/GoodbyeWindows) shows that `modlist.txt` and each mod's `meta.ini` (which has the Nexus number) are enough. **?** Needs a real folder to test with | L | guilhermegonwiemes |
 
 ### Nexus, downloads and the rest
 

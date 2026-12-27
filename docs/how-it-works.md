@@ -93,6 +93,8 @@ keeps a record of every file it puts there, and this page says what that record 
   arrived, and **Collections…** goes on from there. What the author chose is kept in
   `~/.local/share/linmods/collections/`.
 - When a new revision of a collection leaves a mod out, that mod is turned off, not removed.
+- The mods of Mod Organizer 2 are copied, each with its files, and what was in its `overwrite` folder as one more mod. Nothing is
+  written in its folder. The mods that were off and the saves stay out, and the app says where the saves are.
 - A Wabbajack list is made from the original archives, which stay in
   `~/.local/share/linmods/downloads/wabbajack/`. Every file has to match the list. Textures keep their
   original size. If one archive is missing, nothing is installed.

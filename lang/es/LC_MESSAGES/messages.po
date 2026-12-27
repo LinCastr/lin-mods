@@ -2595,9 +2595,6 @@ msgstr "este archivo ya no está en GitHub"
 msgid "not the address of a repository on GitHub"
 msgstr "no es la dirección de un repositorio en GitHub"
 
-msgid "Paste a profile code (r2modman, Thunderstore app), the address of a Nexus collection, or the one of a mod on GitHub. Files of profiles (.r2z) and of Wabbajack lists can be dropped on the window."
-msgstr "Pega un código de perfil (r2modman, app de Thunderstore), la dirección de una colección de Nexus o la de un mod en GitHub. Los archivos de perfil (.r2z) y de listas de Wabbajack se pueden soltar en la ventana."
-
 msgid "This is neither a profile code nor the address of a collection or of a mod on GitHub."
 msgstr "Esto no es un código de perfil ni la dirección de una colección o de un mod en GitHub."
 
@@ -2768,3 +2765,36 @@ msgstr "ningún mod tiene este nombre: {name}"
 
 msgid "It is made for version {made_for} of the game. If yours is another one, the game doesn't open: in Steam, choose {made_for} in the game's Properties, Betas"
 msgstr "Está hecha para la versión {made_for} del juego. Si la tuya es otra, el juego no se abre: en Steam, elige {made_for} en las Propiedades del juego, en Betas"
+
+msgid "Mod Organizer keeps its files in {t}, which the app can't find from here"
+msgstr "Mod Organizer guarda sus archivos en {t}, que la app no puede encontrar desde aquí"
+
+msgid "there is no {SETTINGS} in this folder"
+msgstr "no hay un {SETTINGS} en esta carpeta"
+
+msgid "no mod is on in this profile"
+msgstr "ningún mod está activado en este perfil"
+
+msgid "{} mods that are on, {}. They are copied to a new profile, and nothing changes in Mod Organizer's folder."
+msgstr "{} mods activados, {}. Se copian a un perfil nuevo, y nada cambia en la carpeta de Mod Organizer."
+
+msgid " The {} that are off stay out."
+msgstr " Los {} desactivados se quedan fuera."
+
+msgid "The saves of this profile aren't copied. They are in {}"
+msgstr "Las partidas de este perfil no se copian. Están en {}"
+
+msgid "this folder of Mod Organizer is for another game ({})"
+msgstr "esta carpeta de Mod Organizer es de otro juego ({})"
+
+msgid "there is no room for a copy of these mods ({}) in the disk of the game"
+msgstr "no hay espacio para una copia de estos mods ({}) en el disco del juego"
+
+msgid "Copying {name} ({}/{})…"
+msgstr "Copiando {name} ({}/{})…"
+
+msgid "{name}: its folder isn't there"
+msgstr "{name}: su carpeta no está ahí"
+
+msgid "Paste a profile code (r2modman, Thunderstore app), the address of a Nexus collection, or the one of a mod on GitHub. Files of profiles (.r2z), of Wabbajack lists and the folder of Mod Organizer 2 can be dropped on the window."
+msgstr "Pega un código de perfil (r2modman, app de Thunderstore), la dirección de una colección de Nexus, o la de un mod en GitHub. Los archivos de perfil (.r2z), los de listas de Wabbajack y la carpeta de Mod Organizer 2 se pueden soltar en la ventana."

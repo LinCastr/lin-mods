@@ -62,7 +62,7 @@ fn roomy<'a>(need: u64, tmp: (&'a Path, u64), disks: &[(&'a Path, u64)]) -> Opti
 }
 
 /// Free bytes on the disk of a path that may not exist yet.
-fn free_space(p: &Path) -> Option<u64> {
+pub fn free_space(p: &Path) -> Option<u64> {
     let there = p.ancestors().find(|a| a.exists())?;
     let c = std::ffi::CString::new(there.as_os_str().as_encoded_bytes()).ok()?;
     let mut s = std::mem::MaybeUninit::<libc::statvfs>::uninit();
@@ -1236,9 +1236,12 @@ pub fn install_archive(
 }
 
 /// Installs files that are ready, each with its place in the game folder.
-pub fn install_files(game: &Game, name: &str, from: &str, mut files: Vec<(PathBuf, PathBuf)>) -> Result<Record> {
+pub fn install_files(game: &Game, name: &str, from: &str, files: Vec<(PathBuf, PathBuf)>) -> Result<Record> {
+    install_ready(game, Record { name: name.into(), archive: from.into(), installed_at: records::now(), ..Default::default() }, files)
+}
+
+pub fn install_ready(game: &Game, rec: Record, mut files: Vec<(PathBuf, PathBuf)>) -> Result<Record> {
     crate::bethesda::add_launcher(game, &mut files);
-    let rec = Record { name: name.into(), archive: from.into(), installed_at: records::now(), ..Default::default() };
     place(game, Plan { files, ..Default::default() }, rec, true, false)
 }
 

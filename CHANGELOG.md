@@ -78,6 +78,8 @@
   1.5.78, which Steam has as a beta. Not tried in the games themselves.
 - theHunter: Call of the Wild, Neverwinter Nights 2, X Rebirth, Nioh 2, Avatar: Frontiers of Pandora, Horizon Forbidden West, Mass Effect 2
   and Zoo Tycoon 2. Not tried in the games themselves.
+- Mod Organizer 2: drop its folder on the window, or paste its path in "Import a list", and the mods that are on in its profile are copied to a
+  new one here, in the same order. Its folder isn't changed. Tried only with a folder made for the test.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

@@ -60,6 +60,7 @@ mod nexus_account;
 mod nexus_login;
 mod openmw;
 mod order;
+mod organizer;
 mod paradox;
 mod packs;
 mod patches;
@@ -184,6 +185,8 @@ Mods
                                   your saves, for another computer
   profile <game> <code> [--new]   install the mods of a profile code or file (.r2z), here or in a
                                   new profile
+  mo2 <game> <folder> [import]    say what a folder of Mod Organizer 2 has on, or copy it to a new
+                                  profile (of the profile in use there, or of the folder of another)
   r2modman                        list r2modman profiles of installed games
   r2modman import <game> [profile]
                                   copy an r2modman profile (with BepInEx) into the game
@@ -919,6 +922,15 @@ fn run(args: &[String]) -> Result<()> {
             println!("{} {} ({})\n{}", l.name, l.version, l.author, l.describe());
             if !rest.is_empty() {
                 wabbajack::install(&g, &l, &|s| println!("{s}"))?.iter().for_each(|n| println!("{n}"));
+            }
+        }
+        ("mo2", [q, folder, rest @ ..]) if rest.is_empty() || *rest == ["import"] => {
+            let g = game(q)?;
+            let s = organizer::read(Path::new(folder))?;
+            organizer::check(&g, &s)?;
+            println!("{}\n{}", s.name, s.describe());
+            if !rest.is_empty() {
+                organizer::import(&g, &s, &|s| println!("{s}"))?.iter().for_each(|n| println!("{n}"));
             }
         }
         ("lists", [q]) => {
