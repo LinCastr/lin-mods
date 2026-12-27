@@ -150,6 +150,12 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
         }
     });
     let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_show_options(move |id| {
+        if let Some(ui) = weak.upgrade() {
+            again(&ui, &st.borrow(), &id);
+        }
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
     ui.on_show_news(move |id| {
         if let Some(ui) = weak.upgrade() {
             ask_news(&ui, &st.borrow(), &id);

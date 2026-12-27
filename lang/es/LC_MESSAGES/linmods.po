@@ -731,3 +731,6 @@ msgstr "Jugar con el registro"
 
 msgid "Compare with another…"
 msgstr "Comparar con otro…"
+
+msgid "Installer options…"
+msgstr "Opciones del instalador…"

@@ -881,6 +881,15 @@ fn installers_ask_what_to_install() {
     assert_eq!(read(game.join("Data/Textures/sky.dds")), "big");
     assert!(game.join("Data/core.esp").is_file() && !game.join("Data/FOMOD").exists());
     assert!(!h.run(&["install", "--option", "size=huge", "skyrim", file]).0);
+    // What was chosen the last time is there the next one, and what isn't chosen any more goes away.
+    let text = h.ok(&["install", "skyrim", file]);
+    assert!(text.contains("Size=Big"), "{text}");
+    let xml = xml.replace(r#"source="big" destination="Textures""#, r#"source="big" destination="Sounds""#);
+    let z = h.zip("Sky.zip", &[("Sky/FOMOD/moduleconfig.xml", &xml), ("Sky/core.esp", "c"), ("Sky/small/sky.dds", "small"), ("Sky/big/sky.dds", "big")]);
+    h.ok(&["install", "skyrim", z.to_str().unwrap()]);
+    assert!(game.join("Data/Sounds/sky.dds").is_file() && !game.join("Data/Textures/sky.dds").exists());
+    h.ok(&["install", "--option", "size=small", "skyrim", z.to_str().unwrap()]);
+    assert!(!game.join("Data/Sounds/sky.dds").exists() && game.join("Data/Textures/sky.dds").is_file());
     h.ok(&["remove", "skyrim", "Sky"]);
     assert!(!game.join("Data/core.esp").exists() && !game.join("Data/Textures").exists());
 }

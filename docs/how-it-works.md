@@ -15,6 +15,7 @@ keeps a record of every file it puts there, and this page says what that record 
   moved to `.linmods-replaced/`, not deleted, and comes back when the newer mod is removed.
 - In games without a mod loader, the game's own files that a mod replaces are kept the same way.
 - Settings you edited stay when a mod is reinstalled or updated.
+- What you choose in a mod's installer (FOMOD) is kept in the record, so that the installer opens with it the next time.
 - A script extender (SKSE and its siblings) has to start the game, so its loader takes the place of the
   game's launcher. The launcher is kept, and comes back when the extender is turned off or removed. To
   change the graphics settings in it, turn the extender off for a moment.

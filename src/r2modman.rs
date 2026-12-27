@@ -213,6 +213,8 @@ pub fn import(p: &Profile) -> Result<Report> {
             hidden: Default::default(),
             off: None,
             uid: 0,
+            options: Vec::new(),
+            several: false,
             warning: None,
         });
         count += 1;

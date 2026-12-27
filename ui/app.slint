@@ -98,6 +98,8 @@ export struct ModItem {
     missing: string,
     // It stays in this version.
     pinned: bool,
+    // Its installer asked something, and can ask again.
+    options: bool,
     // Its author gave it up.
     deprecated: bool,
     page: string,
@@ -987,6 +989,7 @@ component ModRow inherits Rectangle {
     callback update();
     callback get-deps();
     callback versions();
+    callback options();
     callback news();
     callback pin();
     callback picked(bool, bool);
@@ -1114,6 +1117,10 @@ component ModRow inherits Rectangle {
                 if root.item.source != 0: MenuItem {
                     text: @tr("Versions…");
                     clicked => { root.versions(); }
+                }
+                if root.item.options: MenuItem {
+                    text: @tr("Installer options…");
+                    clicked => { root.options(); }
                 }
                 if root.item.source != 0: MenuItem {
                     text: @tr("Keep this version");
@@ -3475,6 +3482,7 @@ export component AppWindow inherits Window {
     callback files-search();
     callback toggle-file(string, bool);
     callback show-versions(string);
+    callback show-options(string);
     callback pin-mod(string);
     callback show-news(string);
     callback news-found(string, string, string);
@@ -4140,6 +4148,7 @@ export component AppWindow inherits Window {
                             open-folder => { root.open-mod-folder(m.id); }
                             properties => { root.show-properties(m.id); }
                             versions => { root.show-versions(m.id); }
+                            options => { root.show-options(m.id); }
                             news => { root.show-news(m.id); }
                             pin => { root.pin-mod(m.id); }
                             picked(ctrl, shift) => { root.mod-clicked(m.id, ctrl, shift); }

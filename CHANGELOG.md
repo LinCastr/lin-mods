@@ -34,6 +34,7 @@
 - "Compare with another…", in the menu of the profile and as `linmods profiles <game> compare`: what is missing, what is extra and what
   has another version, against a profile, a code or a file.
 - Groups of mods can be inside others: `Looks/Hats`.
+- "Installer options…", in the menu of a mod: its installer (FOMOD) opens again with what you chose, also when it is updated.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

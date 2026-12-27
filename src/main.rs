@@ -296,7 +296,7 @@ fn run(args: &[String]) -> Result<()> {
                 let install = |how: &install::How| install::install_archive(&g, Path::new(f), None, None, how);
                 let mut result = install(&how);
                 if let Some(c) = result.as_ref().err().and_then(|e| e.downcast_ref::<fomod::Choose>()) {
-                    let choices = c.module.choose(&options, &|f| install::has_file(&g, f))?;
+                    let choices = c.module.choose(&c.before, &options, &|f| install::has_file(&g, f))?;
                     println!("{}", tr!("Options: {}", "Opções: {}", c.module.describe(&choices).join(", ")));
                     result = install(&install::How { choices: Some(choices), ..how.clone() });
                 }

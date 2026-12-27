@@ -509,6 +509,7 @@ fn place(game: &Game, mut plan: Plan, mut rec: Record, replace: bool, fresh: boo
         }
     }
     if let Some(i) = me.filter(|_| fresh) {
+        recs.mods[i].several = false;
         // Settings the mod wrote stay.
         let stale = |f: &str| !is_config(Path::new(f)) && !Path::new(f).extension().is_some_and(is_setting);
         for f in recs.mods[i].files.clone() {
@@ -551,6 +552,9 @@ fn place(game: &Game, mut plan: Plan, mut rec: Record, replace: bool, fresh: boo
         }
     }
     recs.put(rec.clone());
+    if fresh && let Some(i) = recs.same_mod(&rec) {
+        recs.mods[i].several = false;
+    }
     records::save(appid, &recs)?;
     tx.commit();
     if fresh {
@@ -1302,6 +1306,8 @@ fn install_from(
     }
     let mut tmp = tmp;
     let mut staged = false;
+    let mut options = Vec::new();
+    let mut fresh = how.fresh;
     if game.loader != Loader::Smapi
         && let Some((base, module)) = fomod::find(&tmp.0).or_else(|| {
             let def = game.def.filter(|_| game.loader == Loader::Files)?;
@@ -1311,11 +1317,19 @@ fn install_from(
     {
         let module = module?;
         let has = |f: &str| has_file(game, f);
+        let last_time = || {
+            let recs = records::load(game.steam.appid);
+            let me = Record { name: name.clone().unwrap_or_else(|| stem.clone()), nexus: nexus.clone(), ..Default::default() };
+            recs.same_mod(&me).map(|i| recs.mods[i].clone())
+        };
         let choices = match &how.choices {
             Some(c) => c.clone(),
             None if module.steps.is_empty() => Choices::new(),
-            None => return Err(fomod::Choose { module, _files: tmp, base }.into()),
+            None => return Err(fomod::Choose { module, _files: tmp, base, before: last_time().map(|r| r.options).unwrap_or_default() }.into()),
         };
+        options = module.picked(&choices, &has);
+        // The same file with other options: what isn't chosen any more goes away.
+        fresh |= last_time().is_some_and(|r| !r.options.is_empty() && !r.several && archive.file_name().is_some_and(|n| *n == *r.archive));
         let stage = TempDir::within(tmp.0.parent().unwrap_or(&std::env::temp_dir()))?;
         module.stage(&choices, &base, &stage.0, &has)?;
         tmp = stage;
@@ -1350,10 +1364,12 @@ fn install_from(
         hidden: Default::default(),
         off: None,
         uid: 0,
+        options,
+        several: false,
         warning,
     };
     let before = crate::plugins::present(game);
-    let mut rec = place(game, plan, rec, how.replace, how.fresh)?;
+    let mut rec = place(game, plan, rec, how.replace, fresh)?;
     if let Err(e) = crate::plugins::turn_on_new(game, &before) {
         rec.warning = Some(tr!("its plugins are off: {e:#}", "os plugins dele estão desligados: {e:#}"));
     }
@@ -1507,6 +1523,8 @@ pub fn install_thunderstore(game: &Game, archive: &Path, folder: &str, name: &st
         hidden: Default::default(),
         off: None,
         uid: 0,
+        options: Vec::new(),
+        several: false,
         warning,
     };
     place(game, plan, rec, replace, true)

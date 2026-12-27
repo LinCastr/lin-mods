@@ -222,7 +222,9 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
     ui.set_show_author(all.iter().any(|m| m.author.is_some()));
     let q = ui.get_filter().to_lowercase();
     let mode = ui.get_filter_mode();
-    let labels = crate::records::load(g.steam.appid).labels;
+    let recs = crate::records::load(g.steam.appid);
+    let labels = recs.labels;
+    let with_options: std::collections::HashSet<String> = recs.mods.iter().filter(|r| !r.options.is_empty() && !r.several && r.nexus.is_some()).map(mods::id_of).collect();
     let items: Vec<ModItem> = all
         .into_iter()
         .filter(|m| q.is_empty() || m.name.to_lowercase().contains(&q) || m.id.to_lowercase().contains(&q))
@@ -257,6 +259,7 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
                     _ => String::new(),
                 }
                 .into(),
+                options: with_options.contains(&m.id),
                 id: m.id.into(),
                 name: m.name.into(),
                 author: m.author.unwrap_or_default().into(),

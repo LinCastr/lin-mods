@@ -731,3 +731,6 @@ msgstr "Jogar com o log"
 
 msgid "Compare with another…"
 msgstr "Comparar com outro…"
+
+msgid "Installer options…"
+msgstr "Opções do instalador…"
