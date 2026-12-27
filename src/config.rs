@@ -30,6 +30,12 @@ pub struct Config {
     /// Delete each download once it is installed.
     #[serde(default)]
     pub discard_downloads: bool,
+    /// Downloads at the same time (0: `downloads::AT_ONCE`).
+    #[serde(default)]
+    pub at_once: usize,
+    /// Most that all downloads take together, in KB per second (0: no limit).
+    #[serde(default)]
+    pub speed: u64,
     /// Download pages of the Nexus open in the browser, not in a window of the app.
     #[serde(default)]
     pub use_browser: bool,

@@ -10,11 +10,24 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 
-/// Downloads at the same time.
-const AT_ONCE: usize = 2;
+/// Downloads at the same time, unless the user says another number.
+pub const AT_ONCE: usize = 2;
+
+/// Says it to the ones that wait too.
+pub fn at_once(set: Option<usize>) -> usize {
+    static N: LazyLock<AtomicUsize> = LazyLock::new(|| AtomicUsize::new(crate::config::load().at_once));
+    if let Some(n) = set {
+        N.store(n, Ordering::Relaxed);
+    }
+    match N.load(Ordering::Relaxed) {
+        0 => AT_ONCE,
+        n => n.min(10),
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum State {
@@ -287,7 +300,7 @@ pub fn run(id: u64, changed: &dyn Fn()) -> Result<Downloaded> {
         let go = with(|l| {
             let running = l.items.iter().filter(|i| i.state == State::Running).count();
             match l.items.iter_mut().find(|i| i.id == id) {
-                Some(i) if i.state == State::Waiting && running < AT_ONCE => {
+                Some(i) if i.state == State::Waiting && running < at_once(None) => {
                     i.state = State::Running;
                     Some(true)
                 }

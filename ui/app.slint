@@ -1890,6 +1890,10 @@ component DownloadsPage inherits VerticalLayout {
     in property <string> size;
     in property <string> dir;
     in-out property <bool> keep;
+    in-out property <int> at-once;
+    in-out property <int> speed;
+    callback at-once-changed(int);
+    callback speed-changed(int);
     callback resume(int);
     callback pause(int);
     callback remove(int);
@@ -1947,6 +1951,36 @@ component DownloadsPage inherits VerticalLayout {
                 on <=> root.keep;
                 toggled(v) => { root.keep-changed(v); }
             }
+        }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 12px;
+        padding-bottom: 8px;
+        Text {
+            text: @tr("At the same time");
+            color: Theme.text;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        Segmented {
+            label: @tr("At the same time");
+            options: ["1", "2", "3", "4", "6"];
+            current <=> root.at-once;
+            changed(i) => { root.at-once-changed(i); }
+        }
+        Rectangle { width: 12px; }
+        Text {
+            text: @tr("Speed limit");
+            color: Theme.text;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        Segmented {
+            label: @tr("Speed limit");
+            options: [@tr("No limit"), "1 MB/s", "2 MB/s", "5 MB/s", "10 MB/s", "20 MB/s"];
+            current <=> root.speed;
+            changed(i) => { root.speed-changed(i); }
         }
     }
     if root.size != "": HorizontalLayout {
@@ -3580,6 +3614,10 @@ export component AppWindow inherits Window {
     callback remove-download(int);
     callback clean-downloads();
     callback keep-downloads-changed(bool);
+    in-out property <int> downloads-at-once;
+    in-out property <int> download-speed;
+    callback at-once-changed(int);
+    callback speed-changed(int);
     callback open-downloads();
     callback choose-downloads();
     callback import-list();
@@ -3721,6 +3759,10 @@ export component AppWindow inherits Window {
             size: root.downloads-size;
             dir: root.downloads-dir;
             keep <=> root.keep-downloads;
+            at-once <=> root.downloads-at-once;
+            speed <=> root.download-speed;
+            at-once-changed(i) => { root.at-once-changed(i); }
+            speed-changed(i) => { root.speed-changed(i); }
             resume(i) => { root.start-download(i); }
             pause(i) => { root.pause-download(i); }
             remove(i) => { root.remove-download(i); }

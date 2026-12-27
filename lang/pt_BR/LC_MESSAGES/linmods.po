@@ -734,3 +734,12 @@ msgstr "Comparar com outro…"
 
 msgid "Installer options…"
 msgstr "Opções do instalador…"
+
+msgid "At the same time"
+msgstr "Ao mesmo tempo"
+
+msgid "Speed limit"
+msgstr "Limite de velocidade"
+
+msgid "No limit"
+msgstr "Sem limite"

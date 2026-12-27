@@ -75,7 +75,8 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
   one another in a window of the app, and what you don't click today waits in the list.
 - **What changed** in the new version, in the author's words, before you update. **Keep this version** leaves a mod
   as it is, without notices.
-- **Downloads** in a queue you can pause, resume and cancel, checked before they are used. The files
+- **Downloads** in a queue you can pause, resume and cancel, with a limit of speed and how many at once, checked before
+  they are used. The files
   are kept, to install again or go back to an older version.
 
 </details>
