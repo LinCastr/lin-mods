@@ -37,7 +37,6 @@ Nothing here is new code: it is trying what exists. 0.2.5 comes out after this, 
 | 12 | Wabbajack: patches of merged files | The lists that use them can't be finished today | L | |
 | 13 | Create and update Nexus collections | After 11 | L | |
 | 16 | Dragon Age: Inquisition | Its mods need a tool of their own | L | |
-| 17 | More languages, and a tutorial with pictures of the common games | [docs/translating.md](docs/translating.md) | M | guilhermegonwiemes |
 
 After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new Smithbox.
 
@@ -53,11 +52,6 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 | 70 | The loaders of Thunderstore that were left out | Few mods each: godotml (Brotato, Dome Keeper, Pair A Dice, RAM), umm (A Dance of Fire and Ice, Broforce), rivet (Scrap Mechanic), mio, Ancient Dungeon VR. `packages` in `assets/games.toml` is enough for the ones that only copy files | S each | |
 | 29 | Beat Saber, from `beatmods.com/api` | Satisfactory and Hollow Knight are done. Its loader has to run `IPA.exe` in the game's prefix after each update, and it is a VR game | M | |
 | 34 | [Archipelago](https://archipelago.gg) (randomizer between games) | [Zephyr](https://github.com/Prismo-Studio/Zephyr) has it built in. **?** Find out what is left for the app when the mod is already on Thunderstore | M | |
-
-### Upscaling and starting the game
-
-| # | What | Where it was seen, and why | Size | Who |
-| --- | --- | --- | --- | --- |
 
 ### Mods and profiles
 

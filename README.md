@@ -42,7 +42,8 @@ belongs, remembers what came from where, and tells you when something won't load
    GameBanana need none.
 3. Pick a game on the left, open **Browse**, choose mods, and press **Play**.
 
-The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profiles, collections, tools.
+The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profiles, collections, tools. The
+[tutorials](docs/tutorials.md) take Stardew Valley, Skyrim, Cyberpunk 2077 and Lethal Company from start to end.
 
 ## What it does
 
@@ -177,7 +178,7 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
 - Optional colors from your wallpaper (wallust or pywal palette), updated live.
 - Works with a **controller**, a finger or the keyboard alone, and with screen readers. Full screen in
   the Steam Deck's game mode, and [a plugin for Decky](decky/README.md) to change profiles and mods from its menu.
-- English, Brazilian Portuguese and Spanish, following the system language
+- English, Brazilian Portuguese, Spanish, French and German, following the system language
   ([add yours](docs/translating.md)).
 
 <img src="docs/screenshots/wallust.png" alt="linmods with the colors of the wallpaper" width="720">

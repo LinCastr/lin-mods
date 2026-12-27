@@ -84,6 +84,8 @@
   III start with me3, so they don't need Mod Engine. Experimental: not tried in the games.
 - A plugin for the Steam Deck's game mode ([Decky](decky/README.md)): change profile and turn mods on and off from the quick access menu. Not
   tried on a real Deck.
+- French and German. No native speaker has read the texts yet: [corrections](docs/translating.md) are welcome.
+- [A tutorial with pictures](docs/tutorials.md) for some common games.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

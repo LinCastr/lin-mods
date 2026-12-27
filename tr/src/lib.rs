@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 /// The languages that come from a file, in the order of `i18n::Lang`, after English and Portuguese.
-const FILES: [&str; 1] = ["es"];
+const FILES: [&str; 3] = ["es", "fr", "de"];
 
 /// msgid → msgstr, both as they are written between the quotes. In a .po file and in Rust a quote,
 /// a backslash and a new line are written the same way.

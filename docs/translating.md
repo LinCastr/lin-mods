@@ -21,3 +21,6 @@ start with a space or a comma are joined to the text before them: keep that too.
 3. Run `cargo test`. It fails if a text is missing or a `{}` doesn't match.
 
 A text without a translation shows up in English.
+
+Spanish, French and German were written with an AI model, and no native speaker has gone over them yet.
+Corrections are welcome, also as an issue with only the text and what it should say.

@@ -40,6 +40,28 @@ const TEXTS = {
     noMods: "Este juego no tiene mods.",
     running: "El juego está abierto: los cambios son para la próxima vez que se abra.",
   },
+  fr: {
+    game: "Jeu",
+    profile: "Profil",
+    mods: "Mods",
+    loading: "Chargement…",
+    again: "Réessayer",
+    missing: "linmods n'est pas installé. Ouvrez-le une fois en mode Bureau, pour qu'il apparaisse dans le menu des applications.",
+    noGames: "Aucun jeu qui accepte des mods n'a été trouvé.",
+    noMods: "Ce jeu n'a pas de mods.",
+    running: "Le jeu est ouvert : les changements valent pour sa prochaine ouverture.",
+  },
+  de: {
+    game: "Spiel",
+    profile: "Profil",
+    mods: "Mods",
+    loading: "Wird geladen…",
+    again: "Erneut versuchen",
+    missing: "linmods ist nicht installiert. Öffne es einmal im Desktop-Modus, damit es im Anwendungsmenü erscheint.",
+    noGames: "Kein Spiel gefunden, das Mods annimmt.",
+    noMods: "Dieses Spiel hat keine Mods.",
+    running: "Das Spiel ist offen: Änderungen gelten beim nächsten Start.",
+  },
 };
 const language = window.LocalizationManager?.m_rgLocalesToUse?.[0] ?? navigator.language ?? "en";
 const T = TEXTS[language.slice(0, 2)] ?? TEXTS.en;

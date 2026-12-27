@@ -1,6 +1,7 @@
 # Guide
 
-From an unmodded game to a list of mods you can change your mind about.
+From an unmodded game to a list of mods you can change your mind about. For one game from start to end, see the
+[tutorials](tutorials.md): Stardew Valley, Skyrim, Cyberpunk 2077 and Lethal Company.
 
 1. [Install the app](#install-the-app)
 2. [Connect the Nexus](#connect-the-nexus)
