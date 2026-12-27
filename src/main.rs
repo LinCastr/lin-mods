@@ -38,6 +38,7 @@ mod hunt;
 mod install;
 mod ipc;
 mod join;
+mod json;
 mod labels;
 mod larian;
 mod launchers;
@@ -84,6 +85,9 @@ use std::path::Path;
 
 const USAGE: &str = "usage:
   linmods                        open the window
+  open <game> [profile]           open the window on a game, going to a profile first
+  --json <command>                the answer for other programs: games, mods, conflicts, profiles,
+                                  plugins and search
   update                          update the app itself (the builds from the releases page)
   --version                       show the version
 
@@ -659,16 +663,7 @@ fn run(args: &[String]) -> Result<()> {
             let g = game(q)?;
             let query = words.join(" ");
             let installed = mods::list(&g);
-            let list = match *site {
-                "nexus" => browse::nexus_search(&g.nexus_domain(), &query, &Default::default(), false)?.0,
-                "ts" | "thunderstore" | "hexium" => {
-                    let store = if *site == "hexium" { thunderstore::Store::Hexium } else { thunderstore::Store::Thunderstore };
-                    browse::ts_search(store, &thunderstore::community_of(store, &g.steam)?, &query, browse::Sort::Popular, false, false)?
-                }
-                "gb" | "gamebanana" => gamebanana::search(&g, &query, browse::Sort::Popular, false, false)?,
-                _ => bail!("search: nexus, ts, gb or hexium"),
-            };
-            for l in list.iter().take(15) {
+            for l in search(&g, site, &query)?.iter().take(15) {
                 let state = match browse::match_installed(l, &installed) {
                     browse::Match::Installed { newer: true } => " [update]".to_string(),
                     browse::Match::Installed { .. } => " [installed]".to_string(),
@@ -856,6 +851,30 @@ fn run(args: &[String]) -> Result<()> {
     Ok(())
 }
 
+fn search(g: &games::Game, site: &str, query: &str) -> Result<Vec<browse::Listing>> {
+    Ok(match site {
+        "nexus" => browse::nexus_search(&g.nexus_domain(), query, &Default::default(), false)?.0,
+        "ts" | "thunderstore" | "hexium" => {
+            let store = if site == "hexium" { thunderstore::Store::Hexium } else { thunderstore::Store::Thunderstore };
+            browse::ts_search(store, &thunderstore::community_of(store, &g.steam)?, query, browse::Sort::Popular, false, false)?
+        }
+        "gb" | "gamebanana" => gamebanana::search(g, query, browse::Sort::Popular, false, false)?,
+        _ => bail!("search: nexus, ts, gb or hexium"),
+    })
+}
+
+/// `open <game> [profile]`: in the window that is open, or in a new one.
+fn open_on(q: &str, profile: Option<&str>) -> Result<()> {
+    let g = game(q)?;
+    if let Some(p) = profile
+        && let Some(w) = profiles::switch_to(&g, p)?
+    {
+        eprintln!("{w}");
+    }
+    let msg = format!("{}{}", gui::OPEN, g.steam.appid);
+    if ipc::send(&msg) { Ok(()) } else { gui::run(Some(msg)) }
+}
+
 fn versions_of(q: &str, id: &str) -> Result<(games::Game, Vec<versions::Version>)> {
     let g = game(q)?;
     let m = mods::list(&g).into_iter().find(|m| m.id == id || m.name.eq_ignore_ascii_case(id));
@@ -958,7 +977,7 @@ fn main() {
         std::process::exit(1);
     }
     let is_link = |a: &str| a.starts_with("nxm://") || a.starts_with("ror2mm://");
-    if args.is_empty() || is_link(&args[0]) {
+    if args.is_empty() || is_link(&args[0]) || args[0] == "open" {
         gui::prefer_x11();
     } else {
         // Error texts from the core follow the language too.
@@ -966,6 +985,8 @@ fn main() {
     }
     let result = match args.as_slice() {
         [] => gui::run(None),
+        [open, game, profile @ ..] if open == "open" && profile.len() < 2 => open_on(game, profile.first().map(String::as_str)),
+        [json, rest @ ..] if json == "--json" => json::of(&rest.iter().map(String::as_str).collect::<Vec<_>>()).map(|v| println!("{v:#}")),
         // "Mod Manager Download" click: hand the link to the open window, or open one.
         [url] if is_link(url) => {
             let shown = match url.starts_with("nxm://") {

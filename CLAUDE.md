@@ -144,6 +144,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/desktop.rs` | `.desktop` entry, icon, `x-scheme-handler/nxm` registration. |
 | `src/update.rs` | Self-update from GitHub releases: only builds compiled with `LINMODS_RELEASE`. Debug builds read `LINMODS_UPDATE_SERVER` (tests). |
 | `src/ipc.rs` | Single instance: a second launch with an `nxm://` URL hands it over a Unix socket. |
+| `src/json.rs` | `linmods --json <command>`: the answers for other programs. |
 | `src/migrate.rs` | Moves data left by the old names (linex-mods, lincastr-mods, lincast-mods, lin-mods), hidden folders in the games included. |
 | `src/i18n.rs`, `tr/` | `tr!("English", "Português")` for Rust strings, a proc macro that reads the other languages from `lang/<l>/LC_MESSAGES/messages.po` at compile time; Slint uses `@tr()` + `linmods.po`. See `docs/translating.md`. |
 | `src/theme.rs` | Default dark palette or colors from wallust/pywal `colors.json`. |

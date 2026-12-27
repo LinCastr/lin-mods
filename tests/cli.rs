@@ -3832,3 +3832,19 @@ fn starts_with_company_and_a_log() {
     assert!(!run(&["play", "620", "--log"]).0);
     assert_eq!(read(proton.join("user_settings.py")), "mine");
 }
+
+#[test]
+fn answers_other_programs() {
+    let h = Home::new("json");
+    peak(&h);
+    h.ok(&["install", "peak", h.zip("One.zip", &[("One.dll", "d")]).to_str().unwrap()]);
+    let ask = |args: &[&str]| -> serde_json::Value { serde_json::from_str(&h.ok(&[&["--json"], args].concat())).unwrap() };
+    let games = ask(&["games"]);
+    assert_eq!((games[0]["appid"].as_u64(), games[0]["name"].as_str(), games[0]["loader_installed"].as_bool()), (Some(3527290), Some("PEAK"), Some(true)));
+    let mods = ask(&["mods", "peak"]);
+    assert_eq!((mods[0]["name"].as_str(), mods[0]["on"].as_bool(), mods[0]["group"].is_null()), (Some("One"), Some(true), true));
+    assert_eq!(ask(&["profiles", "peak"])[0]["in_use"], true);
+    assert_eq!(ask(&["conflicts", "peak"]), serde_json::json!([]));
+    assert!(!h.run(&["--json", "remove", "peak", "One"]).0);
+    assert!(!h.run(&["open", "no such game"]).0);
+}

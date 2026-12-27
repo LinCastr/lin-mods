@@ -30,6 +30,7 @@
 - "When the game starts", in the Tools tab and as `linmods start`: GameMode, MangoHud and Gamescope for each game. The app makes the
   launch option, which you paste in Steam.
 - "Play with the log", in the same tab and as `linmods play <game> --log`: one start with Proton's log, which opens when the game closes.
+- `linmods --json <command>` answers for other programs, and `linmods open <game> [profile]` opens the window on it.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

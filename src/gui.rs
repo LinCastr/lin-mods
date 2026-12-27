@@ -80,6 +80,9 @@ impl State {
     }
 }
 
+/// Message for the window: the game to show, by its number.
+pub const OPEN: &str = "open:";
+
 /// Proton only loads the loader's DLL when told to: by the prefix's settings (what the "Fix"
 /// link sets), the launch option, or the session's WINEDLLOVERRIDES. Returns the launch option.
 fn proton_override_missing(g: &Game) -> Option<String> {
@@ -1851,7 +1854,14 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
         let weak = ui.as_weak();
         ui.on_nxm_received(move |url| {
             if let Some(ui) = weak.upgrade() {
-                if let Some(file) = url.strip_prefix(crate::web::FILE) {
+                if let Some(id) = url.strip_prefix(OPEN) {
+                    let i = state.borrow().games.iter().position(|g| g.steam.appid.to_string() == id);
+                    if let Some(i) = i {
+                        ui.set_page(0);
+                        ui.set_current(i as i32);
+                        select(&ui, &mut state.borrow_mut(), i);
+                    }
+                } else if let Some(file) = url.strip_prefix(crate::web::FILE) {
                     nexus_get::by_hand(&ui, &mut state.borrow_mut(), file);
                 } else if url.starts_with("ror2mm://") {
                     handle_thunderstore(&ui, &state.borrow(), &url);
@@ -2452,7 +2462,7 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
     {
         let weak = ui.as_weak();
         ipc::listen(move |msg| {
-            if msg.starts_with("nxm://") || msg.starts_with("ror2mm://") || msg.starts_with(crate::web::FILE) {
+            if msg.starts_with("nxm://") || msg.starts_with("ror2mm://") || msg.starts_with(crate::web::FILE) || msg.starts_with(OPEN) {
                 let _ = weak.upgrade_in_event_loop(move |ui| ui.invoke_nxm_received(msg.into()));
             }
         });
