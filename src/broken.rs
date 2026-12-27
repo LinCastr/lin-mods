@@ -42,6 +42,7 @@ fn why(g: &Game, r: &Record) -> Option<Why> {
 pub fn check(g: &Game) -> Vec<Problem> {
     let recs = records::load(g.steam.appid);
     let mut out = crate::extender::check(g);
+    out.extend(crate::rimworld::replaced(g));
     out.extend(recs.mods.iter().filter(|r| r.off.is_none()).filter_map(|r| Some(Problem { name: r.name.clone(), why: why(g, r)? })));
     out
 }

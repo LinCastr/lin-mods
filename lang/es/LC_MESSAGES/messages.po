@@ -2729,3 +2729,6 @@ msgstr "su autor solo lo publica en el Nexus: haz clic en \"Mod Manager Download
 
 msgid "Paradox's launcher uses a list of mods of its own. With a launch option on Steam, the game opens right away with the mods from here."
 msgstr "El launcher de Paradox usa una lista de mods propia. Con una opción de lanzamiento en Steam, el juego se abre directamente con los mods de aquí."
+
+msgid "Its author doesn't say that it works in version {version} of the game. {by} goes on with it."
+msgstr "Su autor no dice que funcione en la versión {version} del juego. {by} lo continúa."

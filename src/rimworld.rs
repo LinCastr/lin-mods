@@ -4,6 +4,7 @@
 
 use crate::folders::closed;
 use crate::games::{Game, Loader};
+use crate::problems::{Problem, Why};
 use crate::records;
 use anyhow::{Context, Result};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -159,6 +160,122 @@ pub fn before_play(g: &Game) -> Result<()> {
     write(g, true)
 }
 
+// ---- Mods that others go on with --------------------------------------------------------
+
+/// The list that the mod Use This Instead reads (MIT): mods whose authors left, and the ones that took their place.
+const REPLACED: &str = "https://raw.githubusercontent.com/emipa606/UseThisInstead/main/replacements.json.gz";
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Replaced {
+    old_workshop_id: String,
+    old_package_id: String,
+    new_workshop_id: String,
+    new_name: String,
+    new_author: String,
+    new_versions: Vec<String>,
+}
+
+/// The list, asked for once a week.
+fn replacements() -> Result<Vec<Replaced>> {
+    let at = crate::meta::cache_root().join("rimworld-replaced.json");
+    let fresh = fs::metadata(&at).and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|e| e.as_secs() < 7 * 24 * 3600));
+    if !fresh {
+        let test = if cfg!(debug_assertions) { std::env::var("LINMODS_GITHUB").ok().map(|b| b + "/replacements.json.gz") } else { None };
+        let got = (|| {
+            let answer = crate::fetch::agent().get(&test.unwrap_or_else(|| REPLACED.into())).timeout(Duration::from_secs(20)).call()?;
+            let mut text = String::new();
+            // It has 2 MB.
+            let whole = std::io::Read::take(flate2::read::GzDecoder::new(answer.into_reader()), 64 << 20);
+            std::io::Read::read_to_string(&mut { whole }, &mut text)?;
+            read_replaced(&text)?;
+            fs::create_dir_all(crate::meta::cache_root())?;
+            let tmp = at.with_extension("part");
+            fs::write(&tmp, text)?;
+            Ok::<_, anyhow::Error>(fs::rename(&tmp, &at)?)
+        })();
+        // The one from before still helps.
+        if let Err(e) = got
+            && !at.is_file()
+        {
+            return Err(e);
+        }
+    }
+    read_replaced(&fs::read_to_string(&at)?)
+}
+
+fn read_replaced(text: &str) -> Result<Vec<Replaced>> {
+    let v: serde_json::Value = serde_json::from_str(text)?;
+    // One that is written in another way is left out.
+    Ok(v["rules"].as_array().context("rules")?.iter().filter_map(|r| serde_json::from_value(r.clone()).ok()).collect())
+}
+
+/// Name, id and whether the author says that the mod is for this version of the game.
+fn made_for(xml: &str, version: &str) -> Option<(String, String, bool)> {
+    let doc = roxmltree::Document::parse_with_options(xml.trim_start_matches('\u{feff}'), roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() }).ok()?;
+    let child = |name: &str| doc.root_element().children().find(|n| n.is_element() && n.tag_name().name().eq_ignore_ascii_case(name));
+    let text = |name: &str| child(name).and_then(|n| n.text()).map(|t| t.trim().to_string()).unwrap_or_default();
+    let versions = child("supportedVersions")?;
+    Some((text("name"), text("packageId").to_lowercase(), versions.children().filter_map(|n| n.text()).any(|t| t.trim() == version)))
+}
+
+/// The mods in use that weren't made for the installed version, when somebody goes on with them.
+pub fn replaced(g: &Game) -> Vec<Problem> {
+    if !applies(g) {
+        return Vec::new();
+    }
+    let version = fs::read_to_string(g.dir().join("Version.txt")).unwrap_or_default();
+    let version = version.trim().splitn(3, '.').take(2).collect::<Vec<_>>().join(".");
+    if version.is_empty() {
+        return Vec::new();
+    }
+    let read = |f: &Path| made_for(&crate::fomod::decode(&fs::read(f).ok()?), &version);
+    let recs = records::load(g.steam.appid);
+    // The name in the list, the folder and what the mod says.
+    let mut old: Vec<(String, String, String)> = Vec::new();
+    let mut add = |f: &Path, name: Option<&String>, on: &dyn Fn(&str) -> bool| {
+        if let Some((own, id, false)) = read(f)
+            && on(&id)
+        {
+            let folder = f.parent().and_then(Path::parent).and_then(Path::file_name).unwrap_or_default().to_string_lossy().to_string();
+            old.push((name.cloned().unwrap_or(own), folder, id));
+        }
+    };
+    for r in recs.mods.iter().filter(|r| r.off.is_none()) {
+        for f in r.files.iter().filter(|f| f.to_lowercase().ends_with("/about/about.xml") && records::is_safe(f)) {
+            add(&g.dir().join(f), Some(&r.name), &|_| true);
+        }
+    }
+    let active = config(g).and_then(|c| active(&crate::fomod::decode(&fs::read(c).ok()?))).unwrap_or_default();
+    if let Some(workshop) = workshop(g) {
+        for f in in_folder(&workshop) {
+            // The game writes this after the ids of the ones from there, when there are two.
+            add(&f, None, &|id| active.iter().any(|a| a.to_lowercase().trim_end_matches("_steam") == id));
+        }
+    }
+    if old.is_empty() {
+        return Vec::new();
+    }
+    let list = match replacements() {
+        Ok(l) => l,
+        Err(e) => {
+            crate::log::line(&format!("replaced mods of RimWorld: {e:#}"));
+            return Vec::new();
+        }
+    };
+    let newer = |folder: &str, id: &str| {
+        let same = |r: &&Replaced| r.old_workshop_id == folder || !r.old_package_id.is_empty() && r.old_package_id.eq_ignore_ascii_case(id);
+        list.iter().filter(same).find(|r| r.new_versions.contains(&version) && r.new_workshop_id.bytes().all(|b| b.is_ascii_digit()))
+    };
+    let page = |r: &Replaced| format!("https://steamcommunity.com/sharedfiles/filedetails/?id={}", r.new_workshop_id);
+    old.into_iter().filter_map(|(name, folder, id)| newer(&folder, &id).map(|r| Problem { name, why: Why::Replaced(version.clone(), format!("{} ({})", r.new_name, r.new_author), page(r)) })).collect()
+}
+
+/// The folder of the Steam Workshop, where the game reads the mods from.
+fn workshop(g: &Game) -> Option<PathBuf> {
+    g.dir().parent().and_then(Path::parent).map(|s| s.join("workshop/content").join(g.steam.appid.to_string()))
+}
+
 /// The caller holds the game's lock.
 pub fn sync(g: &Game) -> Result<()> {
     write(g, false)
@@ -196,8 +313,7 @@ fn write(g: &Game, again: bool) -> Result<()> {
         return Ok(());
     }
     let mut rules = fs::read_to_string(rules_file()).ok().and_then(|t| community(&t).ok()).unwrap_or_default();
-    let workshop = g.dir().parent().and_then(Path::parent).map(|s| s.join("workshop/content").join(g.steam.appid.to_string()));
-    for (id, r) in ["Data", "Mods"].map(|d| g.dir().join(d)).into_iter().chain(workshop).flat_map(|d| in_folder(&d).collect::<Vec<_>>()).filter_map(|f| read(&f)) {
+    for (id, r) in ["Data", "Mods"].map(|d| g.dir().join(d)).into_iter().chain(workshop(g)).flat_map(|d| in_folder(&d).collect::<Vec<_>>()).filter_map(|f| read(&f)) {
         let all = rules.entry(id).or_default();
         all.after.extend(r.after);
         all.before.extend(r.before);

@@ -2637,6 +2637,13 @@ fn rimworld_loads_the_mods_in_order() {
     h.ok(&["disable", "294100", "First"]);
     h.ok(&["remove", "294100", "New"]);
     assert_eq!(now(), config(&["ludeon.rimworld", "by.hand", "ann.library"]));
+    // Somebody goes on with a mod that its author left.
+    put("Left", "<supportedVersions><li>1.4</li></supportedVersions>");
+    put("Kept", "<supportedVersions><li>1.4</li><li>1.6</li></supportedVersions>");
+    let rule = |old: &str| format!(r#"{{"oldWorkshopId":"5","oldPackageId":"Ann.{old}","newWorkshopId":"77","newName":"{old} (Continued)","newAuthor":"Bea","newVersions":["1.5","1.6"]}}"#);
+    fs::write(h.0.join(".cache/linmods/rimworld-replaced.json"), format!(r#"{{"version":1,"rules":[{},{},{{"odd":1}}]}}"#, rule("Left"), rule("Kept"))).unwrap();
+    let told = h.ok(&["problems", "294100"]);
+    assert!(told.contains("Left (Continued) (Bea)") && !told.contains("Kept (Continued)"), "{told}");
     h.ok(&["restore", "294100"]);
     assert_eq!(now(), config(&["ludeon.rimworld", "by.hand"]));
 }

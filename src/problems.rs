@@ -29,6 +29,8 @@ pub enum Why {
     Unknown(String),
     /// Its versions before this one close the game on Linux. The page of the mod.
     Broken(String, String),
+    /// RimWorld: not made for this version, and this other mod goes on with it. The page of that one.
+    Replaced(String, String, String),
     /// The script extender is for one version of the game, and this other one is installed.
     Extender(String, String),
     /// This .dll isn't for the installed version of the game.
@@ -62,6 +64,7 @@ impl Problem {
             Why::InUse(file) => tr!("The game was using something of {file} when it closed. It may not be the cause.", "O jogo estava usando algo de {file} quando fechou. Pode não ser a causa."),
             Why::Unknown(what) => tr!("The game closed by itself, and the report doesn't name a mod: {what}", "O jogo fechou sozinho, e o relatório não cita nenhum mod: {what}"),
             Why::Broken(works, _) => tr!("This version closes the game on Linux. Version {works} fixed it: update the mod.", "Esta versão fecha o jogo no Linux. A versão {works} corrigiu: atualize o mod."),
+            Why::Replaced(version, by, _) => tr!("Its author doesn't say that it works in version {version} of the game. {by} goes on with it.", "O autor não diz que ele funciona na versão {version} do jogo. {by} continua ele."),
             Why::Extender(made, game) => tr!("It is for version {made} of the game, and {game} is installed: the mods that need it won't load. Get its version for {game}.", "É para a versão {made} do jogo, e a instalada é a {game}: os mods que precisam dele não vão carregar. Pegue a versão dele para a {game}."),
             Why::OtherVersion(file, game) => tr!("{file} isn't for version {game} of the game, so it won't load. Look for a newer version of the mod.", "{file} não é para a versão {game} do jogo, então não vai carregar. Procure uma versão mais nova do mod."),
             Why::ForWindows => tr!("It has programs for Windows, which the game's version for Linux can't load. To use it, choose a Proton in the game's properties on Steam (Compatibility).", "Ele tem programas para Windows, que a versão do jogo para Linux não consegue carregar. Para usar, escolha um Proton nas propriedades do jogo na Steam (Compatibilidade)."),
@@ -81,7 +84,7 @@ impl Problem {
     pub fn page(&self) -> Option<&str> {
         match &self.why {
             Why::Missing(l) => l.iter().find_map(|(_, p)| p.as_deref()),
-            Why::Broken(_, page) => Some(page),
+            Why::Broken(_, page) | Why::Replaced(_, _, page) => Some(page),
             Why::Failed(t) => t.split_whitespace().find(|w| w.starts_with("https://")).map(|w| w.trim_end_matches(['.', ','])),
             _ => None,
         }
