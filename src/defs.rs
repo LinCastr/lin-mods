@@ -248,7 +248,7 @@ pub struct Need {
     pub page: String,
 }
 
-/// With `has` in the game folder, Steam must start `with` instead of `program`. Without them, only `args` are added.
+/// With `has` in the game folder, Steam must start `with` instead of `program`. Without them, only `args` or `before` are added.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Launch {
@@ -260,6 +260,9 @@ pub struct Launch {
     pub with: String,
     #[serde(default)]
     pub args: String,
+    /// A script of the game folder that starts the game, for a version for Linux: "./<before> %command%".
+    #[serde(default)]
+    pub before: String,
 }
 
 #[derive(Deserialize)]
@@ -294,10 +297,10 @@ fn check(games: Vec<GameDef>) -> Result<Vec<GameDef>> {
             let plain = |s: &str| s.chars().all(|c| c.is_ascii_alphanumeric() || "._-/ ".contains(c));
             // Another program, or only what is written after the game's.
             let known = match l.with.is_empty() {
-                true => l.program.is_empty() && !l.args.is_empty(),
+                true => l.program.is_empty() && !(l.args.is_empty() && l.before.is_empty()),
                 false => is_safe(&l.with) && !l.program.is_empty() && !l.program.contains('/'),
             };
-            if !is_safe(&l.has) || !known || ![&l.program, &l.with, &l.args].into_iter().all(|s| plain(s)) {
+            if !is_safe(&l.has) || !known || !(l.before.is_empty() || is_safe(&l.before)) || ![&l.program, &l.with, &l.args, &l.before].into_iter().all(|s| plain(s)) {
                 bail!("{}: {}", g.name, tr!("invalid `launch`: {}", "`launch` inválido: {}", l.name));
             }
         }
@@ -506,7 +509,7 @@ mod tests {
     fn bad_definitions_are_refused() {
         let def = |extra: &str| parse(&format!("[[game]]\nname = \"X\"\nloader = \"files\"\n{extra}\n"));
         assert!(def("mods = \"Data\"").is_ok());
-        for bad in ["mods = \"../x\"", "mods = \"/etc\"", "loose = { a = \"..\" }", "dlls = [\"../a.dll\"]", "nexus = \"a/b\"", "saves = [\"../x\"]", "saves = [\"~/\"]", "linux = [{ mods = \"../x\" }]", "linux = [{ has = \"/etc\" }]", "typo = 1", "launch = [{ name = \"x\", has = \"a\", program = \"a.exe\", with = \"b.exe\'; rm\" }]"] {
+        for bad in ["mods = \"../x\"", "mods = \"/etc\"", "loose = { a = \"..\" }", "dlls = [\"../a.dll\"]", "nexus = \"a/b\"", "saves = [\"../x\"]", "saves = [\"~/\"]", "linux = [{ mods = \"../x\" }]", "linux = [{ has = \"/etc\" }]", "typo = 1", "launch = [{ name = \"x\", has = \"a\", before = \"../a.sh\" }]", "launch = [{ name = \"x\", has = \"a\", program = \"a.exe\", with = \"b.exe\'; rm\" }]"] {
             assert!(def(bad).is_err(), "{bad}");
         }
     }

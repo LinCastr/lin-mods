@@ -2734,6 +2734,73 @@ needs = [
 ]
 
 [[game]]
+name = "Broforce"
+steam = [274190]
+loader = "files"
+nexus = "broforce"
+mods = "UMM/Mods"
+markers = [
+    { has = "Info.json", to = "UMM/Mods" },
+    # The bros of BroMaker.
+    { has = "*.mod.json", to = "UMM/BroMaker_Storage" },
+]
+roots = ["UMM"]
+# Unity Mod Manager, in the version that Thunderstore has.
+packages = { "" = "UMM/Mods/*", "UMM/" = "UMM", "doorstop_libs/" = "doorstop_libs", "doorstop_config.ini" = "", ".doorstop_version" = "", "run_umm.sh" = "", "winhttp.dll" = "" }
+dlls = ["winhttp.dll"]
+needs = [
+    { name = "Unity Mod Manager", mods = "UMM/Mods/", has = ["UMM/Core/UnityModManager.dll"], page = "https://thunderstore.io/c/broforce/p/UMM/UMM/" },
+]
+# Without `has`: whenever the game doesn't run in Proton.
+linux = [{ launch = [{ name = "Unity Mod Manager", has = "run_umm.sh", before = "run_umm.sh" }] }]
+
+[[game]]
+name = "A Dance of Fire and Ice"
+steam = [977950]
+loader = "files"
+nexus = "adanceoffireandice"
+mods = "UMM/Mods"
+marker = "Info.json"
+roots = ["UMM"]
+# Unity Mod Manager, in the version that Thunderstore has.
+packages = { "" = "UMM/Mods/*", "UMM/" = "UMM", "doorstop_libs/" = "doorstop_libs", "doorstop_config.ini" = "", ".doorstop_version" = "", "run_umm.sh" = "", "winhttp.dll" = "" }
+dlls = ["winhttp.dll"]
+needs = [
+    { name = "Unity Mod Manager", mods = "UMM/Mods/", has = ["UMM/Core/UnityModManager.dll"], page = "https://thunderstore.io/c/a-dance-of-fire-and-ice/p/ADOFAI_Modding/UMM_ADOFAI/" },
+]
+# Without `has`: whenever the game doesn't run in Proton.
+linux = [{ launch = [{ name = "Unity Mod Manager", has = "run_umm.sh", before = "run_umm.sh" }] }]
+
+[[game]]
+name = "Scrap Mechanic"
+steam = [387990]
+loader = "files"
+nexus = "scrapmechanic"
+mods = "Release/Rivet/Mods"
+roots = ["Data", "Survival", "ChallengeData", "Release"]
+# Rivet, which loads .dll mods and goes beside the program. The game's own mods come from the Workshop.
+packages = { "" = "Release/Rivet/Mods/*", "RivetPack/" = "Release" }
+dlls = ["Release/version.dll"]
+launch = [{ name = "Rivet", has = "Release/Rivet/Loader.dll", args = "-rivetEnable -rivetTarget Rivet/Loader.dll -rivetDirectory Rivet/Mods" }]
+needs = [
+    { name = "Rivet", mods = "Release/Rivet/Mods/", has = ["Release/Rivet/Loader.dll"], page = "https://thunderstore.io/c/scrap-mechanic/p/ReDoIngMods/Rivet/" },
+]
+
+[[game]]
+name = "MIO: Memories in Orbit"
+steam = [1672810]
+loader = "files"
+mods = "mods"
+marker = "mod.json"
+roots = ["mio-mod-loader"]
+beside = { "winhttp.dll" = "" }
+packages = { "" = "mods/*", "MioModLoader/" = "" }
+dlls = ["winhttp.dll"]
+needs = [
+    { name = "MIO Mod Loader", mods = "mods/", has = ["mio-mod-loader/MioModLoader.dll"], page = "https://github.com/MIO-Modding/mod-loader/releases" },
+]
+
+[[game]]
 name = "Resonite"
 steam = [2519830]
 loader = "files"

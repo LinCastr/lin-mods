@@ -274,17 +274,21 @@ pub fn install_smapi(game: &SteamGame, src: &Path, name: &str) -> Result<()> {
     place(game, Loader::Smapi, &smapi_files(&game.dir, src)?.0, name)
 }
 
-/// Tells the script which program is the game, and lets it run.
 fn ready_script(game: &Path, src: &Path) -> Result<()> {
-    use std::os::unix::fs::PermissionsExt;
-    let (Some((_, program)), Some(name)) = (linux_unity(game), script(src)) else {
+    let Some(name) = script(src).filter(|_| linux_unity(game).is_some()) else {
         bail!("{}", tr!("this BepInEx has no start script for Linux", "este BepInEx não tem o script de início para Linux"));
     };
-    let at = src.join(name);
+    name_program(game, &src.join(name))
+}
+
+/// Tells the script which program is the game, and lets it run.
+pub fn name_program(game: &Path, at: &Path) -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let Some((_, program)) = linux_unity(game) else { return Ok(()) };
     let quoted: String = program.chars().flat_map(|c| "\"\\$`".contains(c).then_some('\\').into_iter().chain([c])).collect();
-    let text = fs::read_to_string(&at)?.replacen("executable_name=\"\"", &format!("executable_name=\"{quoted}\""), 1);
-    fs::write(&at, text)?;
-    Ok(fs::set_permissions(&at, fs::Permissions::from_mode(0o755))?)
+    let text = fs::read_to_string(at)?.replacen("executable_name=\"\"", &format!("executable_name=\"{quoted}\""), 1);
+    fs::write(at, text)?;
+    Ok(fs::set_permissions(at, fs::Permissions::from_mode(0o755))?)
 }
 
 /// Folders a loader brings or creates on the first run.

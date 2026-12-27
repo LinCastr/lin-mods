@@ -1469,6 +1469,16 @@ fn install_package(game: &Game, archive: &Path, folder: &str, name: &str, source
     if plan.files.iter().any(|(_, d)| def.dlls.iter().any(|l| d == Path::new(l))) {
         plan.files.retain(|(f, _)| f.parent() != Some(&*tmp.0) || f.extension().is_some_and(|e| e.eq_ignore_ascii_case("dll")));
     }
+    // Nor is a folder for itself where the mod isn't: only what the site shows of the package would be in it.
+    if let Some(own) = def.packages.get("").filter(|_| homes.is_empty()).map(|to| PathBuf::from(to.replace('*', folder))) {
+        let leaflet = |f: &Path| f.parent() == Some(&*tmp.0) && (is_leaflet(f) || f.ends_with("manifest.json"));
+        if plan.files.iter().any(|(_, d)| !d.starts_with(&own)) && plan.files.iter().filter(|(_, d)| d.starts_with(&own)).all(|(f, _)| leaflet(f)) {
+            plan.files.retain(|(_, d)| !d.starts_with(&own));
+        }
+    }
+    for (f, _) in plan.files.iter().filter(|(_, d)| def.launch.iter().any(|l| !l.before.is_empty() && *d == Path::new(&l.before))) {
+        crate::loaders::name_program(game.dir(), f)?;
+    }
     if plan.files.is_empty() {
         bail!("{}", tr!("the package has nothing to install", "o pacote não tem nada para instalar"));
     }

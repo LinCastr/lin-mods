@@ -4187,6 +4187,37 @@ fn packages_for_the_other_loaders_of_thunderstore() {
     h.ok(&["remove", "2519830", "BepisLoader"]);
     assert_eq!(read(g.join("LinuxBootstrap.sh")), "of the game");
 
+    // Unity Mod Manager: the version for Windows, and the one for Linux, which starts through a script.
+    let umm = [("UMM/Core/UnityModManager.dll", "u"), ("winhttp.dll", "w"), ("run_umm.sh", "#!/bin/sh\nexecutable_name=\"\"\n"), (".doorstop_version", "4"), ("CHANGELOG.md", "c")];
+    let g = h.game(274190, "Broforce", &["Broforce_beta.exe"]);
+    install("274190", "UMM-UMM", &umm);
+    install("274190", "AlexN-Furibrosa", &[("UMM/BroMaker_Storage/Furibrosa/Furibrosa.mod.json", "{}")]);
+    install("274190", "Some-Plain", &[("Info.json", "{}"), ("Plain.dll", "d")]);
+    for f in ["UMM/Core/UnityModManager.dll", "winhttp.dll", "UMM/BroMaker_Storage/Furibrosa/Furibrosa.mod.json", "UMM/Mods/Some-Plain/Info.json", "UMM/Mods/Some-Plain/README.md"] {
+        assert!(g.join(f).is_file(), "{f}");
+    }
+    assert!(!g.join("UMM/Mods/AlexN-Furibrosa").exists() && !g.join("UMM/Mods/UMM-UMM").exists());
+    let g = h.game(977950, "A Dance of Fire and Ice", &["ADanceOfFireAndIce_Data/Managed/UnityEngine.dll"]);
+    fs::write(g.join("ADanceOfFireAndIce"), b"\x7fELF\x02 of the game").unwrap();
+    install("977950", "ADOFAI_Modding-UMM_ADOFAI", &umm);
+    assert!(read(g.join("run_umm.sh")).contains("executable_name=\"ADanceOfFireAndIce\""));
+    assert!(std::process::Command::new(g.join("run_umm.sh")).status().unwrap().success());
+    assert!(h.ok(&["diagnose", "977950"]).contains("./run_umm.sh %command%"));
+
+    let g = h.game(387990, "Scrap Mechanic", &["Release/ScrapMechanic.exe", "Data/a.json"]);
+    install("387990", "ReDoIngMods-Rivet", &[("RivetPack/version.dll", "v"), ("RivetPack/Rivet.ini", ""), ("RivetPack/Rivet/Loader.dll", "l")]);
+    install("387990", "BenMcAvoy-ScrapMechanicSDK", &[("scrap_mechanic_sdk.dll", "s")]);
+    assert!(g.join("Release/Rivet/Loader.dll").is_file() && g.join("Release/version.dll").is_file() && g.join("Release/Rivet/Mods/BenMcAvoy-ScrapMechanicSDK/scrap_mechanic_sdk.dll").is_file());
+    assert!(h.ok(&["diagnose", "387990"]).contains("%command% -rivetEnable"));
+
+    let g = h.game(1672810, "MIO", &["mio.exe"]);
+    install("1672810", "Etacam-BossRefightMod", &[("mod.json", "{}"), ("MioBossRefightMod.dll", "b")]);
+    assert!(h.ok(&["diagnose", "1672810"]).contains("MIO Mod Loader"));
+    h.ok(&["install", "1672810", h.zip("MioModLoader-v2.1.0.zip", &[("winhttp.dll", "w"), ("INSTALL.txt", "i"), ("mio-mod-loader/MioModLoader.dll", "m")]).to_str().unwrap()]);
+    for f in ["mods/Etacam-BossRefightMod/mod.json", "winhttp.dll", "mio-mod-loader/MioModLoader.dll"] {
+        assert!(g.join(f).is_file(), "{f}");
+    }
+
     let g = h.game(361420, "ASTRONEER", &["Astro.exe", "Astro/Content/Paks/Astro-WindowsNoEditor.pak", "Astro/Binaries/Win64/Astro-Win64-Shipping.exe"]);
     install("361420", "Some-Mod", &[("mod/Scripts/main.lua", "l"), ("mod/enabled.txt", ""), ("pak/Mod.pak", "p"), ("cfg/mod.cfg", "c")]);
     for f in ["Binaries/Win64/ue4ss/Mods/Some-Mod/Scripts/main.lua", "Binaries/Win64/ue4ss/Mods/Some-Mod/enabled.txt", "Content/Paks/LogicMods/Some-Mod/Mod.pak", "Config/mod.cfg"] {

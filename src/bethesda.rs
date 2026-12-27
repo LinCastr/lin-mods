@@ -133,6 +133,7 @@ pub fn missing_option(g: &Game) -> Option<(&'static str, String)> {
     }
     if let Some(l) = def.launch.iter().find(|l| g.dir().join(&l.has).is_file()) {
         let (sign, option) = match l.with.is_empty() {
+            true if !l.before.is_empty() => (&l.before, format!("./{} %command%", l.before)),
             true => (&l.args, format!("%command% {}", l.args)),
             false => (&l.with, swap(&l.program, &l.with, &l.args)),
         };

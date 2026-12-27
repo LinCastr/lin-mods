@@ -19,6 +19,8 @@
   So are .dll mods in the versions of games made for Linux.
 - Titanfall 2 (Northstar), WEBFISHING (GDWeave), Resonite (BepisLoader), Voices of the Void, Astroneer, Goat Simulator 3 and other
   Unreal Engine games: mods from Thunderstore, with the loader that each one needs. Not tried in the games themselves.
+- Broforce, A Dance of Fire and Ice (Unity Mod Manager), Scrap Mechanic (Rivet) and MIO: Memories in Orbit: mods from Thunderstore, with
+  their loaders. Not tried in the games themselves.
 - "Play once without mods", in the menu of the profile and as `linmods play <game> --without-mods`: the mods and their loader go
   off for that start, and come back as they were when the game closes.
 - Skyrim, Fallout and the others of the same engine, in Proton: links with the other spellings of the folders of `Data`, so that
