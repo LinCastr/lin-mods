@@ -1426,6 +1426,13 @@ fn news_of_a_mod_and_keeping_its_version() {
     assert!(updates().contains("1.0.0 → 2.0.0"), "{}", updates());
     h.ok(&["keep", "stardew", "Cool", "on"]);
     assert!(!updates().contains("2.0.0"));
+    let gone = page.replace("\"gameId\"", "\"status\":\"hidden\",\"gameId\"");
+    fs::remove_file(h.0.join(".cache/linmods/nexus-info.json")).unwrap();
+    h.ok(&["keep", "stardew", "Cool", "off"]);
+    let said = online(&h, vec![("/graphql".into(), gone.into())], &["updates", "stardew"]).1;
+    assert!(said.contains("Cool: hidden on the Nexus"), "{said}");
+    fs::remove_file(h.0.join(".cache/linmods/nexus-info.json")).unwrap();
+    h.ok(&["keep", "stardew", "Cool", "on"]);
     h.ok(&["keep", "stardew", "Cool", "off"]);
     assert!(updates().contains("2.0.0"));
     // The mark goes away with the mod.

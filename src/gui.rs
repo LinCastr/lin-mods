@@ -39,6 +39,8 @@ struct State {
     updates: std::collections::HashMap<(u32, String), String>,
     /// Thunderstore packages that their authors marked as deprecated ("namespace-name").
     deprecated: std::collections::HashSet<String>,
+    /// Mods whose page the Nexus closed (`meta::info_key`), and how.
+    gone: std::collections::HashMap<String, String>,
     checked: std::collections::HashSet<u32>,
     icons: RefCell<std::collections::HashMap<PathBuf, Image>>,
     /// Last "Browse" results, and a counter so an old search can't overwrite a newer one.
@@ -245,6 +247,7 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
                 .or_else(|| m.nexus_key.as_ref().map(|(d, id)| crate::meta::nexus_icon(d, *id)).filter(|p| p.is_file()));
             let icon = icon_path.map(|p| state.icon(&p)).unwrap_or_default();
             let deprecated = m.package().map(|p| p.key());
+            let gone = m.nexus_key.as_ref().and_then(|(d, id)| state.gone.get(&crate::meta::info_key(d, *id))).cloned().unwrap_or_default();
             let nexus_id = m.nexus_key.as_ref().filter(|(d, _)| !gamebanana::is(d)).map(|(_, id)| id.to_string());
             ModItem {
                 selected: state.selection.ids.contains(&m.id),
@@ -274,6 +277,7 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
                 update: update.into(),
                 missing: missing.into(),
                 pinned,
+                gone: gone.into(),
                 deprecated: deprecated.is_some_and(|p| state.deprecated.contains(&p)),
                 enabled: m.enabled,
                 queued: nexus_id.as_ref().is_some_and(|id| browse_tab::is_picked(state, id)),
@@ -443,6 +447,8 @@ fn check_updates(ui: &AppWindow, state: &mut State, appid: u32, force: bool) {
         }
         let total = remotes.len() + packages.len() + bananas.len();
         let mut info = crate::meta::load_info();
+        let gone = |info: &std::collections::HashMap<String, crate::meta::NexusInfo>, m: &mods::Mod| crate::meta::of(info, m).and_then(|i| i.gone());
+        let known: Vec<bool> = remotes.iter().map(|m| gone(&info, m).is_some()).collect();
         let offline = nexus::refresh_info(&mut info, &remotes, force).err().map(|e| format!("{e:#}"));
         if let Some(e) = &offline {
             log::line(&format!("nexus versions: {e}"));
@@ -467,11 +473,20 @@ fn check_updates(ui: &AppWindow, state: &mut State, appid: u32, force: bool) {
         if !remotes.is_empty() {
             crate::meta::save_info(&info);
         }
+        // Said once, when it is found out; the list keeps the mark.
+        let left: Vec<(&mods::Mod, String)> = remotes.iter().zip(known).filter(|(_, known)| !known).filter_map(|(m, _)| Some((m, gone(&info, m)?))).collect();
+        if !left.is_empty() {
+            let names = left.iter().map(|(m, what)| format!("{} ({what})", m.name)).collect::<Vec<_>>().join(", ");
+            let msg = tr!("The pages of these mods of {} are closed: {names}. They stay installed. The site doesn't say why: it can be the author's choice, or a problem with the files.", "As páginas destes mods do {} foram fechadas: {names}. Eles continuam instalados. O site não diz o motivo: pode ser escolha do autor, ou um problema com os arquivos.", g.steam.name);
+            log::line(&msg);
+            let _ = weak.upgrade_in_event_loop(move |ui| set_msg(&ui, msg, true));
+        }
+        found.extend(remotes.iter().filter_map(|m| Some((format!("gone:{}", crate::meta::info_key(&m.nexus_key.as_ref()?.0, m.nexus_key.as_ref()?.1)), gone(&info, m)?.into()))));
         for (c, n) in crate::curated::newer(&g) {
             let msg = tr!("Revision {n} of {} is out: profile menu › Collections.", "Saiu a revisão {n} de {}: menu do perfil › Coleções.", c.name);
             let _ = weak.upgrade_in_event_loop(move |ui| set_msg(&ui, msg, false));
         }
-        let n = found.len();
+        let n = found.keys().filter(|k| !k.starts_with("gone:") && !k.starts_with("old:")).count();
         ping(&weak, serde_json::Value::Object(found).to_string());
         if force {
             let _ = weak.upgrade_in_event_loop(move |ui| {
@@ -1506,6 +1521,7 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
         current: None,
         updates: Default::default(),
         deprecated: Default::default(),
+        gone: Default::default(),
         checked: Default::default(),
         icons: Default::default(),
         browse: Vec::new(),
@@ -2260,6 +2276,8 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
             let mut st = state.borrow_mut();
             let map: std::collections::HashMap<String, String> = serde_json::from_str(&json).unwrap_or_default();
             let (old, map): (Vec<_>, Vec<_>) = map.into_iter().partition(|(k, _)| k.starts_with("old:"));
+            let (gone, map): (Vec<_>, Vec<_>) = map.into_iter().partition(|(k, _)| k.starts_with("gone:"));
+            st.gone.extend(gone.into_iter().map(|(k, v)| (k[5..].to_string(), v)));
             st.deprecated.extend(old.into_iter().map(|(k, _)| k[4..].to_string()));
             let n = map.len();
             for (k, v) in map {

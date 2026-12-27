@@ -979,6 +979,9 @@ fn updates(g: &games::Game) -> Result<()> {
     let mut info = meta::load_info();
     nexus::refresh_info(&mut info, &list, false)?;
     let mut newer = 0;
+    for (m, what) in list.iter().filter_map(|m| Some((m, meta::of(&info, m)?.gone()?))) {
+        println!("{}: {what}", m.name);
+    }
     for m in &list {
         let Some(v) = meta::of(&info, m).and_then(|i| i.newer(m)) else { continue };
         newer += 1;

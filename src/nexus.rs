@@ -204,7 +204,6 @@ fn ask(query: &str, variables: serde_json::Value) -> Result<serde_json::Value> {
 
 /// Asks the Nexus again about the mods whose information is old (`all`: about every one), by
 /// `meta::info_key`: version, picture and, for a mod whose file is known, the files of its page. Many at once.
-/// What the site hides is left out.
 pub fn refresh_info(info: &mut std::collections::HashMap<String, crate::meta::NexusInfo>, mods: &[crate::mods::Mod], all: bool) -> Result<()> {
     use crate::meta::{self, NexusInfo, PageFile};
     // Domain and ID → the files that are installed of it.
@@ -221,7 +220,7 @@ pub fn refresh_info(info: &mut std::collections::HashMap<String, crate::meta::Ne
     for some in old.chunks(50) {
         let ids: Vec<_> = some.iter().map(|((d, id), _)| serde_json::json!({"gameDomain": d, "modId": id})).collect();
         let v = ask(
-            "query($ids: [CompositeDomainWithIdInput!]!, $count: Int) { legacyModsByDomain(ids: $ids, count: $count) { nodes { modId gameId version pictureUrl thumbnailUrl game { domainName } } } }",
+            "query($ids: [CompositeDomainWithIdInput!]!, $count: Int) { legacyModsByDomain(ids: $ids, count: $count) { nodes { modId gameId status version pictureUrl thumbnailUrl game { domainName } } } }",
             serde_json::json!({"ids": ids, "count": some.len()}),
         )?;
         let mut files = String::new();
@@ -235,7 +234,7 @@ pub fn refresh_info(info: &mut std::collections::HashMap<String, crate::meta::Ne
                 files += &format!(" m{}: modFiles(modId: {id}, gameId: {game}) {{ fileId groupId date version category }}", keys.len());
                 keys.push(key.clone());
             }
-            info.insert(key, NexusInfo { version: s("version"), picture: s("thumbnailUrl").or(s("pictureUrl")), fetched: crate::records::now(), files: Vec::new() });
+            info.insert(key, NexusInfo { version: s("version"), picture: s("thumbnailUrl").or(s("pictureUrl")), status: s("status").filter(|s| s != "published").unwrap_or_default(), fetched: crate::records::now(), files: Vec::new() });
         }
         if keys.is_empty() {
             continue;

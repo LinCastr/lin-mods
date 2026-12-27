@@ -102,6 +102,8 @@ export struct ModItem {
     options: bool,
     // Its author gave it up.
     deprecated: bool,
+    // What the Nexus did with its page.
+    gone: string,
     page: string,
     icon: image,
     has-icon: bool,
@@ -1227,8 +1229,8 @@ component ModRow inherits Rectangle {
                     }
                 }
             }
-            if item.deprecated: Text {
-                text: @tr("deprecated");
+            if item.deprecated || item.gone != "": Text {
+                text: item.gone != "" ? item.gone : @tr("deprecated");
                 color: Theme.warn;
                 font-size: 11px;
                 vertical-alignment: center;

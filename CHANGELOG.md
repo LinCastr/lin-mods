@@ -40,6 +40,7 @@
   Not tried in the games themselves.
 - What LOOT says about each plugin is beside it in the Plugins tab, and "Clean" opens xEdit on the ones that need it. Not tried with
   the real xEdit.
+- A mod whose page was removed or hidden on the Nexus is pointed out in the list, with one notice.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

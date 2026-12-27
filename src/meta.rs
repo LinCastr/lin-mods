@@ -71,6 +71,9 @@ pub struct NexusInfo {
     pub version: Option<String>,
     #[serde(default)]
     pub picture: Option<String>,
+    /// What the site did with its page, when it isn't open to everybody: "removed", "hidden" and others.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub status: String,
     #[serde(default)]
     pub fetched: u64,
     /// The files of its page, for the mods whose file is known.
@@ -92,6 +95,15 @@ pub struct PageFile {
 }
 
 impl NexusInfo {
+    /// For the user, when the page is gone.
+    pub fn gone(&self) -> Option<String> {
+        match self.status.as_str() {
+            "" => None,
+            "removed" | "wastebinned" => Some(tr!("removed from the Nexus", "removido do Nexus")),
+            _ => Some(tr!("hidden on the Nexus", "oculto no Nexus")),
+        }
+    }
+
     pub fn has_file(&self, id: u64) -> bool {
         self.files.iter().any(|f| f.id == id)
     }

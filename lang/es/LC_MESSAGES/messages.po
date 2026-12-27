@@ -2552,3 +2552,12 @@ msgstr "Lo que dice LOOT de {name}"
 
 msgid "Cleaning {name} with xEdit…"
 msgstr "Limpiando {name} con xEdit…"
+
+msgid "removed from the Nexus"
+msgstr "eliminado de Nexus"
+
+msgid "hidden on the Nexus"
+msgstr "oculto en Nexus"
+
+msgid "The pages of these mods of {} are closed: {names}. They stay installed. The site doesn't say why: it can be the author's choice, or a problem with the files."
+msgstr "Las páginas de estos mods de {} se cerraron: {names}. Siguen instalados. El sitio no dice por qué: puede ser decisión del autor, o un problema con los archivos."
