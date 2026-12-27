@@ -165,6 +165,7 @@ const TABLES: [(usize, &str, &str); 11] = [
 /// numbers land on something else, and the game crashes, often in the first scenes of a new one. This makes it write a
 /// table only as the game loads it, and forget it. In the four `OnTableLoaded`: `Add(loaded); ApplyAll();` first, a new
 /// list (or null) in the place of the copy of the table, and nothing at the end. Another version is left as it is.
+/// The author was told: https://github.com/RyoTune/P3R.CostumeFramework/issues/25
 fn mend_costumes(dll: &[u8]) -> Option<Vec<u8>> {
     let mut out = dll.to_vec();
     for (at, old, new) in TABLES {

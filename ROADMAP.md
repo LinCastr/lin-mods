@@ -57,7 +57,6 @@ No code solves these.
 
 | # | What | Who |
 | --- | --- | --- |
-| 67 | Tell the author of [P3R.CostumeFramework](https://github.com/RyoTune/P3R.CostumeFramework) about the crash that the app mends, and about `CostumeFaceAnimService`, which writes to the assets of every character when one loads: the same mistake, by reading, with no crash seen. (`PoseTableServiceBase` is right as it is: its tables are the mod's own and live as long as it needs them) | |
 | 74 | The Witcher 3: with three mods that change a script, the warning about the one that stays out names the first of the others, which may not be the one that changes the same place (`witcher::compare`) | |
 
 ## 6. Left out, and why
