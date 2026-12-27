@@ -4523,10 +4523,10 @@ fn starts_with_company_and_a_log() {
     assert!(run(&["start", "620", "optiscaler", "on"]).1.ends_with("\nPROTON_USE_OPTISCALER=1 gamemoderun %command% -novid\n"));
     assert!(!run(&["start", "620", "dlss", "on"]).0);
     let ask = |id: &str| format!(" (cd '{}' && SteamAppId={id} python3 -B -c 'import user_settings as u; print(u.user_settings.get(\"PROTON_LOG_DIR\", \"\"))')", proton.display());
-    // The game stays open for a moment, or the app would wait for it.
+    // The game is open until the log is there: what only asks for the folder counts as the game too, and closes before.
     let game = h.0.join(".local/share/Steam/steamapps/common/Portal 2/game-sleep");
-    let sleep = format!("cp \"$(command -v sleep)\" '{0}'\nexec '{0}' 1", game.display());
-    script("xdg-open", &format!("[ -z \"$({})\" ] || exit 1\necho said > \"$({})/steam-620.log\"\n{sleep}", ask("7"), ask("620")));
+    let open = format!("cp \"$(command -v sleep)\" '{0}'\n'{0}' 60 &", game.display());
+    script("xdg-open", &format!("{open}\n[ -z \"$({})\" ] && dir=$({}) && sleep 1 && echo said > \"$dir/steam-620.log\"\nkill $!", ask("7"), ask("620")));
     let (ok, out) = run(&["play", "620", "--log"]);
     assert!(ok, "{out}");
     assert_eq!(read(PathBuf::from(out.trim())), "said\n");
