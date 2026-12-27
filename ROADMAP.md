@@ -21,7 +21,6 @@ Nothing here is new code: it is trying what exists. 0.2.5 comes out after this, 
 
 | # | What | Who |
 | --- | --- | --- |
-| 1 | The Witcher 3 with the order of the mods, scripts joined | |
 | 2 | Red Dead Redemption 2 with real mods: `lml`, `.asi`, loose folders | |
 | 3 | Persona 3 Reload with FEMC through Reloaded-II: an All-Out Attack and a boss. The rest was tried on 2026-12-27: a day at the dorm, a social link, Tartarus and a whole battle with Personas | |
 | 4 | ELDEN RING through me3, with two mods that change the same tables. Copy the saves first | |
@@ -59,6 +58,7 @@ No code solves these.
 | # | What | Who |
 | --- | --- | --- |
 | 67 | Tell the author of [P3R.CostumeFramework](https://github.com/RyoTune/P3R.CostumeFramework) about the crash that the app mends, and about `CostumeFaceAnimService`, which writes to the assets of every character when one loads: the same mistake, by reading, with no crash seen. (`PoseTableServiceBase` is right as it is: its tables are the mod's own and live as long as it needs them) | |
+| 74 | The Witcher 3: with three mods that change a script, the warning about the one that stays out names the first of the others, which may not be the one that changes the same place (`witcher::compare`) | |
 
 ## 6. Left out, and why
 
@@ -89,4 +89,4 @@ Wabbajack, LOOT, Stardrop, RimSort, Irony, CKAN, BG3 Mod Manager, BSManager, Sat
 Faugus, Playnite, SteamTinkerLaunch, DLSS Swapper, OptiScaler Client and the Decky plugins for mods: what they say they do, and the most
 voted requests of each. They were read about, not run.
 
-Next free number: 74.
+Next free number: 75.

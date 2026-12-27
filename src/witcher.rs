@@ -35,6 +35,8 @@ struct Script {
     wraps: HashSet<String>,
     /// `has` as they come, also when they repeat.
     declares: Vec<String>,
+    /// All of it, without the spaces: two mods can change the same number, with the same names.
+    all: String,
 }
 
 struct Mod {
@@ -180,7 +182,7 @@ pub fn text(b: &[u8]) -> String {
 }
 
 fn script(t: &str) -> Script {
-    let mut s = Script::default();
+    let mut s = Script { all: t.split_whitespace().collect(), ..Script::default() };
     let b = t.as_bytes();
     let (mut i, mut last, mut note) = (0, "", "");
     while i < b.len() {
@@ -329,6 +331,12 @@ mod tests {
         let two = || vec![a_mod("modA", &[("gui/map.ws", &a)]), a_mod("modB", &[("gui/map.ws", &b)])];
         let same = |with: &str| Why::SameScript("map.ws".into(), with.into());
         assert_eq!(found(&two()), [("modA".into(), same("modB")), ("modB".into(), same("modA"))]);
+        // The same names, with another number or text.
+        let with = |n: &str| MAP.replace("Draw(", &format!("Draw({n}, "));
+        let numbers = |a: &str, b: &str| found(&[a_mod("modA", &[("gui/map.ws", &with(a))]), a_mod("modB", &[("gui/map.ws", &with(b))])]);
+        assert_eq!(numbers("60", "9000"), [("modA".into(), same("modB")), ("modB".into(), same("modA"))]);
+        assert_eq!(numbers("\"a\"", "\"b\"").len(), 2);
+        assert_eq!(numbers("60", " 60\r\n"), []);
         let mut joined = two();
         joined.push(a_mod("mod0000_MergedFiles", &[("gui/map.ws", MAP)]));
         assert_eq!(found(&joined), []);

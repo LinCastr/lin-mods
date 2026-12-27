@@ -5,7 +5,7 @@ tried in the game itself. These were, by somebody who played:
 
 | Game | When | What was tried |
 | --- | --- | --- |
-| The Witcher 3: Wild Hunt | 2026-12 | Mods of graphics |
+| The Witcher 3: Wild Hunt | 2026-12 | Mods of graphics. Three small mods that change the same two scripts, up to the main menu of version 5.02: joined, in two orders, and apart |
 | Red Dead Redemption 2 | 2026-12 | Script Hook and mods of several kinds |
 | Persona 3 Reload | 2026-12 | FEMC through Reloaded-II: the start of the game, a day at the dorm, Tartarus and a battle |
 
