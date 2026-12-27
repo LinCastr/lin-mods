@@ -47,7 +47,7 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 
 | # | What | Where it was seen, and why | Size | Who |
 | --- | --- | --- | --- | --- |
-| 68 | Popular games without a definition | Each of the ones left needs a tool or a step of its own: Mass Effect 1 and 3 (the originals), Diablo II: Resurrected (`-mod`, D2RMM), Fields of Mistria (its own installer), XCOM: Enemy Unknown and FINAL FANTASY XIII (patchers for Windows), Assassin's Creed Odyssey and Valhalla (Forger, Anvil), Divinity: Original Sin 2 (the first edition), Fallout: London | S each | |
+| 68 | Popular games without a definition | Each of the ones left needs a program for Windows that changes the game's own files, or a step of its own: Diablo II: Resurrected (one mod at a time with `-mod`; most are for D2RMM, which runs their scripts), XCOM: Enemy Unknown (Long War is an installer, the others need UPKUtils), FINAL FANTASY XIII, Assassin's Creed Odyssey and Valhalla (Forger, Anvil), Divinity: Original Sin 2 (the first edition, inside the other one). Textures of the first three Mass Effect need Mass Effect Modder | S each | |
 | 34 | [Archipelago](https://archipelago.gg) (randomizer between games) | [Zephyr](https://github.com/Prismo-Studio/Zephyr) has it built in. **?** Find out what is left for the app when the mod is already on Thunderstore | M | |
 
 ### Mods and profiles

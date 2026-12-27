@@ -243,7 +243,7 @@ Games without a loader work too when the app knows where their mods go:
   **Goat Simulator 3**, **SOULCALIBUR VI**, **RV There Yet?**, **Panicore** and other Unreal Engine games of Thunderstore
 - **Balatro** and **Risk of Rain Returns** (also from Thunderstore), **Project Zomboid**, **Slay the Spire 2**, **RimWorld**, **The Sims** 3 and 4, **Celeste** (with
   Everest), **Factorio**, **Cities: Skylines**, **Kerbal Space Program**, **Starbound**, **Kenshi**, **BATTLETECH**,
-  **Darkest Dungeon**, **Planet Zoo**, **Satisfactory**, **Hollow Knight**, **Beat Saber**, **My Summer Car** and **My Winter Car**, **Lobotomy Corporation**
+  **Darkest Dungeon**, **Planet Zoo**, **Satisfactory**, **Hollow Knight**, **Beat Saber**, **Fields of Mistria**, **My Summer Car** and **My Winter Car**, **Lobotomy Corporation**
 - **Stellaris**, **Crusader Kings III**, **Hearts of Iron IV**, **Europa Universalis IV**, **Victoria 3** and **Imperator: Rome**
 - **Grand Theft Auto** IV and V (ScriptHookV, ASI, .NET scripts and `mods`; what goes inside an `.rpf` needs OpenIV),
   **Red Dead Redemption**
@@ -252,7 +252,7 @@ Games without a loader work too when the app knows where their mods go:
   (with Reloaded-II), **Final Fantasy XV**
 - **God of War**, **Ghost of Tsushima**, **Horizon Zero Dawn**, **Batman: Arkham Knight**, **Dying Light** 1 and 2,
   **Prey**, **State of Decay** 1 and 2, **Crimson Desert** (`.asi` mods), **inZOI**, **theHunter: Call of the Wild**, **Neverwinter Nights 2**, **X Rebirth**, **Nioh 2**,
-  **Avatar: Frontiers of Pandora**, **Horizon Forbidden West**, **Mass Effect 2**, **Zoo Tycoon 2**
+  **Avatar: Frontiers of Pandora**, **Horizon Forbidden West**, the first three **Mass Effect** (2007, 2010 and 2012), **Zoo Tycoon 2**
 - **STAR WARS Jedi** Fallen Order and Survivor, **Ace Combat 7**, **Kingdom Hearts III**, **Code Vein**, **Sifu**,
   **Lies of P**, **WUCHANG**, **MechWarrior 5**, **DRAGON BALL** Z: Kakarot and Sparking! ZERO
 - **The Witcher** 1 and 2, **Knights of the Old Republic** I and II, **Dragon Age II**, **Vampire: Bloodlines**, **Divinity:

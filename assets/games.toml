@@ -516,6 +516,16 @@ roots = ["nativePC"]
 beside = { "dinput8.dll" = "" }
 dlls = ["dinput8.dll"]
 
+# A program puts the mods in the game's archive (see src/mistria.rs).
+[[game]]
+name = "Fields of Mistria"
+steam = [2142790]
+loader = "files"
+nexus = "fieldsofmistria"
+mods = "mods"
+marker = "manifest.toml"
+saves = ["AppData/Local/FieldsOfMistria"]
+
 [[game]]
 name = "RimWorld"
 steam = [294100]
@@ -1689,6 +1699,32 @@ mods = "BioGame/DLC"
 roots = ["BioGame"]
 markers = [{ has = "CookedPC", to = "BioGame/DLC" }]
 loose = { "Coalesced*.ini" = "BioGame/Config/PC/Cooked" }
+
+[[game]]
+name = "Mass Effect 3 (2012)"
+steam = [1238020]
+loader = "files"
+nexus = "masseffect3"
+mods = "BioGame/DLC"
+roots = ["BioGame", "Binaries"]
+markers = [{ has = "CookedPCConsole", to = "BioGame/DLC" }]
+loose = { "Coalesced*.bin" = "BioGame/CookedPCConsole" }
+beside = { "binkw32.dll" = "Binaries/Win32", "binkw23.dll" = "Binaries/Win32", "dinput8.dll" = "Binaries/Win32" }
+dlls = ["Binaries/Win32/binkw32.dll", "Binaries/Win32/dinput8.dll"]
+needs = [
+    { name = "DLC patcher (binkw32.dll)", mods = "BioGame/DLC/", has = ["Binaries/Win32/binkw23.dll"], page = "https://www.nexusmods.com/masseffect3/mods/373" },
+]
+
+[[game]]
+name = "Mass Effect (2007)"
+steam = [17460]
+loader = "files"
+nexus = "masseffect"
+mods = "DLC"
+roots = ["BioGame", "Binaries", "DLC"]
+markers = [{ has = "AutoLoad.ini", to = "DLC" }]
+beside = { "dinput8.dll" = "Binaries", "d3d9.dll" = "Binaries" }
+dlls = ["Binaries/dinput8.dll", "Binaries/d3d9.dll"]
 
 [[game]]
 name = "Zoo Tycoon 2"

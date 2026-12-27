@@ -2620,6 +2620,54 @@ fn rimworld_mods_are_folders() {
     assert!(g.join("Mods/CoolMod/1.6/Assemblies/a.dll").is_file() && g.join("Mods/FlatMod/Defs/a.xml").is_file());
 }
 
+/// A program puts the mods in the game's archive: here it is a script that writes their names in it.
+#[test]
+fn fields_of_mistria_gets_its_mods_on_play() {
+    use std::os::unix::fs::PermissionsExt;
+    let h = Home::new("mistria");
+    let g = h.game(2142790, "Fields of Mistria", &["FieldsOfMistria.exe", "Maybe.toml"]);
+    let archive = g.join("assets.zip");
+    fs::write(&archive, "the game's").unwrap();
+    let script = "#!/bin/sh\n[ \"$EXIT_ON_COMPLETE\" = true ] || exit 1\n[ -e broken ] && { echo 'no good mod'; exit 1; }\nif [ \"$1\" = --uninstall ]; then mv assets.bak assets.zip; else [ -e assets.bak ] || cp assets.zip assets.bak; ls mods > assets.zip; echo run >> ../runs; fi\n";
+    let files = serve(vec![("/cli".into(), script.into())]);
+    let release = format!(r#"{{"assets":[{{"name":"ModsOfMistriaInstaller-linux","browser_download_url":"{files}/no"}},{{"name":"ModsOfMistriaInstaller-cli-linux","browser_download_url":"{files}/cli"}}]}}"#);
+    let github = serve(vec![("/repos/Garethp/Mods-of-Mistria-Installer/releases/latest".into(), release.into())]);
+    fs::create_dir_all(h.0.join("bin")).unwrap();
+    // In the place of Steam: a "game" that is open for a moment.
+    fs::write(h.0.join("bin/xdg-open"), format!("#!/bin/sh\ncp \"$(command -v sleep)\" '{0}/game-sleep'\nexec '{0}/game-sleep' 0.5\n", g.display())).unwrap();
+    fs::set_permissions(h.0.join("bin/xdg-open"), fs::Permissions::from_mode(0o755)).unwrap();
+    let run = |args: &[&str], github: &str| {
+        let o = h.command(args).env("LINMODS_GITHUB", github).output().unwrap();
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    };
+    let play = || run(&["play", "2142790"], &github);
+    let runs = || fs::read_to_string(g.parent().unwrap().join("runs")).unwrap_or_default().lines().count();
+
+    play();
+    assert!(!h.0.join(".local/share/linmods/mistria").exists(), "nothing to do without mods");
+    run(&["install", "2142790", h.zip("Decor.zip", &[("Decor/manifest.toml", "name = \"Decor\""), ("Decor/a.png", "x")]).to_str().unwrap()], &github);
+    run(&["install", "2142790", h.zip("Hats.zip", &[("Hats/manifest.toml", "name = \"Hats\"")]).to_str().unwrap()], &github);
+    assert_eq!(runs(), 0);
+    play();
+    play();
+    assert_eq!((runs(), read(archive.clone()).as_str()), (1, "Decor\nHats\n"));
+    run(&["disable", "2142790", "Hats"], &github);
+    // Without a connection, the one that is here does it.
+    run(&["play", "2142790"], "http://127.0.0.1:9");
+    assert_eq!((runs(), read(archive.clone()).as_str()), (2, "Decor\n"));
+    // An update of the game takes the mods out.
+    fs::write(&archive, "an update").unwrap();
+    fs::remove_file(g.join("assets.bak")).unwrap();
+    fs::write(g.join("broken"), "").unwrap();
+    play();
+    assert_eq!(read(archive.clone()), "an update");
+    fs::remove_file(g.join("broken")).unwrap();
+    play();
+    assert_eq!((runs(), read(archive.clone()).as_str()), (3, "Decor\n"));
+    run(&["remove", "2142790", "Decor"], &github);
+    assert_eq!(read(archive), "an update");
+}
+
 #[test]
 fn reshade_goes_beside_the_program() {
     let h = Home::new("reshade");
@@ -4703,6 +4751,14 @@ fn more_games_know_where_their_mods_go() {
     let g = h.game(24980, "Mass Effect 2", &["Binaries/MassEffect2.exe"]);
     install("24980", "Weapons.zip", &["DLC_EXP_MdrnWpn/CookedPC/a.pcc", "DLC_EXP_MdrnWpn/Mount.dlc"]);
     install("24980", "Fuel.zip", &["Coalesced.ini", "readme.txt"]);
+    let third = h.game(1238020, "Mass Effect 3", &["BIOGame/DLC/DLC_CON_END/a.sfar", "Binaries/Win32/MassEffect3.exe"]);
+    install("1238020", "Powers.zip", &["DLC_CON_BPPack1/CookedPCConsole/a.pcc", "DLC_CON_BPPack1/Mount.dlc"]);
+    let (_, needs) = h.run(&["mods", "1238020"]);
+    install("1238020", "Patch.zip", &["binkw32.dll", "binkw23.dll"]);
+    assert!(third.join("BIOGame/DLC/DLC_CON_BPPack1/CookedPCConsole/a.pcc").is_file() && third.join("Binaries/Win32/binkw23.dll").is_file(), "{needs}");
+    let first = h.game(17460, "Mass Effect", &["Binaries/MassEffect.exe", "BioGame/CookedPC/a.u"]);
+    install("17460", "Recalibrated.zip", &["DLC_MOD_Recal/AutoLoad.ini", "DLC_MOD_Recal/CookedPC/a.sfm"]);
+    assert!(first.join("DLC/DLC_MOD_Recal/CookedPC/a.sfm").is_file());
     assert!(g.join("BioGame/DLC/DLC_EXP_MdrnWpn/Mount.dlc").is_file() && g.join("BioGame/Config/PC/Cooked/Coalesced.ini").is_file());
     h.game(2738630, "NWN2", &["nwn2.exe"]);
     let docs = prefix(&h, 2738630).join("drive_c/users/steamuser/Documents/Neverwinter Nights 2");

@@ -165,6 +165,7 @@ pub fn not_started(g: &Game) -> Option<&'static str> {
 /// Brings the launcher and the .ini in line with the mods that are on. The caller holds the
 /// game's lock.
 pub fn sync(g: &Game) -> Result<()> {
+    crate::mistria::undo(g)?;
     if crate::reloaded::applies(g) {
         crate::reloaded::sync(g)?;
     }

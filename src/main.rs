@@ -52,6 +52,7 @@ mod me3;
 mod meta;
 mod migrate;
 mod mod_settings;
+mod mistria;
 mod mods;
 mod news;
 mod needs;

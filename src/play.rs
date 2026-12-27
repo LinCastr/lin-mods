@@ -14,7 +14,7 @@ pub fn run(g: &Game) -> Result<()> {
 
 /// Starts the game as it is and waits until it closes.
 pub fn start(g: &Game) -> Result<()> {
-    if let Err(e) = crate::reloaded::before_play(g).and_then(|()| bethesda::prepare(g)).and_then(|()| crate::rimworld::before_play(g)) {
+    if let Err(e) = crate::reloaded::before_play(g).and_then(|()| bethesda::prepare(g)).and_then(|()| crate::rimworld::before_play(g)).and_then(|()| crate::mistria::before_play(g)) {
         log::line(&format!("settings of {}: {e:#}", g.steam.name));
     }
     copy_saves(g);

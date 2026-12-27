@@ -90,6 +90,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/rimworld.rs` | RimWorld: writes the mods that are on, in order, to `ModsConfig.xml`, by what they say and the Community-Rules-Database. Also says what replaces abandoned ones (Use This Instead). |
 | `src/hades.rs` | Hades: reads `modfile.txt`, changes the game's files (Lua, SJSON, CSV) and keeps the clean ones (`Records::edited`). |
 | `src/darktide.rs` | Darktide: has the loader's own program (in Proton) make the game load the mods, after every update of it. |
+| `src/mistria.rs` | Fields of Mistria: gets Mods of Mistria Installer (for Linux) and runs it before "Play", when the mods or the game changed. |
 | `src/reloaded.rs` | Reloaded-II: its mods in `Reloaded-II/Mods/`, what they need (GitHub, GameBanana, its NuGet site), .NET in the prefix, `ReloadedII.json` and `AppConfig.json`. |
 | `src/me3.rs` | ELDEN RING, Nightreign, Armored Core VI, Sekiro and Dark Souls III: downloads me3, writes its profile (`me3/<appid>/`), joins the tables, texts and events of the mods, and starts the game with it. |
 | `src/regulation.rs` | Reads, writes and merges `regulation.bin` by row and field, with a `Kit` for each game: `assets/eldenring*`, `nightreign*` and `armoredcore6*` (made by `packaging/eldenring.py` from Smithbox's definitions). |

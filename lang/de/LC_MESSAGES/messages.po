@@ -2810,3 +2810,6 @@ msgstr "Das Spiel und seine Mods sehen ihre Ordner und die von Steam, aber nicht
 
 msgid "{} has no mods for this version of the game yet"
 msgstr "{} hat noch keine Mods für diese Version des Spiels"
+
+msgid "The mods go into the game when you press \"Play\"."
+msgstr "Die Mods kommen ins Spiel, wenn du auf „Spielen“ klickst."
