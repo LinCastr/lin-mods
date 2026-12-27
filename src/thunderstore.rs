@@ -376,10 +376,10 @@ fn community_in(schema: &serde_json::Value, game: &SteamGame) -> Option<String> 
     schema["games"].as_object()?.iter().find_map(|(key, g)| {
         // Games of other launchers go by name.
         let same_name = game.other.is_some() && g["meta"]["displayName"].as_str().is_some_and(|n| plain(n) == name);
-        let on_steam = game.other.is_none() && g["distributions"]
-            .as_array()?
-            .iter()
-            .any(|d| d["platform"] == "steam" && d["identifier"].as_str() == Some(id.as_str()));
+        // Half of the games only have their stores in the part for r2modman.
+        let lists = std::iter::once(&g["distributions"]).chain(g["r2modman"].as_array().into_iter().flatten().map(|r| &r["distributions"]));
+        let on_steam = game.other.is_none()
+            && lists.filter_map(|l| l.as_array()).flatten().any(|d| d["platform"] == "steam" && d["identifier"].as_str() == Some(id.as_str()));
         if !on_steam && !same_name {
             return None;
         }
@@ -517,11 +517,14 @@ mod tests {
             "peak": {"distributions": [{"platform": "steam", "identifier": "3527290"}],
                      "r2modman": [{"packageIndex": "https://thunderstore.io/c/peak/api/v1/package-listing-index/"}]},
             "other": {"meta": {"displayName": "Other: Game"}, "distributions": [{"platform": "epic-games-store", "identifier": "3527290"}]},
-            "ror2": {"distributions": [{"platform": "steam", "identifier": "632360"}]}
+            "ror2": {"distributions": [{"platform": "steam", "identifier": "632360"}]},
+            "blue-prince": {"distributions": [], "r2modman": [{"distributions": [{"platform": "steam", "identifier": "1569580"}]}]},
+            "none": {"r2modman": null}
         }});
         let steam = |appid| SteamGame { appid, name: "Other Game".into(), dir: PathBuf::new(), other: None };
         assert_eq!(community_in(&schema, &steam(3527290)).as_deref(), Some("peak"));
         assert_eq!(community_in(&schema, &steam(632360)).as_deref(), Some("ror2"));
+        assert_eq!(community_in(&schema, &steam(1569580)).as_deref(), Some("blue-prince"));
         assert_eq!(community_in(&schema, &steam(1)), None);
         // From another launcher: by name.
         let epic = crate::launchers::Launcher { name: "Heroic", run: Vec::new(), prefix: None, exe: None };

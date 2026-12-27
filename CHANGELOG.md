@@ -27,6 +27,8 @@
 - [Hexium](https://hexium.gg), a site with mods for Valheim, Risk of Rain 2 and a dozen other games, in the Browse tab: search, install
   with what each mod needs (also from Thunderstore), updates, versions and what changed.
 - Thunderstore's list of Valheim opens again in the Browse tab: it had grown past what the app could read.
+- 207 more games have their mods from Thunderstore in the Browse tab, among them Blue Prince, Cairn and Among Us 3D: the site keeps
+  the number of these games in another place of its list.
 - "When the game starts", in the Tools tab and as `linmods start`: GameMode, MangoHud and Gamescope for each game. The app makes the
   launch option, which you paste in Steam.
 - "Play with the log", in the same tab and as `linmods play <game> --log`: one start with Proton's log, which opens when the game closes.
