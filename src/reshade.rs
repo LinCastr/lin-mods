@@ -24,15 +24,22 @@ const PACKS: &[(&str, &str, &str)] = &[
 ];
 /// The ones that most of the others need.
 const STANDARD: (&str, &str) = ("crosire/reshade-shaders", "refs/heads/slim");
+/// The folder of the effects, beside the game.
+pub const SHADERS: &str = "reshade-shaders";
 
 pub struct Offer {
     pub name: &'static str,
     pub what: String,
 }
 
-/// Only where its files can be a mod: in the other games what isn't of the loader isn't in the list.
+/// Is it one of the mods made here? In games with a loader, they are the only ones that aren't in its folders.
+pub fn is_ours(r: &records::Record) -> bool {
+    r.nexus.is_none() && r.thunderstore.is_none() && (r.name == NAME || PACKS.iter().any(|(n, ..)| *n == r.name))
+}
+
+/// Only where Windows' .dll files work, and Steam's Proton is what runs it.
 pub fn offers(g: &Game) -> Vec<Offer> {
-    if g.loader != Loader::Files || !g.steam.uses_proton() || g.steam.other.is_some() {
+    if !g.steam.uses_proton() || g.steam.other.is_some() {
         return Vec::new();
     }
     let recs = records::load(g.steam.appid);
@@ -98,7 +105,7 @@ fn place_of(rel: &Path) -> Option<PathBuf> {
     let parts: Vec<String> = rel.iter().map(|p| p.to_string_lossy().to_string()).collect();
     let i = parts.iter().position(|p| ["shaders", "textures"].iter().any(|k| p.eq_ignore_ascii_case(k)))?;
     let kind = if parts[i].eq_ignore_ascii_case("shaders") { "Shaders" } else { "Textures" };
-    (i + 1 < parts.len()).then(|| Path::new("reshade-shaders").join(kind).join(parts[i + 1..].iter().collect::<PathBuf>()))
+    (i + 1 < parts.len()).then(|| Path::new(SHADERS).join(kind).join(parts[i + 1..].iter().collect::<PathBuf>()))
 }
 
 /// The files of a pack, each with its place beside the program.
@@ -131,7 +138,8 @@ pub fn get(g: &Game, name: &str, progress: &mut dyn FnMut(u64, u64)) -> Result<S
         bail!("{}", tr!("open {} once so its Windows folder is created, then try again", "abra {} uma vez para a pasta do Windows dele ser criada e tente de novo", g.steam.name));
     }
     let mut pe = Pe::open(&g.dir().join(&exe)).with_context(|| exe.display().to_string())?;
-    let dll = dll_for(&pe.imports())?;
+    // Stardew Valley only loads what it draws with once it is open, and that is OpenGL.
+    let dll = if g.loader == Loader::Smapi { "opengl32" } else { dll_for(&pe.imports())? };
     let to = beside.join(format!("{dll}.dll"));
     if exists(&g.dir().join(Names::new(g.dir()).fit(&to))) {
         bail!("{}", tr!("there is already a {} in the folder of the game, from another mod: ReShade needs its place", "já existe um {} na pasta do jogo, de outro mod: o ReShade precisa do lugar dele", format!("{dll}.dll")));

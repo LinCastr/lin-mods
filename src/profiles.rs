@@ -49,7 +49,7 @@ struct Unit {
     key: String,
     id: String,
     on: bool,
-    /// Its record, in a game without a loader.
+    /// Its record, when it goes on and off file by file.
     record: Option<usize>,
 }
 
@@ -58,7 +58,7 @@ fn units(g: &Game, recs: &Records) -> Vec<Unit> {
         let unit = |(i, r): (usize, &records::Record)| Unit { key: format!("#{}", r.uid), id: mods::id_of(r), on: r.off.is_none(), record: Some(i) };
         return recs.mods.iter().enumerate().map(unit).collect();
     }
-    mods::list(g).into_iter().map(|m| Unit { key: m.id.clone(), id: m.id, on: m.enabled, record: None }).collect()
+    mods::list(g).into_iter().map(|m| Unit { record: mods::by_files(g, recs, &m.id), key: m.id.clone(), id: m.id, on: m.enabled }).collect()
 }
 
 /// Gives a number to the records that have none.

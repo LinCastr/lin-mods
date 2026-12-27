@@ -593,7 +593,7 @@ fn properties(g: &Game, id: &str) -> Option<(String, Vec<PropRow>)> {
     add(tr!("Size", "Tamanho"), tr!("{} in {files} files", "{} em {files} arquivos", human_size(bytes)));
     add(tr!("Location", "Local"), path.display().to_string());
     let recs = crate::records::load(g.steam.appid);
-    let owner = if g.loader == games::Loader::Files { recs.mods.iter().position(|r| r.name == m.name) } else { recs.owner(&format!("{}/{}", g.mods_rel(), id)) };
+    let owner = mods::by_files(g, &recs, id).or_else(|| recs.owner(&format!("{}/{}", g.mods_rel(), id)));
     if let Some(r) = owner.map(|i| &recs.mods[i]) {
         add(tr!("Installed on", "Instalado em"), date(r.installed_at));
         add(tr!("From file", "Do arquivo"), r.archive.clone());

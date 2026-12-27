@@ -2554,6 +2554,26 @@ fn reshade_goes_beside_the_program() {
     let (ok, out) = run(&["tools", "292030", "get", "ReShade: SweetFX"]);
     assert!(ok, "{out}");
     assert_eq!(read(g.join("bin/x64/reshade-shaders/Shaders/SweetFX/LumaSharpen.fx")), "l");
+    // In a game with a loader, whose list is what is in the loader's folder.
+    let u = h.game(3527290, "PEAK", &["PEAK.exe", "UnityPlayer.dll", "UnityCrashHandler64.exe", "winhttp.dll", "BepInEx/core/b.dll", "BepInEx/plugins/Own.dll"]);
+    fs::write(u.join("PEAK.exe"), program(&["UnityPlayer.dll"])).unwrap();
+    fs::write(prefix(&h, 3527290).join("user.reg"), "WINE REGISTRY Version 2\n").unwrap();
+    let (ok, out) = run(&["tools", "3527290", "get", "ReShade"]);
+    assert!(ok && u.join("dxgi.dll").is_file(), "{out}");
+    let list = h.ok(&["mods", "3527290"]);
+    assert!(list.contains("ReShade") && list.contains("Own"), "{list}");
+    assert!(h.ok(&["files", "3527290", "ReShade"]).contains("on   dxgi.dll"));
+    h.ok(&["disable", "3527290", "ReShade"]);
+    assert!(!u.join("dxgi.dll").exists() && !u.join("reshade-shaders").exists());
+    h.ok(&["profiles", "3527290", "new", "Plain"]);
+    h.ok(&["enable", "3527290", "ReShade"]);
+    assert_eq!(read(u.join("dxgi.dll")), "sixty-four");
+    h.ok(&["profiles", "3527290", "use", ""]);
+    assert!(!u.join("dxgi.dll").exists(), "it was off in the other profile");
+    h.ok(&["profiles", "3527290", "use", "Plain"]);
+    assert!(u.join("dxgi.dll").exists());
+    h.ok(&["remove", "3527290", "ReShade"]);
+    assert!(!u.join("dxgi.dll").exists() && u.join("BepInEx/plugins/Own.dll").is_file() && !h.ok(&["mods", "3527290"]).contains("ReShade"));
     h.ok(&["remove", "292030", "ReShade: SweetFX"]);
     h.ok(&["remove", "292030", "ReShade"]);
     assert!(!g.join("bin/x64/dxgi.dll").exists() && !g.join("bin/x64/reshade-shaders").exists());

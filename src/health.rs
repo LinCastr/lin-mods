@@ -98,7 +98,7 @@ pub fn check(g: &Game) -> Vec<Damage> {
         // Nobody misses settings and texts.
         let gone: Vec<String> = r.files.iter().filter(mine).filter(|f| !there(f) && !Path::new(f).extension().is_some_and(is_setting)).cloned().collect();
         // The list of the other loaders is what is in their folder: a mod that isn't there was deleted on purpose.
-        if g.loader != Loader::Files && gone.len() == r.files.iter().filter(mine).count() {
+        if g.loader != Loader::Files && !crate::reshade::is_ours(r) && gone.len() == r.files.iter().filter(mine).count() {
             continue;
         }
         let taken: Vec<String> = in_place(&recs, i)
@@ -140,5 +140,5 @@ pub fn verify(g: &Game) -> (Vec<Damage>, String) {
 /// What the list calls the mod of this record.
 fn id(g: &Game, r: &Record) -> String {
     let unit = || r.files.iter().find_map(|f| f.strip_prefix(g.mods_rel())?.strip_prefix('/').map(|u| u.split('/').next().unwrap_or(u).to_string()));
-    if g.loader == Loader::Files { crate::mods::id_of(r) } else { unit().unwrap_or_else(|| r.name.clone()) }
+    if g.loader == Loader::Files || crate::reshade::is_ours(r) { crate::mods::id_of(r) } else { unit().unwrap_or_else(|| r.name.clone()) }
 }
