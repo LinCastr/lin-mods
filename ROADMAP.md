@@ -25,7 +25,6 @@ Nothing here is new code: it is trying what exists. 0.2.5 comes out after this, 
 | 2 | Red Dead Redemption 2 with real mods: `lml`, `.asi`, loose folders | |
 | 3 | Persona 3 Reload with FEMC through Reloaded-II, battles included | |
 | 4 | ELDEN RING through me3, with two mods that change the same tables. Copy the saves first | |
-| 5 | In the window: click on a mod's name, "Include dependencies", right-click menu, drag and drop | |
 | 6 | Fix what shows up, then publish. Updaters up to 0.2.4 refuse the repository's new address: those people have to download 0.2.5 by hand, and the notes should say so | |
 
 ## 2. Decided

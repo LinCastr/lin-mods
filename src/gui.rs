@@ -4,7 +4,7 @@ use crate::thunderstore::Store;
 use crate::games::{self, Game};
 use crate::{config, desktop, downloads, gamebanana, install, ipc, loaders, log, mods, nexus, steam, theme};
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::process::Command;
 use std::rc::Rc;
@@ -2519,7 +2519,14 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
     {
         let (weak, state) = (ui.as_weak(), state.clone());
         let last = RefCell::new(None);
+        let waited = Cell::new(0);
         watch_timer.start(slint::TimerMode::Repeated, std::time::Duration::from_secs(2), move || {
+            // The rows are made again, and an open menu would go with its row: wait for it, up to 30 s.
+            if waited.get() < 15 && weak.upgrade().is_some_and(|ui| ui.global::<Keys>().get_popup()) {
+                waited.set(waited.get() + 1);
+                return;
+            }
+            waited.set(0);
             let st = state.borrow();
             let Some(g) = st.game() else { return };
             let stamp = |p: PathBuf| std::fs::metadata(p).and_then(|m| m.modified()).ok();

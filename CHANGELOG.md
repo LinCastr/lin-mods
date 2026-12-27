@@ -176,6 +176,7 @@
 - Fixed: long notices were cut, and went under the scrollbar.
 - Fixed: SMAPI downloaded from the Nexus said that it had no manifest.json. Now it installs SMAPI.
 - Fixed: removing a mod after an update of the game brought back the old version of the game's files.
+- Fixed: the menu of a mod could close by itself right after a change, and the click did nothing.
 - A new icon.
 
 ## 0.2.4
