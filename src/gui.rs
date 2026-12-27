@@ -197,6 +197,7 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
     tools_tab::refresh(ui, g);
     profile_menu::refresh(ui, g);
     hunt_prompt::refresh(ui, g);
+    ui.set_vcrun_missing(crate::proton::wants_vcrun(g));
     let mut all = mods::list(g);
     saves_menu::watch(g, &all);
     let community = crate::thunderstore::community_cached(&g.steam);
@@ -298,7 +299,6 @@ fn select(ui: &AppWindow, state: &mut State, i: usize) {
     ui.set_game_name(g.steam.name.clone().into());
     show_status(ui, g);
     ui.set_game_on_steam(g.steam.other.is_none());
-    ui.set_vcrun_missing(g.steam.uses_proton() && g.installed_loader.is_some() && crate::proton::vcrun_missing(&g.steam));
     let missing = if g.installed_loader.is_none() { g.loader.label() } else if crate::me3::missing(g) { crate::me3::NAME } else { "" };
     ui.set_game_missing_loader(missing.into());
     let appid = g.steam.appid;

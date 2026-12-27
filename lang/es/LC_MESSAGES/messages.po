@@ -2387,3 +2387,27 @@ msgstr "solo {tool} instala este tipo de mod: añádelo en la pestaña Herramien
 
 msgid "Thunderstore packages are for BepInEx and MelonLoader games"
 msgstr "Los paquetes de Thunderstore son para juegos con BepInEx y MelonLoader"
+
+msgid "The game closed inside {file}, which is of this mod. Look for a new version of it, or turn it off to see if the game stops closing."
+msgstr "El juego se cerró dentro de {file}, que es de este mod. Busca una versión nueva, o desactívalo para ver si el juego deja de cerrarse."
+
+msgid "The game was using something of {file} when it closed. It may not be the cause."
+msgstr "El juego estaba usando algo de {file} cuando se cerró. Puede que no sea la causa."
+
+msgid "The game closed by itself, and the report doesn't name a mod: {what}"
+msgstr "El juego se cerró solo, y el informe no nombra ningún mod: {what}"
+
+msgid "This version closes the game on Linux. Version {works} fixed it: update the mod."
+msgstr "Esta versión cierra el juego en Linux. La versión {works} lo corrigió: actualiza el mod."
+
+msgid "It has programs for Windows, which the game's version for Linux can't load. To use it, choose a Proton in the game's properties on Steam (Compatibility)."
+msgstr "Tiene programas para Windows, que la versión del juego para Linux no puede cargar. Para usarlo, elige un Proton en las propiedades del juego en Steam (Compatibilidad)."
+
+msgid "The game closed by itself"
+msgstr "El juego se cerró solo"
+
+msgid "it needs Microsoft's Visual C++ to load, which the game doesn't have here yet: \"Install Visual C++\", on the game's page"
+msgstr "necesita el Visual C++ de Microsoft para cargar, y el juego aún no lo tiene aquí: \"Instalar Visual C++\", en la página del juego"
+
+msgid "{h:?} has to be a path inside the game folder"
+msgstr "{h:?} tiene que ser una ruta dentro de la carpeta del juego"

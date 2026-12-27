@@ -3,7 +3,7 @@
 
 # One more at each change of this file: installed copies read the list of the repository, and
 # leave it out when it is older than the one they came with.
-revision = 4
+revision = 5
 
 [[game]]
 name = "Stardew Valley"
@@ -93,8 +93,8 @@ roots = ["Data"]
 inside = ["*.esp", "*.esm", "*.esl", "*.bsa", "meshes", "textures", "scripts", "interface", "sound", "music", "seq", "strings", "skse", "calientetools", "shadersfx", "video", "mcm", "lodsettings", "grass", "pbrtextures", "shaders", "nemesis_engine"]
 settings = ["Documents/My Games/Skyrim Special Edition/Skyrim.ini", "Documents/My Games/Skyrim Special Edition/SkyrimPrefs.ini", "Documents/My Games/Skyrim Special Edition/SkyrimCustom.ini"]
 saves = ["Documents/My Games/Skyrim Special Edition/Saves"]
-beside = { "enbseries.ini" = "", "enbseries/" = "", "d3d11.dll" = "", "d3d9.dll" = "", "dinput8.dll" = "", "reshade-shaders/" = "" }
-dlls = ["dinput8.dll"]
+beside = { "enbseries.ini" = "", "enbseries/" = "", "d3d11.dll" = "", "d3d9.dll" = "", "dinput8.dll" = "", "d3dx9_42.dll" = "", "reshade-shaders/" = "" }
+dlls = ["dinput8.dll", "d3dx9_42.dll"]
 needs = [
     { name = "SKSE64", mods = "Data/SKSE/Plugins/", has = ["skse64_loader.exe"], page = "https://skse.silverlock.org/" },
 ]
@@ -780,8 +780,8 @@ roots = ["Data"]
 inside = ["*.esp", "*.esm", "*.esl", "*.bsa", "meshes", "textures", "scripts", "interface", "sound", "music", "seq", "strings", "skse", "calientetools", "shadersfx", "video", "mcm", "lodsettings", "grass", "pbrtextures", "shaders", "nemesis_engine"]
 settings = ["Documents/My Games/Skyrim VR/SkyrimVR.ini", "Documents/My Games/Skyrim VR/SkyrimPrefs.ini", "Documents/My Games/Skyrim VR/SkyrimCustom.ini"]
 saves = ["Documents/My Games/Skyrim VR/Saves"]
-beside = { "enbseries.ini" = "", "enbseries/" = "", "d3d11.dll" = "", "d3d9.dll" = "", "dinput8.dll" = "", "reshade-shaders/" = "" }
-dlls = ["dinput8.dll"]
+beside = { "enbseries.ini" = "", "enbseries/" = "", "d3d11.dll" = "", "d3d9.dll" = "", "dinput8.dll" = "", "d3dx9_42.dll" = "", "reshade-shaders/" = "" }
+dlls = ["dinput8.dll", "d3dx9_42.dll"]
 needs = [
     { name = "SKSEVR", mods = "Data/SKSE/Plugins/", has = ["sksevr_loader.exe"], page = "https://skse.silverlock.org/" },
 ]
@@ -2551,6 +2551,7 @@ nexus = "mafia2"
 mods = "pc"
 roots = ["pc"]
 
+# Atlus' older engine: the mods are Reloaded-II's, and nothing else is copied.
 [[game]]
 name = "Persona 5 Royal"
 steam = [1687950]

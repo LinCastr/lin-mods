@@ -202,6 +202,24 @@ pub fn vcrun_missing(g: &SteamGame) -> bool {
     g.other.is_none() && prefix(g).is_some_and(|p| is_wine_dll(&p.join("drive_c/windows/system32/vcruntime140.dll")))
 }
 
+/// Does something there need the runtime? The loaders of Unity games do, and so does any mod that is code; the other
+/// games have it of their own when they need it.
+pub fn wants_vcrun(g: &Game) -> bool {
+    let code = || crate::records::load(g.steam.appid).mods.iter().any(|r| r.off.is_none() && has_code(&r.files));
+    g.steam.uses_proton() && g.installed_loader.is_some() && (g.loader != crate::games::Loader::Files || code()) && vcrun_missing(&g.steam)
+}
+
+fn has_code(files: &[String]) -> bool {
+    files.iter().any(|f| [".dll", ".asi"].iter().any(|e| f.to_lowercase().ends_with(e)))
+}
+
+/// For the end of an install in Skyrim and Fallout, whose plugins are made with it: without it the extender says "fatal
+/// error occurred while loading plugin".
+pub fn vcrun_warning(g: &Game, files: &[String]) -> Option<String> {
+    let plugin = |f: &String| f.to_lowercase().contains("se/plugins/") && has_code(std::slice::from_ref(f));
+    (crate::plugins::kind(g).is_some() && files.iter().any(plugin) && wants_vcrun(g)).then(|| tr!("it needs Microsoft's Visual C++ to load, which the game doesn't have here yet: \"Install Visual C++\", on the game's page", "ele precisa do Visual C++ da Microsoft para carregar, e o jogo ainda não tem aqui: \"Instalar Visual C++\", na página do jogo"))
+}
+
 pub fn have(cmd: &str) -> bool {
     std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(cmd).is_file()))
 }
