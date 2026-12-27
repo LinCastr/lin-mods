@@ -2393,6 +2393,13 @@ fn witcher_scripts_are_joined() {
     assert!(read(ours.clone()).contains("Hide( 2 )"));
     h.ok(&["disable", "292030", "Three"]);
     assert_eq!(h.ok(&["scripts", "292030"]).trim(), "Map.ws: One, Two");
+    // With three, the one that is named is the one that changes the same line, and not the first of the others.
+    install("Zed", "Hide( 1 )", "Hide( 8 )");
+    assert_eq!(h.ok(&["scripts", "292030"]).trim(), "Map.ws: Zed, Two");
+    let out = h.ok(&["problems", "292030"]);
+    let one = out.lines().find(|l| l.contains("One: ")).unwrap_or_default();
+    assert!(one.contains("Zed") && !one.contains("Two"), "{out}");
+    h.ok(&["disable", "292030", "Zed"]);
     // An update of the game reaches the joined script the next time that something looks.
     fs::write(&game, format!("// new\r\n{base}")).unwrap();
     h.ok(&["scripts", "292030", "join"]);

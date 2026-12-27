@@ -53,7 +53,7 @@ pub fn check(g: &Game) -> Vec<Problem> {
     }
     let mods = mods(g);
     let game = if mods.is_empty() { Scripts::new() } else { read(&g.dir().join(SCRIPTS)) };
-    let mut out = if game.is_empty() { Vec::new() } else { compare(&game, &mods, &joined(g)) };
+    let mut out = if game.is_empty() { Vec::new() } else { compare(&game, &mods, &joined(g), &|f, a, b| crate::join::clash(g, f, a, b)) };
     let recs = records::load(g.steam.appid);
     let names = names(&recs);
     for folder in crate::folders::off_in_game(g) {
@@ -75,7 +75,7 @@ fn joined(g: &Game) -> BTreeMap<String, Vec<String>> {
 /// The folders that the game won't take, not even alone.
 pub fn unfit(g: &Game) -> Vec<String> {
     let mods: Vec<Mod> = mods(g).into_iter().filter(|m| m.folder != OURS).collect();
-    let found = compare(&read(&g.dir().join(SCRIPTS)), &mods, &BTreeMap::new());
+    let found = compare(&read(&g.dir().join(SCRIPTS)), &mods, &BTreeMap::new(), &|_, _, _| false);
     let wrong = |m: &&Mod| found.iter().any(|p| p.name == m.name && matches!(p.why, Why::Scripts(_)));
     mods.iter().filter(wrong).map(|m| m.folder.clone()).collect()
 }
@@ -88,7 +88,7 @@ pub fn unknown(g: &Game, scripts: &[(&str, &str)]) -> Vec<String> {
         let one = Mod { name: OURS.into(), folder: OURS.into(), scripts: [(rel.to_lowercase(), script(t))].into() };
         // Only this script, but knowing the functions that the mods bring.
         let more: Vec<Mod> = others.iter().map(|m| Mod { name: m.name.clone(), folder: m.folder.clone(), scripts: m.scripts.iter().filter(|(f, _)| !game.contains_key(*f)).map(|(f, s)| (f.clone(), s.clone())).collect() }).collect();
-        compare(&game, &more.into_iter().chain([one]).collect::<Vec<_>>(), &BTreeMap::new()).iter().any(|p| p.name == OURS)
+        compare(&game, &more.into_iter().chain([one]).collect::<Vec<_>>(), &BTreeMap::new(), &|_, _, _| false).iter().any(|p| p.name == OURS)
     };
     scripts.iter().filter(bad).map(|(rel, _)| rel.to_string()).collect()
 }
@@ -223,7 +223,9 @@ fn script(t: &str) -> Script {
     s
 }
 
-fn compare(game: &Scripts, mods: &[Mod], joined: &BTreeMap<String, Vec<String>>) -> Vec<Problem> {
+/// `clash`: whether two folders change the same place of a script. It takes long, so it is only asked when the mod
+/// to name isn't clear.
+fn compare(game: &Scripts, mods: &[Mod], joined: &BTreeMap<String, Vec<String>>, clash: &dyn Fn(&str, &str, &str) -> bool) -> Vec<Problem> {
     let known: HashSet<&String> = game.values().flat_map(|s| &s.words).collect();
     let added: HashSet<&String> = mods.iter().flat_map(|m| m.scripts.values()).flat_map(|s| &s.has).collect();
     let mut owners: HashMap<&String, usize> = HashMap::new();
@@ -243,7 +245,11 @@ fn compare(game: &Scripts, mods: &[Mod], joined: &BTreeMap<String, Vec<String>>)
         for (file, s) in &m.scripts {
             let twin = |o: &&Mod| o.name != m.name && o.folder != MERGED && o.folder != OURS && o.scripts.get(file).is_some_and(|t| t != s);
             if same.is_none() && m.folder != MERGED && !is_joined(m, file) && !done(file) {
-                same = mods.iter().find(twin).map(|o| Why::SameScript(file.rsplit('/').next().unwrap_or(file).into(), o.name.clone()));
+                let mut twins: Vec<&Mod> = mods.iter().filter(twin).collect();
+                // The ones whose changes the game uses come first.
+                twins.sort_by_key(|o| !is_joined(o, file));
+                let other = twins.iter().find(|o| twins.len() > 1 && clash(file, &o.folder, &m.folder)).or(twins.first());
+                same = other.map(|o| Why::SameScript(file.rsplit('/').next().unwrap_or(file).into(), o.name.clone()));
             }
             if !used(m, file) {
                 continue;
@@ -291,7 +297,7 @@ mod tests {
     }
 
     fn found(mods: &[Mod]) -> Vec<(String, Why)> {
-        compare(&scripts(&[("gui/map.ws", MAP), ("gui/hud.ws", HUD)]), mods, &BTreeMap::new()).into_iter().map(|p| (p.name, p.why)).collect()
+        compare(&scripts(&[("gui/map.ws", MAP), ("gui/hud.ws", HUD)]), mods, &BTreeMap::new(), &|_, _, _| false).into_iter().map(|p| (p.name, p.why)).collect()
     }
 
     fn wrong(names: &str) -> Why {
@@ -345,7 +351,9 @@ mod tests {
         three.push(a_mod("modC", &[("gui/map.ws", &MAP.replace("Draw(", "NewName("))]));
         three.push(a_mod(OURS, &[("gui/map.ws", MAP)]));
         let done = [("gui/map.ws".to_string(), vec!["moda".to_string(), "modb".into()])].into();
-        let found = compare(&scripts(&[("gui/map.ws", MAP), ("gui/hud.ws", HUD)]), &three, &done);
-        assert_eq!(found.into_iter().map(|p| (p.name, p.why)).collect::<Vec<_>>(), [("modC".into(), same("modA"))]);
+        let found = |clash: &dyn Fn(&str, &str, &str) -> bool| compare(&scripts(&[("gui/map.ws", MAP), ("gui/hud.ws", HUD)]), &three, &done, clash).into_iter().map(|p| (p.name, p.why)).collect::<Vec<_>>();
+        assert_eq!(found(&|_, _, _| false), [("modC".into(), same("modA"))]);
+        // The one named is the one that changes the same place.
+        assert_eq!(found(&|f, a, b| (f, a, b) == ("gui/map.ws", "modb", "modc")), [("modC".into(), same("modB"))]);
     }
 }

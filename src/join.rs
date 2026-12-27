@@ -180,6 +180,14 @@ fn join(base: &str, mods: &[&str]) -> (String, Vec<usize>) {
     (lines.write(&all).join("\r\n") + "\r\n", inside)
 }
 
+/// Whether two folders change the same place of a script of the game, so that only one of them can be in the joined one.
+pub fn clash(g: &Game, rel: &str, one: &str, other: &str) -> bool {
+    let read = |scripts: PathBuf| Some(witcher::text(&fs::read(ws_files(&scripts).into_iter().find(|(f, _)| f.eq_ignore_ascii_case(rel))?.1).ok()?));
+    let of = |folder: &str| read(["mods", folder, "content", "scripts"].iter().try_fold(g.dir().to_path_buf(), |d, n| inside(&d, n))?);
+    let (Some(base), Some(a), Some(b)) = (read(g.dir().join(SCRIPTS)), of(one), of(other)) else { return false };
+    join(&base, &[&a, &b]).1.len() < 2
+}
+
 /// Written as the game's own script is.
 fn encode(text: &str, like: &[u8]) -> Vec<u8> {
     let wide = |mark: [u8; 2], f: fn(u16) -> [u8; 2]| mark.into_iter().chain(text.encode_utf16().flat_map(f)).collect();

@@ -57,7 +57,6 @@ No code solves these.
 
 | # | What | Who |
 | --- | --- | --- |
-| 74 | The Witcher 3: with three mods that change a script, the warning about the one that stays out names the first of the others, which may not be the one that changes the same place (`witcher::compare`) | |
 | 75 | Kingdom Come: Deliverance takes the spaces out of the names in `mod_order.txt`, so the app writes no order when a folder of a mod has one, and the Order tab changes nothing: install these folders without the spaces (`install::marked`) | |
 
 ## 6. Left out, and why
