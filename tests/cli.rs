@@ -3554,3 +3554,19 @@ fn archives_are_listed_or_stay_packed() {
     h.ok(&["install", "365360", outer.to_str().unwrap()]);
     assert_eq!(fs::read(g.join("data/mod_y.zip")).unwrap(), inner);
 }
+
+/// Persona 5 Royal takes the mods of Reloaded-II, and nothing else.
+#[test]
+fn persona_5_royal_uses_reloaded() {
+    let h = Home::new("p5r");
+    let g = h.game(1687950, "P5R", &[]);
+    fs::write(g.join("P5R.exe"), program(&["KERNEL32.dll", "WINMM.dll"])).unwrap();
+    fs::create_dir_all(prefix(&h, 1687950).join("drive_c/users/steamuser")).unwrap();
+    let mod_of = |app: &str| h.zip(&format!("{app}.zip"), &[("ModConfig.json", &format!("{{\"ModId\": \"m\", \"ModName\": \"M\", \"SupportedAppId\": [\"{app}\"], \"ModDependencies\": []}}")), ("P5REssentials/CPK/a.txt", "x")]);
+    let (ok, out) = h.run(&["install", "1687950", mod_of("p5r.exe").to_str().unwrap()]);
+    assert!(!ok && out.contains("Reloaded-II") && out.contains("--get"), "{out}");
+    let (ok, out) = h.run(&["install", "1687950", mod_of("p3r.exe").to_str().unwrap()]);
+    assert!(!ok && out.contains("for another game"), "{out}");
+    let (ok, out) = h.run(&["install", "1687950", h.zip("loose.zip", &[("data/a.bin", "x")]).to_str().unwrap()]);
+    assert!(!ok && out.contains("nothing in this archive"), "{out}");
+}

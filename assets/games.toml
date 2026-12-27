@@ -3,7 +3,7 @@
 
 # One more at each change of this file: installed copies read the list of the repository, and
 # leave it out when it is older than the one they came with.
-revision = 3
+revision = 4
 
 [[game]]
 name = "Stardew Valley"
@@ -2550,3 +2550,19 @@ loader = "files"
 nexus = "mafia2"
 mods = "pc"
 roots = ["pc"]
+
+[[game]]
+name = "Persona 5 Royal"
+steam = [1687950]
+loader = "files"
+nexus = "persona5royal"
+gamebanana = 16951
+mods = "Reloaded-II/Mods"
+
+[[game]]
+name = "Persona 4 Golden"
+steam = [1113000]
+loader = "files"
+nexus = "persona4golden"
+gamebanana = 17755
+mods = "Reloaded-II/Mods"

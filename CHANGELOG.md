@@ -9,6 +9,8 @@
   the README. Not tried in the games themselves.
 - The versions for Linux of Baldur's Gate 3 (the Steam Deck's), XCOM 2, Civilization VI, Total War: WARHAMMER III and THREE
   KINGDOMS: the mods go to the folders that they read, which aren't the Windows ones. Not tried in the games themselves.
+- Persona 5 Royal and Persona 4 Golden, with Reloaded-II, which the app gets by itself as in Persona 3 Reload. Not tried in the
+  games themselves.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that
