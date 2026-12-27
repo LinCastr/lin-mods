@@ -2732,3 +2732,9 @@ msgstr "El launcher de Paradox usa una lista de mods propia. Con una opción de 
 
 msgid "Its author doesn't say that it works in version {version} of the game. {by} goes on with it."
 msgstr "Su autor no dice que funcione en la versión {version} del juego. {by} lo continúa."
+
+msgid " (there is a newer version, which Steam didn't download yet)"
+msgstr " (hay una versión más nueva, que Steam todavía no ha descargado)"
+
+msgid "Steam has nothing from the Workshop for {}."
+msgstr "Steam no tiene nada de Workshop para {}."

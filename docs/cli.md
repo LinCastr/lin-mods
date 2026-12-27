@@ -39,6 +39,7 @@ plugins <game> sort             put them in the order LOOT suggests
 generated <game>                list the files that mods created while you played
 restore <game>                  send everything the app installed to the trash
 deps <game>                     list missing dependencies (SMAPI, and the Nexus with a key)
+workshop <game>                 what Steam keeps for a game, from the Steam Workshop
 worked <game> yes|no            print the address of a form to say that mods work in a game, or not
 updates <game>                  check the game's mods for new versions
 endorse <game> <mod> on|off     endorse a mod of the Nexus with your account

@@ -92,6 +92,7 @@ mod web;
 mod without;
 mod witcher;
 mod worked;
+mod workshop;
 
 use anyhow::{Context, Result, bail};
 use std::path::Path;
@@ -152,6 +153,7 @@ Mods
   check <game>                    find the files of the mods that are gone, or changed since
   restore <game>                  send everything the app installed to the trash
   deps <game>                     list missing dependencies (SMAPI, and the Nexus with a key)
+  workshop <game>                 what Steam keeps for a game, from the Steam Workshop
   worked <game> yes|no            print the address of a form to say that mods work in a game, or not
   updates <game>                  check the game's mods for new versions
   news <game> <mod>               what its author says that changed since the installed version
@@ -707,6 +709,23 @@ fn run(args: &[String]) -> Result<()> {
                 }
                 hunt::Step::Found(_, name) => println!("{}", tr!("The problem goes away without {name}. The mods are as they were.", "O problema some sem {name}. Os mods estão como antes.")),
                 hunt::Step::NotOne => println!("{}", tr!("No mod alone causes it: it may be two together, or the game itself. The mods are as they were.", "Nenhum mod sozinho causa isso: podem ser dois juntos, ou o próprio jogo. Os mods estão como antes.")),
+            }
+        }
+        ("workshop", [q]) => {
+            let g = game(q)?;
+            // Without the names, the numbers.
+            if workshop::is_due(&g)
+                && let Err(e) = workshop::learn(&g)
+            {
+                eprintln!("{e:#}");
+            }
+            let all = workshop::list(&g);
+            if all.is_empty() {
+                println!("{}", tr!("Steam has nothing from the Workshop for {}.", "A Steam não tem nada da Oficina para {}.", g.steam.name));
+            }
+            for i in all {
+                let old = if i.old { tr!(" (there is a newer version, which Steam didn't download yet)", " (há uma versão mais nova, que a Steam ainda não baixou)") } else { String::new() };
+                println!("{}{old}  {}", i.name, workshop::page(i.id));
             }
         }
         ("worked", [q, how @ ("yes" | "no")]) => {

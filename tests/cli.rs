@@ -4297,6 +4297,23 @@ fn starts_with_company_and_a_log() {
     assert_eq!(read(proton.join("user_settings.py")), "mine");
 }
 
+/// What Steam keeps is only shown, by the names of its site.
+#[test]
+fn shows_the_steam_workshop() {
+    let h = Home::new("workshop");
+    let g = h.game(294100, "RimWorld", &["RimWorldLinux"]);
+    assert!(h.ok(&["workshop", "294100"]).contains("nothing from the Workshop"));
+    let dir = g.parent().unwrap().parent().unwrap().join("workshop");
+    fs::create_dir_all(&dir).unwrap();
+    let one = |id: u32| format!("\t\t\"{id}\"\n\t\t{{\n\t\t\t\"size\"\t\t\"2048\"\n\t\t\t\"timeupdated\"\t\t\"100\"\n\t\t}}\n");
+    fs::write(dir.join("appworkshop_294100.acf"), format!("\"AppWorkshop\"\n{{\n\t\"appid\"\t\t\"294100\"\n\t\"WorkshopItemsInstalled\"\n\t{{\n{}{}{}\t}}\n}}\n", one(7), one(8), one(9))).unwrap();
+    let said = r#"{"response":{"publishedfiledetails":[{"publishedfileid":"7","title":"Zoo","time_updated":100},{"publishedfileid":"8","title":"Ants","time_updated":200},{"publishedfileid":"9","result":9}]}}"#;
+    let site = serve(vec![("/".into(), said.into())]);
+    let out = String::from_utf8(h.command(&["workshop", "294100"]).env("LINMODS_WORKSHOP", &site).output().unwrap().stdout).unwrap();
+    let lines: Vec<&str> = out.lines().map(|l| l.split("  ").next().unwrap()).collect();
+    assert_eq!(lines, ["9", "Ants (there is a newer version, which Steam didn't download yet)", "Zoo"]);
+}
+
 #[test]
 fn answers_other_programs() {
     let h = Home::new("json");

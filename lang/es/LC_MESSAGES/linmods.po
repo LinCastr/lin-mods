@@ -797,3 +797,12 @@ msgstr "Funcionó"
 
 msgid "It didn't"
 msgstr "No funcionó"
+
+msgid "Steam didn't download the new version yet"
+msgstr "Steam todavía no ha descargado la versión nueva"
+
+msgid "From the Steam Workshop"
+msgstr "De Steam Workshop"
+
+msgid "Steam downloads these and keeps them up to date. To take one out, unsubscribe on its page."
+msgstr "Steam los descarga y los mantiene al día. Para quitar uno, cancela la suscripción en su página."

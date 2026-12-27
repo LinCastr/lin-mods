@@ -32,6 +32,7 @@ mod settings_tab;
 mod tools_tab;
 mod update_check;
 mod versions_prompt;
+mod workshop_list;
 
 struct State {
     games: Vec<Game>,
@@ -216,6 +217,7 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
     plugins_tab::refresh(ui, g);
     settings_tab::refresh(ui, g);
     tools_tab::refresh(ui, g);
+    workshop_list::refresh(ui, g);
     profile_menu::refresh(ui, g);
     hunt_prompt::refresh(ui, g);
     ui.set_mods_aside(crate::without::is_aside(g));
