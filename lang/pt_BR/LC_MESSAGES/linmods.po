@@ -728,3 +728,6 @@ msgstr "Abrir o último"
 
 msgid "Play with the log"
 msgstr "Jogar com o log"
+
+msgid "Compare with another…"
+msgstr "Comparar com outro…"

@@ -10,6 +10,7 @@ mod bsa;
 mod broken;
 mod browse;
 mod collections;
+mod compare;
 mod config;
 mod crash;
 mod curated;
@@ -120,6 +121,8 @@ Mods
   profiles <game> use|delete <name>
   profiles <game> menu on|off     an entry in the applications menu that opens the game with the
                                   profile in use
+  profiles <game> compare <name>|<code>|<file.r2z>
+                                  what is on here and not there, and the other way around
   play <game> [profile]           open the game, going to the profile first
   play <game> --without-mods      open it once without mods, which come back when it closes
   play <game> --log               open it once with Proton's log on, and say where the log is
@@ -456,6 +459,15 @@ fn run(args: &[String]) -> Result<()> {
         ("profiles", [q, "own", what @ ("settings" | "saves"), on @ ("on" | "off")]) => {
             let what = if *what == "saves" { sets::What::Saves } else { sets::What::Settings };
             sets::set_own(&game(q)?, what, *on == "on")?;
+        }
+        ("profiles", [q, "compare", with]) => {
+            let g = game(q)?;
+            let list = if profile_code::is_code(with) { Some(profile_code::fetch(with)?) } else if Path::new(with).is_file() { Some(profile_code::read_file(Path::new(with))?) } else { None };
+            let (d, whose) = match &list {
+                Some(p) => (compare::with_list(&g, p), p.name.as_str()),
+                None => (compare::with_profile(&g, with)?, *with),
+            };
+            println!("{}", d.text(whose));
         }
         ("profiles", [q, "rename", name, new]) => profiles::rename(&game(q)?, name, new)?,
         ("profiles", [q, what @ ("new" | "use" | "delete" | "merge"), rest @ ..]) => {

@@ -2462,3 +2462,30 @@ msgstr "El registro se abre cuando el juego se cierre."
 
 msgid "Copied. In the window of Steam, paste it in \"Launch options\", over what is there."
 msgstr "Copiado. En la ventana de Steam, pégalo en «Opciones de lanzamiento», encima de lo que haya."
+
+msgid "The same mods are on in both ({})."
+msgstr "Los mismos mods están activados en los dos ({})."
+
+msgid "Only in {whose} ({}):"
+msgstr "Solo en {whose} ({}):"
+
+msgid "Only here ({}):"
+msgstr "Solo aquí ({}):"
+
+msgid "Another version there ({}):"
+msgstr "Otra versión allí ({}):"
+
+msgid "The same in both: {}."
+msgstr "Iguales en los dos: {}."
+
+msgid "Compare {} with…"
+msgstr "Comparar {} con…"
+
+msgid "The list of somebody else…"
+msgstr "La lista de otra persona…"
+
+msgid "{} and {name}"
+msgstr "{} y {name}"
+
+msgid "Turn on what is missing"
+msgstr "Activar lo que falta"

@@ -44,6 +44,8 @@ pub enum Pending {
     /// Start a profile: its name and how it starts are in the dialog.
     NewProfile,
     RenameProfile(String),
+    /// Turn on the mods of this profile too.
+    MergeProfile(String),
     DeleteProfile(String),
     /// Options of a program of the "Tools" tab.
     ToolOptions(std::path::PathBuf),
@@ -653,6 +655,7 @@ pub fn confirm_accept(ui: &AppWindow, state: &mut State) {
         Some(Pending::Import) => super::import_list::run(ui, state, &ui.get_confirm_value()),
         Some(Pending::NewProfile) => super::profile_menu::create(ui, state),
         Some(Pending::RenameProfile(name)) => super::profile_menu::rename(ui, state, &name),
+        Some(Pending::MergeProfile(name)) => super::profile_menu::merge(ui, state, name),
         Some(Pending::DeleteProfile(name)) => super::profile_menu::delete(ui, state, name),
         Some(Pending::ToolOptions(p)) => super::tools_tab::set_options(ui, state, p),
         Some(Pending::Share) => super::profile_menu::share(ui, state),

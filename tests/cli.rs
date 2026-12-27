@@ -1644,6 +1644,12 @@ fn a_list_goes_to_a_new_profile() {
     assert_eq!((g.join("BepInEx/plugins/Owner-Cool").exists(), g.join("BepInEx/plugins/Owner-Other").exists(), read(cfg.clone())), (true, false, "theirs".into()));
     h.ok(&["profiles", "peak", "use", "Default"]);
     assert_eq!((g.join("BepInEx/plugins/Owner-Other").exists(), read(cfg)), (true, "mine".into()));
+    // Against that profile, and against lists of somebody else.
+    let compare = |with: &str| h.ok(&["profiles", "peak", "compare", with]);
+    assert_eq!(compare("Friends"), "Only here (1):\n  Other\n\nThe same in both: 1.\n");
+    assert_eq!(compare(z.to_str().unwrap()), compare("Friends"));
+    let newer = h.zip("Newer.r2z", &[("export.r2x", &list.replace("minor: 0", "minor: 2")), ("linmods.json", r#"{"nexus":[{"domain":"peak","mod_id":7,"file_id":8,"name":"Far","optional":false}],"others":["other"]}"#)]);
+    assert_eq!(compare(newer.to_str().unwrap()), "Only in Friends (1):\n  Far\n\nAnother version there (1):\n  Cool  1.0.0 → 1.2.0\n\nThe same in both: 1.\n");
     h.ok(&["profile", "peak", z.to_str().unwrap(), "--new"]);
     assert!(h.ok(&["profiles", "peak"]).starts_with("* Friends 2\n"));
 

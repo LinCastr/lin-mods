@@ -404,6 +404,7 @@ pub fn list_ready(ui: &AppWindow, state: &mut State) {
                 text += "\n\n";
                 text += &tr!("The ones from the Nexus are downloaded with your account; with a free one, their pages open one at a time.", "Os do Nexus são baixados com a sua conta; com uma gratuita, as páginas abrem uma de cada vez.");
             }
+            text += &format!("\n\n{}", crate::compare::with_list(&p.0, &p.1).text(&title));
             browse_tab::confirm(ui, state, &title, &text, &tr!("Install", "Instalar"), Pending::Profile(p));
             return ask_where(ui);
         }

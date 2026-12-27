@@ -701,6 +701,7 @@ component ProfilePicker inherits Rectangle {
     callback own(string, bool);
     callback share();
     callback merge();
+    callback compare();
     in property <bool> has-collections;
     callback collections();
     callback save-copies();
@@ -825,6 +826,10 @@ component ProfilePicker inherits Rectangle {
                 if root.has-collections: MenuItem {
                     text: @tr("Collections…");
                     clicked => { root.collections(); }
+                }
+                MenuItem {
+                    text: @tr("Compare with another…");
+                    clicked => { root.compare(); }
                 }
                 if root.names.length > 1: MenuItem {
                     text: @tr("Add the mods of another…");
@@ -3518,6 +3523,7 @@ export component AppWindow inherits Window {
     callback own-set(string, bool);
     callback share-profile();
     callback merge-profile();
+    callback compare-profile();
     in property <bool> has-collections;
     callback show-collections();
     callback show-save-copies();
@@ -3830,6 +3836,7 @@ export component AppWindow inherits Window {
                                 own-settings: root.own-settings;
                                 own-saves: root.own-saves;
                                 merge => { root.merge-profile(); }
+                                compare => { root.compare-profile(); }
                                 has-collections: root.has-collections;
                                 collections => { root.show-collections(); }
                                 save-copies => { root.show-save-copies(); }

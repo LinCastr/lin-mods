@@ -67,6 +67,19 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
         versions_prompt::show(&ui, &mut st, &title, items, Pick::Merge(names));
     });
     let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_compare_profile(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        let mut st = st.borrow_mut();
+        let Some(mut names) = st.game().map(profiles::names) else { return };
+        let title = tr!("Compare {} with…", "Comparar {} com…", names.remove(0));
+        if names.is_empty() {
+            return compare(&ui, &mut st, None);
+        }
+        let mut items: Vec<PickItem> = names.iter().map(|n| PickItem { title: n.into(), ..Default::default() }).collect();
+        items.push(PickItem { title: tr!("The list of somebody else…", "A lista de outra pessoa…").into(), ..Default::default() });
+        versions_prompt::show(&ui, &mut st, &title, items, Pick::Compare(names));
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
     ui.on_toggle_menu_entry(move || {
         let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game().cloned()) else { return };
         let on = !profiles::in_menu(&g);
@@ -188,6 +201,17 @@ pub fn share(ui: &AppWindow, state: &State) {
             }
         });
     });
+}
+
+/// What two profiles have of different. `None`: a list to import, whose dialog says it.
+pub fn compare(ui: &AppWindow, state: &mut State, name: Option<&String>) {
+    let Some(name) = name else { return super::import_list::ask(ui, state) };
+    let Some(g) = state.game() else { return };
+    match crate::compare::with_profile(g, name) {
+        Err(e) => set_msg(ui, format!("{e:#}"), true),
+        Ok(d) if d.missing.is_empty() => set_msg(ui, d.text(name), false),
+        Ok(d) => browse_tab::confirm(ui, state, &tr!("{} and {name}", "{} e {name}", ui.get_profile()), &d.text(name), &tr!("Turn on what is missing", "Ligar o que falta"), Pending::MergeProfile(name.clone())),
+    }
 }
 
 pub fn merge(ui: &AppWindow, state: &State, name: String) {

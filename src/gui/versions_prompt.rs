@@ -17,6 +17,8 @@ pub enum Pick {
     Group(Vec<String>),
     /// The profile whose mods come to this one.
     Merge(Vec<String>),
+    /// The profile to compare with this one; the last row is for a list of somebody else.
+    Compare(Vec<String>),
     /// The collection to update or finish.
     Collection(Vec<collections::Link>),
     /// A list of Wabbajack's gallery.
@@ -177,6 +179,7 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
             Some(Pick::Version(appid, mut list)) if (i as usize) < list.len() => install(&ui, &st.borrow(), appid, list.swap_remove(i as usize)),
             Some(Pick::Group(ids)) => super::labels_menu::picked(&ui, &mut st.borrow_mut(), ids, i as usize),
             Some(Pick::Merge(names)) if (i as usize) < names.len() => super::profile_menu::merge(&ui, &st.borrow(), names[i as usize].clone()),
+            Some(Pick::Compare(names)) => super::profile_menu::compare(&ui, &mut st.borrow_mut(), names.get(i as usize)),
             Some(Pick::Collection(mut all)) if (i as usize) < all.len() => super::import_list::collection(&ui, &mut st.borrow_mut(), all.swap_remove(i as usize)),
             Some(Pick::Gallery(mut all)) if (i as usize) < all.len() => super::import_list::gallery_picked(&ui, &st.borrow(), all.swap_remove(i as usize)),
             Some(Pick::Saves(all)) => super::saves_menu::picked(&ui, &mut st.borrow_mut(), &all, i as usize),

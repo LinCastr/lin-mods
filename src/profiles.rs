@@ -323,6 +323,17 @@ pub fn delete(g: &Game, name: &str) -> Result<Option<String>> {
     Ok(None)
 }
 
+/// Ids of the mods that are on in a profile.
+pub fn on_in(g: &Game, name: &str) -> Result<BTreeSet<String>> {
+    let recs = records::load(g.steam.appid);
+    let key = find(&recs, name)?;
+    let all = units(g, &recs).into_iter();
+    Ok(match recs.profiles.get(&key) {
+        Some(p) => all.filter(|u| p.on.contains(&u.key)).map(|u| u.id).collect(),
+        None => all.filter(|u| u.on).map(|u| u.id).collect(),
+    })
+}
+
 /// Is there an entry in the applications menu that opens the game with the profile in use?
 pub fn in_menu(g: &Game) -> bool {
     desktop::has_profile(g, &records::load(g.steam.appid).profile)

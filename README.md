@@ -118,6 +118,8 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
   settings and saves. The mods are on disk once.
 - **A profile in the applications menu**: an entry that opens the game with it. `linmods play <game> [profile]`
   does the same.
+- **Compare** a profile with another, or with somebody else's code or file: what is missing, what is extra and what has another
+  version.
 - **Copies of the saves** every time the mods change, to go back to when a mod breaks one. Almost 10,000 games of
   Steam, with the places from [Ludusavi](https://github.com/mtkennerly/ludusavi-manifest) and PCGamingWiki.
 - **Share** a profile as a code or a file. Codes from r2modman and the Thunderstore app work here, and

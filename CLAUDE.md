@@ -127,6 +127,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/collections.rs` | Nexus collections: link, list (GraphQL, no key), what is missing. |
 | `src/profiles.rs` | Profiles: the one in use is what is on disk, the others are lists in the record. `enter` changes everything in one `Deploy`. |
 | `src/profile_code.rs` | Thunderstore profile codes (r2modman): reads the list and settings, installs the exact versions. |
+| `src/compare.rs` | What is on in one list of mods and not in another: a profile, a code or a file (.r2z). |
 | `src/r2modman.rs` | Import an r2modman profile into the game folder. |
 | `src/gui/browse_tab.rs` | The Browse tab and the confirmation dialog. |
 | `src/gui/replace_prompt.rs` | Installs that stop to ask (`Stop`), "Replace files of other mods?" and "Restore to vanilla". |
