@@ -8,6 +8,7 @@ tried in the game itself. These were, by somebody who played:
 | The Witcher 3: Wild Hunt | 2026-12 | Mods of graphics. Three small mods that change the same two scripts, up to the main menu of version 5.02: joined, in two orders, and apart |
 | Red Dead Redemption 2 | 2026-12 | Script Hook and mods of several kinds |
 | Kingdom Come: Deliverance | 2026-12 | Two small mods that change the same text, in both orders, up to the main menu of version 1.9.8; eight mods of the Nexus, seen loading in the game's log |
+| Persona 5 Royal | 2026-12 | A mod of the title through Reloaded-II and Persona Essentials, with the 14 mods that it needs: the title screen, the menu and the list of saves. Not played further |
 | Persona 3 Reload | 2026-12 | FEMC through Reloaded-II: the start of the game, a day at the dorm, Tartarus and a battle |
 
 A game that isn't here isn't known not to work: nobody said yet.

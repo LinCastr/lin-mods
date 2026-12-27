@@ -2841,6 +2841,7 @@ roots = ["pc"]
 # Atlus' older engine: the mods are Reloaded-II's, and nothing else is copied.
 [[game]]
 name = "Persona 5 Royal"
+tried = "2026-12"
 steam = [1687950]
 loader = "files"
 nexus = "persona5royal"
