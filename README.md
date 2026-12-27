@@ -257,6 +257,8 @@ Games without a loader work too when the app knows where their mods go:
   **Avatar: Frontiers of Pandora**, **Horizon Forbidden West**, the first three **Mass Effect** (2007, 2010 and 2012), **Zoo Tycoon 2**
 - **STAR WARS Jedi** Fallen Order and Survivor, **Ace Combat 7**, **Kingdom Hearts III**, **Code Vein**, **Sifu**,
   **Lies of P**, **WUCHANG**, **MechWarrior 5**, **DRAGON BALL** Z: Kakarot and Sparking! ZERO
+- **Diablo II: Resurrected** (one mod at a time, or many with D2RMM), **Assassin's Creed** Origins, Odyssey and Valhalla (with
+  Forger), **XCOM: Enemy Unknown**
 - **The Witcher** 1 and 2, **Knights of the Old Republic** I and II, **Dragon Age II**, **Vampire: Bloodlines**, **Divinity:
   Original Sin 2**, **Pillars of Eternity II**, **Grim Dawn**, **XCOM 2** (War of the Chosen), **X4**, **Anno 1800**,
   **Jurassic World Evolution** 1 to 3, **Mount & Blade: Warband**, **Total War** WARHAMMER III, THREE KINGDOMS and ATTILA
@@ -270,7 +272,7 @@ Games without a loader work too when the app knows where their mods go:
   Adventure: All-Star Battle R**, **NARUTO** Storm 4 and Storm Connections, **METAL GEAR RISING**
 - **Silent Hill 2** and **f**, **Resident Evil** HD Remaster and 4 (2005), **Onimusha: Way of the Sword**, **Tomb Raider**
   (2013) and I-III Remastered
-- **Final Fantasy** X/X-2, XII and XVI, **Dragon Quest XI S**, **Tales of Arise**, **Bloodstained**
+- **Final Fantasy** X/X-2, XII, XIII (the three of them; most mods need Nova Chrysalia) and XVI, **Dragon Quest XI S**, **Tales of Arise**, **Bloodstained**
 - **The Outer Worlds** 1 and 2, **Avowed**, **Pillars of Eternity**, **GreedFall**, **Divinity: Original Sin**, **Gothic 1
   Remake**, **The Blood of Dawnwalker**, **REMNANT II**
 - **Manor Lords**, **Subnautica 2**, **Coral Island**, **Abiotic Factor**, **Bellwright**, **Half Sword**, **Windrose**,

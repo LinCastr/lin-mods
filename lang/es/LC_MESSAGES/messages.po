@@ -2843,3 +2843,12 @@ msgstr "La app avisa cuando esta lista cambie."
 
 msgid "They left the list, and go off: {}."
 msgstr "Salieron de la lista, y se apagan: {}."
+
+msgid "{} is what puts it in the game: open it in the Tools tab now, and again when you turn the mod on or off"
+msgstr "quien lo pone en el juego es {}: ábrelo en la pestaña Herramientas ahora, y de nuevo cuando actives o desactives el mod"
+
+msgid "the game starts with one of its mods at a time, the one in the launch option on Steam: {}"
+msgstr "el juego se abre con uno de los mods a la vez, el de la opción de lanzamiento de Steam: {}"
+
+msgid "this mod is for the first edition of the game (Classic), not for the Definitive Edition: look for its file on the mod's page"
+msgstr "este mod es para la primera edición del juego (Classic), no para la Definitive Edition: busca su archivo en la página del mod"

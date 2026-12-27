@@ -238,6 +238,9 @@ pub struct Marker {
     /// Two folders with the same name are two mods, not versions of one: both go in, with the folder above in the name.
     #[serde(default)]
     pub all: bool,
+    /// The folder takes the name of what was found in it, without the extension: "Zander.mpq" is only read in "Zander".
+    #[serde(default)]
+    pub named: bool,
 }
 
 /// Mods with files like `mods` ("folder/" or "*.ext") need `name`, which is there when one of
@@ -249,9 +252,13 @@ pub struct Need {
     pub mods: String,
     pub has: Vec<String>,
     pub page: String,
+    /// It is a program, which the player has to open for the mods to go into the game.
+    #[serde(default)]
+    pub opens: bool,
 }
 
 /// With `has` in the game folder, Steam must start `with` instead of `program`. Without them, only `args` or `before` are added.
+/// A `*` in `has` is the name of a folder, the same in all of it, and `args` says it to the game: "mods/*/*.mpq", "-mod *".
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Launch {
@@ -266,6 +273,20 @@ pub struct Launch {
     /// A script of the game folder that starts the game, for a version for Linux: "./<before> %command%".
     #[serde(default)]
     pub before: String,
+}
+
+impl Launch {
+    /// What the `*` of `has` stands for in the game folder: its mods, of which the game starts with one.
+    pub fn names(&self, dir: &Path) -> Vec<String> {
+        let Some((start, _)) = self.has.split_once("/*") else { return Vec::new() };
+        let there = |rel: &str| dir.join(crate::deploy::Names::new(dir).fit(Path::new(rel)));
+        let folders = fs::read_dir(there(start)).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().to_string());
+        // It becomes part of a command.
+        let plain = |n: &String| n.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c));
+        let mut names: Vec<String> = folders.filter(plain).filter(|n| there(&self.has.replace('*', n)).exists()).collect();
+        names.sort();
+        names
+    }
 }
 
 #[derive(Deserialize)]
@@ -303,7 +324,10 @@ fn check(games: Vec<GameDef>) -> Result<Vec<GameDef>> {
                 true => l.program.is_empty() && !(l.args.is_empty() && l.before.is_empty()),
                 false => is_safe(&l.with) && !l.program.is_empty() && !l.program.contains('/'),
             };
-            if !is_safe(&l.has) || !known || !(l.before.is_empty() || is_safe(&l.before)) || ![&l.program, &l.with, &l.args, &l.before].into_iter().all(|s| plain(s)) {
+            let each = l.has.contains('*');
+            // The name of a folder is only for what is written after the game's program.
+            let known = known && (!each || l.has.contains("/*") && l.with.is_empty() && l.before.is_empty());
+            if !is_safe(&l.has) || !known || !(l.before.is_empty() || is_safe(&l.before)) || ![&l.program, &l.with, &l.args.replace('*', if each { "" } else { "*" }), &l.before].into_iter().all(|s| plain(s)) {
                 bail!("{}: {}", g.name, tr!("invalid `launch`: {}", "`launch` inválido: {}", l.name));
             }
         }
@@ -448,6 +472,7 @@ fn expand(d: &'static GameDef, dir: &Path) -> &'static GameDef {
         mods: format!("{scripts}/"),
         has: ["dwmapi.dll", "xinput1_3.dll", "UE4SS.dll"].map(|f| format!("{bin}/{f}")).into(),
         page: "https://github.com/UE4SS-RE/RE-UE4SS/releases".into(),
+        opens: false,
     });
     keep(dir, n)
 }

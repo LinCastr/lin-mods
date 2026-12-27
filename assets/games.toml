@@ -3,7 +3,7 @@
 
 # One more at each change of this file: installed copies read the list of the repository, and
 # leave it out when it is older than the one they came with.
-revision = 8
+revision = 9
 
 [[game]]
 name = "Stardew Valley"
@@ -1422,6 +1422,8 @@ name = "Divinity: Original Sin 2 - Definitive Edition"
 steam = [435150]
 loader = "files"
 nexus = "divinityoriginalsin2definitiveedition"
+# The page of the first edition, where many mods have a file for this one too.
+nexus_too = ["divinityoriginalsin2"]
 user = "Documents/Larian Studios/Divinity Original Sin 2 Definitive Edition"
 mods = ".linmods-user/Mods"
 roots = ["DefEd"]
@@ -1949,6 +1951,103 @@ loader = "files"
 nexus = "dragonagetheveilguard"
 beside = { "dxgi.dll" = "", "dinput8.dll" = "", "winmm.dll" = "", "version.dll" = "" }
 dlls = ["dxgi.dll", "dinput8.dll", "winmm.dll", "version.dll"]
+
+[[game]]
+name = "Diablo II: Resurrected"
+steam = [2536520]
+loader = "files"
+nexus = "diablo2resurrected"
+# The game starts with one mod, which it only reads in "mods/Name/Name.mpq". D2RMM makes one of many, which are scripts:
+# it reads them in the folder "mods" beside it, and writes "mods/D2RMM/D2RMM.mpq".
+markers = [
+    { has = "*.mpq", to = "mods", named = true },
+    { has = "mod.json", to = "D2RMM/mods" },
+]
+beside = { "D2RMM.exe" = "D2RMM" }
+launch = [{ name = "The mod in \"mods\"", has = "mods/*/*.mpq", args = "-mod * -txt" }]
+needs = [
+    { name = "D2RMM", mods = "D2RMM/mods/", has = ["D2RMM/D2RMM.exe"], page = "https://www.nexusmods.com/diablo2resurrected/mods/169", opens = true },
+]
+
+[[game]]
+name = "Assassin's Creed Origins"
+steam = [582160]
+loader = "files"
+nexus = "assassinscreedorigins"
+roots = ["ForgerPatches", "videos"]
+# Forger changes the game's archives, with the patches that are in its folder. Some mods are an archive (.forge) whole.
+beside = { "Forger.exe" = "", "*.forger2" = "ForgerPatches", "dxgi.dll" = "", "d3d11.dll" = "", "dinput8.dll" = "", "version.dll" = "" }
+loose = { "forge" = "" }
+dlls = ["dxgi.dll", "d3d11.dll", "dinput8.dll", "version.dll"]
+needs = [
+    { name = "Forger", mods = "ForgerPatches/", has = ["Forger.exe"], page = "https://www.nexusmods.com/assassinscreedodyssey/mods/42", opens = true },
+]
+
+[[game]]
+name = "Assassin's Creed Odyssey"
+steam = [812140]
+loader = "files"
+nexus = "assassinscreedodyssey"
+roots = ["ForgerPatches", "videos"]
+# Forger changes the game's archives, with the patches that are in its folder. Some mods are an archive (.forge) whole.
+beside = { "Forger.exe" = "", "*.forger2" = "ForgerPatches", "dxgi.dll" = "", "d3d11.dll" = "", "dinput8.dll" = "", "version.dll" = "" }
+loose = { "forge" = "" }
+dlls = ["dxgi.dll", "d3d11.dll", "dinput8.dll", "version.dll"]
+needs = [
+    { name = "Forger", mods = "ForgerPatches/", has = ["Forger.exe"], page = "https://www.nexusmods.com/assassinscreedodyssey/mods/42", opens = true },
+]
+
+[[game]]
+name = "Assassin's Creed Valhalla"
+steam = [2208920]
+loader = "files"
+nexus = "assassinscreedvalhalla"
+roots = ["ForgerPatches", "videos"]
+# Forger changes the game's archives, with the patches that are in its folder. Some mods are an archive (.forge) whole.
+beside = { "Forger.exe" = "", "*.forger2" = "ForgerPatches", "dxgi.dll" = "", "d3d11.dll" = "", "dinput8.dll" = "", "version.dll" = "" }
+loose = { "forge" = "" }
+dlls = ["dxgi.dll", "d3d11.dll", "dinput8.dll", "version.dll"]
+needs = [
+    { name = "Forger", mods = "ForgerPatches/", has = ["Forger.exe"], page = "https://www.nexusmods.com/assassinscreedodyssey/mods/42", opens = true },
+]
+
+[[game]]
+name = "XCOM: Enemy Unknown"
+steam = [200510]
+loader = "files"
+nexus = "xcom"
+roots = ["XEW", "XComGame", "Binaries", "Engine"]
+beside = { "CharSkins/" = "XEW/XComGame/CookedPCConsole", "Voice/" = "XEW/XComGame/CookedPCConsole" }
+dlls = ["XEW/Binaries/Win32/d3d9.dll", "Binaries/Win32/d3d9.dll"]
+linux = [{ lowercase = true }]
+
+[[game]]
+name = "FINAL FANTASY XIII"
+steam = [292120]
+loader = "files"
+nexus = "finalfantasy13"
+# What isn't beside the program goes in with Nova Chrysalia.
+roots = ["white_data"]
+beside = { "d3d9.dll" = "white_data/prog/win/bin", "hd_textures/" = "white_data/prog/win/bin" }
+dlls = ["white_data/prog/win/bin/d3d9.dll"]
+
+[[game]]
+name = "FINAL FANTASY XIII-2"
+steam = [292140]
+loader = "files"
+nexus = "finalfantasyxiii2"
+roots = ["alba_data"]
+beside = { "d3d9.dll" = "alba_data/prog/win/bin", "hd_textures/" = "alba_data/prog/win/bin" }
+dlls = ["alba_data/prog/win/bin/d3d9.dll"]
+
+[[game]]
+name = "LIGHTNING RETURNS: FINAL FANTASY XIII"
+steam = [345350]
+loader = "files"
+nexus = "lightningreturnsfinalfantasy13"
+roots = ["weiss_data"]
+beside = { "d3d9.dll" = "", "mod_data/" = "" }
+dlls = ["d3d9.dll"]
 
 [[game]]
 name = "Mass Effect: Andromeda"

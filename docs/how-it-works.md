@@ -34,6 +34,10 @@ keeps a record of every file it puts there, and this page says what that record 
 - A mod for Reloaded-II that needs something which isn't there doesn't load, nor do the ones that need it: Reloaded-II
   itself would load none.
 
+- D2RMM (Diablo II: Resurrected) and Forger (Assassin's Creed) are the ones that put their mods in the game, when you open them
+  in the Tools tab. The app only puts the mods where they read them. Forger changes the game's archives and keeps copies: take
+  a patch off in Forger before you turn it off or remove it here, or its changes stay in the game.
+
 - SMAPI takes the place of the script that starts Stardew Valley on Linux, as its own installer does. The
   game's script is kept, and "Restore to vanilla" brings it back.
 

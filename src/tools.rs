@@ -122,7 +122,31 @@ pub fn list(g: &Game) -> Vec<Tool> {
             None => out.push(tool),
         }
     }
+    // The ones that put the mods of this game in it.
+    let of_game = g.def.filter(|_| g.loader == crate::games::Loader::Files).into_iter().flat_map(|d| &d.needs).filter(|n| n.opens);
+    for n in of_game {
+        let there = n.has.iter().map(|h| g.dir().join(crate::deploy::Names::new(g.dir()).fit(Path::new(h)))).find(|p| p.is_file());
+        if let Some(path) = there.filter(|p| !out.iter().any(|t| t.path == *p)) {
+            out.push(Tool { name: n.name.clone(), args: Vec::new(), path, found: true });
+        }
+    }
     out
+}
+
+/// What is left to do for a mod to go into the game, when it doesn't only have to be in its folder.
+pub fn warning(g: &Game, files: &[String]) -> Option<String> {
+    let def = g.def.filter(|_| g.loader == crate::games::Loader::Files)?;
+    let has = |f: &str| files.iter().any(|x| x.eq_ignore_ascii_case(f));
+    for n in def.needs.iter().filter(|n| n.opens) {
+        if n.has.iter().any(|h| has(h)) {
+            return Some(tr!("it is a program: open it in the Tools tab", "ele é um programa: abra na aba Ferramentas"));
+        }
+        if files.iter().any(|f| f.to_lowercase().starts_with(&n.mods.to_lowercase())) {
+            return Some(tr!("{} is what puts it in the game: open it in the Tools tab now, and again when you turn the mod on or off", "quem o põe no jogo é o {}: abra-o na aba Ferramentas agora, e de novo quando ligar ou desligar o mod", n.name));
+        }
+    }
+    let names = def.launch.iter().map(|l| l.names(g.dir())).find(|n| n.len() > 1)?;
+    Some(tr!("the game starts with one of its mods at a time, the one in the launch option on Steam: {}", "o jogo abre com um dos mods por vez, o que está na opção de inicialização na Steam: {}", names.join(", ")))
 }
 
 pub fn find(g: &Game, name: &str) -> Result<Tool> {

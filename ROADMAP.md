@@ -39,13 +39,7 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 
 ## 3. New ideas, best ones first
 
-"Best" is what helps many people for little work. The ones with a name in "Who" are being made.
-
-### Games and stores
-
-| # | What | Where it was seen, and why | Size | Who |
-| --- | --- | --- | --- | --- |
-| 68 | Popular games without a definition | Each of the ones left needs a program for Windows that changes the game's own files, or a step of its own: Diablo II: Resurrected (one mod at a time with `-mod`; most are for D2RMM, which runs their scripts), XCOM: Enemy Unknown (Long War is an installer, the others need UPKUtils), FINAL FANTASY XIII, Assassin's Creed Odyssey and Valhalla (Forger, Anvil), Divinity: Original Sin 2 (the first edition, inside the other one). Textures of the first three Mass Effect need Mass Effect Modder | S each | |
+Empty for now: everything that was here is built, or is in sections 4 and 6.
 
 ## 4. Needs a person
 
@@ -77,6 +71,9 @@ the game per profile, a portable version.
 | --- | --- |
 | Archipelago (randomizer between games) | Its [launcher](https://github.com/ArchipelagoMW/Archipelago/releases) has an AppImage, and makes and opens the sessions. The mods that connect a game to it are on Thunderstore, the Nexus and GitHub, and install as any other |
 | 4 GB patch (Fallout: New Vegas, Oblivion) | It was on the list. Proton does it by itself: `PROTON_FORCE_LARGE_ADDRESS_AWARE` is on by default in [its README](https://github.com/ValveSoftware/Proton) |
+| Doing what these programs do: D2RMM (Diablo II: Resurrected), Forger (Assassin's Creed), PatcherGUI (XCOM: Enemy Unknown), Nova Chrysalia (Final Fantasy XIII), Mass Effect Modder | They read or rewrite the game's own archives, and some mods are scripts that only they run. The app puts the mods where the first two read them, and says which program is missing |
+| Long War, for XCOM: Enemy Unknown | It is an installer (`.exe`), to be added in the Tools tab |
+| Divinity: Original Sin 2 in its first edition (Classic) | Steam has it inside the Definitive Edition, and the mods of one don't work in the other. The app refuses its `.pak` files and says why |
 | CurseForge | Keys are for one approved app and can't be in public code, and authors can refuse other apps |
 | LoversLab and ModDB | They have no API |
 | Downloading from the Workshop without Steam | It depends on `steamcmd` and on each game allowing it. Who has the game subscribes in Steam |

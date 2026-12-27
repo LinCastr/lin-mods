@@ -26,6 +26,13 @@ fn list_file(g: &Game) -> Option<PathBuf> {
     crate::sets::resolve(g, rel)
 }
 
+/// A .pak of the first edition of Divinity: Original Sin 2, which the Definitive Edition doesn't read: its header is at
+/// the start, and the one of the later game at the end.
+pub fn is_of_classic(pak: &Path) -> bool {
+    let mut head = [0; 8];
+    fs::File::open(pak).and_then(|mut f| f.read_exact(&mut head)).is_ok() && head == *b"LSPK\x0a\0\0\0"
+}
+
 pub fn applies(g: &Game) -> bool {
     g.def.is_some_and(|d| d.modsettings.is_some()) && g.loader == crate::games::Loader::Files
 }

@@ -4849,6 +4849,80 @@ fn more_games_know_where_their_mods_go() {
 }
 
 #[test]
+fn mods_that_a_program_puts_in_the_game() {
+    let h = Home::new("opens");
+    let run = |id: &str, name: &str, files: &[(&str, &str)]| h.run(&["install", id, h.zip(name, files).to_str().unwrap()]);
+    let install = |id: &str, name: &str, files: &[&str]| {
+        let (ok, out) = run(id, name, &files.iter().map(|f| (*f, "x")).collect::<Vec<_>>());
+        assert!(ok, "{out}");
+        out
+    };
+    // Diablo II: the game only reads a mod in a folder with its name, and starts with one.
+    let g = h.game(2536520, "Diablo II Resurrected", &["D2R.exe"]);
+    let out = install("2536520", "Storage.zip", &["expanded/expanded.mpq/data/a.json", "expanded/expanded.mpq/modinfo.json", "Installer.exe"]);
+    assert!(g.join("mods/expanded/expanded.mpq/modinfo.json").is_file() && !g.join("Installer.exe").exists() && !out.contains("at a time"), "{out}");
+    let (_, out) = h.run(&["diagnose", "2536520"]);
+    assert!(out.contains("%command% -mod expanded -txt"), "{out}");
+    let out = install("2536520", "Patch.zip", &["For 1.53/Zander.MPQ/data/a.json"]);
+    assert!(g.join("mods/Zander/Zander.MPQ/data/a.json").is_file() && out.contains("Zander, expanded"), "{out}");
+    // The scripts are for D2RMM, which isn't there yet.
+    let out = install("2536520", "Runes.zip", &["StackableRunes/mod.json", "StackableRunes/mod.js", "StackableRunes/hd/global/a.sprite"]);
+    assert!(g.join("D2RMM/mods/StackableRunes/hd/global/a.sprite").is_file() && out.contains("D2RMM"), "{out}");
+    let out = install("2536520", "D2RMM.zip", &["D2RMM 1.9.2/D2RMM.exe", "D2RMM 1.9.2/resources/app.asar"]);
+    assert!(g.join("D2RMM/resources/app.asar").is_file() && out.contains("program"), "{out}");
+    let (_, out) = h.run(&["tools", "2536520"]);
+    assert!(out.contains("D2RMM"), "{out}");
+    let (ok, out) = run("2536520", "Save.zip", &[("hero.d2s", "x")]);
+    assert!(!ok && out.contains("saved game"), "{out}");
+    // Assassin's Creed: patches and what they use, in the folder of Forger.
+    let g = h.game(812140, "Assassins Creed Odyssey", &["ACOdyssey.exe", "DataPC_patch_01.forge", "videos/en/a.bk2"]);
+    let out = install("812140", "Body.zip", &["KEM v6/KEM.forger2", "KEM v6/Textures/a.dds", "readme.txt"]);
+    assert!(g.join("ForgerPatches/Textures/a.dds").is_file() && out.contains("Forger"), "{out}");
+    install("812140", "Skins.zip", &["ForgerPatches/b.forger2", "ForgerPatches/Skins/b.dds"]);
+    install("812140", "Fast.zip", &["videos/en/a.bk2"]);
+    install("812140", "Forger.zip", &["Forger.exe", "Forger.dll"]);
+    assert!(["ForgerPatches/b.forger2", "ForgerPatches/Skins/b.dds", "Forger.dll"].iter().all(|f| g.join(f).is_file()));
+    install("812140", "Body 2.zip", &["DataPC_patch_02.forge"]);
+    assert!(g.join("DataPC_patch_02.forge").is_file());
+    assert_eq!(fs::read_to_string(g.join("videos/en/a.bk2")).unwrap(), "x");
+    // Final Fantasy XIII, and what only goes in with a program of its own.
+    let g = h.game(292120, "FINAL FANTASY XIII", &["white_data/prog/win/bin/ffxiiiimg.exe"]);
+    install("292120", "NovaFix.zip", &["d3d9.dll", "NovaFix.txt"]);
+    install("292120", "Fonts.zip", &["hd_textures/gui/a.dds"]);
+    assert!(g.join("white_data/prog/win/bin/d3d9.dll").is_file() && g.join("white_data/prog/win/bin/hd_textures/gui/a.dds").is_file());
+    let g = h.game(345350, "LR FFXIII", &["LRFF13.exe"]);
+    install("345350", "Shields.zip", &["d3d9.dll", "a.ini", "mod_data/chr/a.trb"]);
+    assert!(g.join("mod_data/chr/a.trb").is_file() && g.join("d3d9.dll").is_file());
+    let g = h.game(200510, "XCom-Enemy-Unknown", &["XEW/Binaries/Win32/XComEW.exe"]);
+    fs::create_dir_all(prefix(&h, 200510).join("drive_c")).unwrap();
+    install("200510", "Skins.zip", &["CharSkins/a.upk"]);
+    install("200510", "Long War.zip", &["xew/xcomgame/config/a.ini"]);
+    assert!(g.join("XEW/XComGame/CookedPCConsole/CharSkins/a.upk").is_file() && g.join("XEW/XComGame/config/a.ini").is_file());
+    // Its version for Linux has everything in lower case.
+    let l = Home::new("opens-linux");
+    let g = l.game(200510, "XCom-Enemy-Unknown", &["xew/xcomgame/a.upk"]);
+    let (ok, out) = l.run(&["install", "200510", l.zip("Skins.zip", &[("CharSkins/A.upk", "x")]).to_str().unwrap()]);
+    assert!(ok && g.join("xew/xcomgame/cookedpcconsole/charskins/a.upk").is_file(), "{out}");
+    h.game(1238020, "Mass Effect 3", &["Binaries/Win32/MassEffect3.exe"]);
+    for (id, tool, files) in [
+        ("292120", "Nova Chrysalia", [("HD.ncmp", "x")]),
+        ("200510", "PatcherGUI", [("Camera.txt", "MOD_NAME=Camera Zoom\nUPK_FILE = XComGame.upk\n")]),
+        ("200510", "TexMod", [("Suit.tpf", "x")]),
+        ("1238020", "Mass Effect Modder", [("Armor.tpf", "x")]),
+        ("1238020", "Mass Effect Modder", [("ALOT.mem", "x")]),
+    ] {
+        let (ok, out) = run(id, "Tool.zip", &files);
+        assert!(!ok && out.contains(tool), "{tool}: {out}");
+    }
+    // The first edition of Divinity: Original Sin 2 has its own .pak.
+    h.game(435150, "Divinity Original Sin 2", &["DefEd/bin/EoCApp.exe"]);
+    let (ok, out) = run("435150", "Pet Pal.zip", &[("PetPal.pak", "LSPK\x0a\0\0\0rest")]);
+    assert!(!ok && out.contains("Classic"), "{out}");
+    fs::create_dir_all(prefix(&h, 435150).join("drive_c/users/steamuser/Documents/Larian Studios/Divinity Original Sin 2 Definitive Edition")).unwrap();
+    install("435150", "Pet Pal DE.zip", &["PetPal.pak"]);
+}
+
+#[test]
 fn a_profile_of_mod_organizer_is_copied() {
     let h = Home::new("mo2");
     let g = h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/Skyrim.esm"]);

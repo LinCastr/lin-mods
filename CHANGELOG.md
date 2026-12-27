@@ -25,6 +25,11 @@
   whose `IPA.exe` doesn't have to run. Songs and sabers go to their folders too. Not tried in the game.
 - Fields of Mistria: "Play" runs Mods of Mistria Installer, which the app downloads, when the mods or the game changed. Without
   mods, the game's own archive comes back. The first Mass Effect and the third one too. Not tried in the games themselves.
+- Diablo II: Resurrected: a mod goes to the folder with its name, and the app shows the launch option that starts the game with it.
+  The ones for D2RMM go to its folder, and it shows in the Tools tab. The same for Forger in Assassin's Creed Origins, Odyssey and
+  Valhalla. Also XCOM: Enemy Unknown and the three Final Fantasy XIII. When a mod only goes in with a program (Nova Chrysalia,
+  PatcherGUI, TexMod, Mass Effect Modder), the app says which. Not tried in the games themselves.
+- Divinity: Original Sin 2: mods for its first edition are refused, with the reason, and "Mod Manager Download" works from both pages.
 - A package for Nix (`nix run github:LinCastr/linmods`), and the AppImage says where its next version is, for Gear Lever and
   AppImageUpdate.
 - "Mod Manager Download" works for the mods of Fallout: London, which go in Fallout 4.

@@ -131,6 +131,11 @@ pub fn missing_option(g: &Game) -> Option<(&'static str, String)> {
     if def.paradox.is_some() && !crate::paradox::in_use(g) {
         return None;
     }
+    if let Some((l, names)) = def.launch.iter().map(|l| (l, l.names(g.dir()))).find(|(_, n)| !n.is_empty()) {
+        let args = |n: &String| l.args.replace('*', n);
+        let set = crate::steam::launch_options(g.steam.appid).iter().any(|o| names.iter().any(|n| o.to_lowercase().contains(&args(n).to_lowercase())));
+        return (g.steam.other.is_none() && !set).then(|| (l.name.as_str(), format!("%command% {}", args(&names[0]))));
+    }
     if let Some(l) = def.launch.iter().find(|l| g.dir().join(&l.has).is_file()) {
         let (sign, option) = match l.with.is_empty() {
             true if !l.before.is_empty() => (&l.before, format!("./{} %command%", l.before)),

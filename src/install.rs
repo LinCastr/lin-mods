@@ -714,32 +714,36 @@ fn plan_unity(game: &Game, root: &Path, stem: &str) -> Result<Plan> {
 /// inside another is part of it.
 fn marked(def: &GameDef, files: &[PathBuf], stem: &str) -> Vec<(PathBuf, PathBuf)> {
     let mut found: Vec<(PathBuf, PathBuf)> = Vec::new();
-    let mut add = |has: &str, versions: bool, to: &dyn Fn(&Path) -> PathBuf| {
+    let mut add = |has: &str, versions: bool, to: &dyn Fn(&Path, &Path) -> PathBuf| {
         for f in files {
             let at = match has.strip_prefix("*.") {
                 // The settings of a loader aren't a mod.
-                Some(ext) => (f.extension().is_some_and(|e| e.eq_ignore_ascii_case(ext)) && !def.beside.keys().any(|k| k.eq_ignore_ascii_case(&name_of(f)))).then(|| f.components().count() - 1),
+                Some(ext) => f.components().position(|c| Path::new(c.as_os_str()).extension().is_some_and(|e| e.eq_ignore_ascii_case(ext))).filter(|_| !def.beside.keys().any(|k| k.eq_ignore_ascii_case(&name_of(f)))),
                 None => f.components().position(|c| c.as_os_str().eq_ignore_ascii_case(has)),
             };
-            let Some(mut d) = at.map(|i| f.components().take(i).collect::<PathBuf>()) else { continue };
+            let Some(i) = at else { continue };
+            let (mut d, what) = (f.components().take(i).collect::<PathBuf>(), f.components().skip(i).take(1).collect::<PathBuf>());
             if versions && is_version(&name_of(&d)) {
                 d.pop();
             }
             if !found.iter().any(|(x, _)| *x == d) {
-                let to = to(&d);
+                let to = to(&d, &what);
                 found.push((d, to));
             }
         }
     };
     if let Some(m) = &def.marker {
-        add(m, false, &|d| {
+        add(m, false, &|d, _| {
             let name = if d.as_os_str().is_empty() { format!("{}{}", def.prefix, stem.replace(' ', "")) } else { name_of(d) };
             let to = def.folders.iter().find(|(p, _)| name.to_lowercase().starts_with(&p.to_lowercase())).map_or(&def.mods, |(_, dir)| dir);
             Path::new(to).join(name)
         });
     }
     for m in &def.markers {
-        add(&m.has, m.versions, &|d| Path::new(&m.to).join(if d.as_os_str().is_empty() { stem.to_string() } else { name_of(d) }));
+        add(&m.has, m.versions, &|d, what| match what.file_stem().filter(|_| m.named) {
+            Some(name) => Path::new(&m.to).join(name),
+            None => Path::new(&m.to).join(if d.as_os_str().is_empty() { stem.to_string() } else { name_of(d) }),
+        });
     }
     let all: Vec<(PathBuf, PathBuf)> = found.clone();
     found.retain(|(d, _)| !all.iter().any(|(a, _)| a != d && d.starts_with(a)));
@@ -901,8 +905,8 @@ fn rdr2_versions(game: &Game, root: &Path, stem: &str) -> Option<Result<fomod::M
     (!groups.is_empty()).then(|| Ok(fomod::versions(stem, items(v.always), groups)))
 }
 
-/// Saved games by extension: Elden Ring, Skyrim and Fallout 4, the older Fallouts and Oblivion.
-const SAVES: &[&str] = &["sl2", "ess", "fos"];
+/// Saved games by extension: Elden Ring, Skyrim and Fallout 4, the older Fallouts and Oblivion, Diablo II and Assassin's Creed.
+const SAVES: &[&str] = &["sl2", "ess", "fos", "d2s", "save"];
 
 /// Kinds of mod that only a program of their own puts in the game, by extension.
 const OF_A_TOOL: &[(&str, &[&str])] = &[
@@ -919,6 +923,8 @@ const OF_A_TOOL: &[(&str, &[&str])] = &[
     ("ModShardLauncher", &["sml"]),
     ("Far Cry 5 Mod Installer", &["a3"]),
     ("ME3Tweaks Mod Manager", &["m3m", "m3za"]),
+    ("Nova Chrysalia", &["ncmp"]),
+    ("Mass Effect Modder", &["mem"]),
 ];
 
 /// The program that installs a mod of one of those kinds.
@@ -933,6 +939,11 @@ fn tool_for(files: &[PathBuf]) -> Option<&'static str> {
     }
     let has = |exts: &[&str]| files.iter().any(|f| f.extension().is_some_and(|e| exts.iter().any(|x| e.eq_ignore_ascii_case(x))));
     OF_A_TOOL.iter().find(|(_, exts)| has(exts)).map(|(tool, _)| *tool)
+}
+
+fn is_upk_patch(text: &str) -> bool {
+    let has = |key: &str| text.lines().any(|l| l.trim_start().strip_prefix(key).is_some_and(|r| r.trim_start().starts_with('=')));
+    has("MOD_NAME") && has("UPK_FILE")
 }
 
 fn needs_tool(tool: &str) -> anyhow::Error {
@@ -950,6 +961,14 @@ fn nothing_here(def: &GameDef, files: &[PathBuf]) -> anyhow::Error {
     }
     if let Some(tool) = tool_for(files) {
         return needs_tool(tool);
+    }
+    if files.iter().any(|f| ext(f) == "tpf") {
+        let of_mass_effect = def.nexus.as_ref().is_some_and(|n| n.starts_with("masseffect"));
+        return needs_tool(if of_mass_effect { "Mass Effect Modder" } else { "TexMod" });
+    }
+    // Changes to the packages of XCOM, written as text.
+    if files.iter().filter(|f| ext(f) == "txt").any(|f| fs::read(f).is_ok_and(|b| is_upk_patch(&String::from_utf8_lossy(&b)))) {
+        return needs_tool("PatcherGUI");
     }
     if files.iter().any(|f| ext(f) == "omod") {
         return anyhow::anyhow!("{}", tr!("this is an .omod, which only Oblivion Mod Manager opens: look for another version on the mod's page", "isto é um .omod, que só o Oblivion Mod Manager abre: procure outra versão na página do mod"));
@@ -1033,6 +1052,9 @@ fn plan_files(def: &GameDef, root: &Path, stem: &str) -> Result<Plan> {
     // The files of an archive of GTA, in folders with its name: the archive itself has to change.
     if rels.iter().any(|r| r.ancestors().skip(1).any(|a| a.extension().is_some_and(|e| e.eq_ignore_ascii_case("rpf")))) {
         return Err(needs_tool("OpenIV"));
+    }
+    if def.nexus.as_deref() == Some("divinityoriginalsin2definitiveedition") && files.iter().any(|f| f.extension().is_some_and(|e| e.eq_ignore_ascii_case("pak")) && crate::larian::is_of_classic(f)) {
+        bail!("{}", tr!("this mod is for the first edition of the game (Classic), not for the Definitive Edition: look for its file on the mod's page", "este mod é para a primeira edição do jogo (Classic), não para a Definitive Edition: procure o arquivo dela na página do mod"));
     }
     let whole = whole_mods(def, &rels);
     let first = |r: &Path| r.components().next().map(|c| c.as_os_str().to_string_lossy().to_string()).unwrap_or_default();
@@ -1411,7 +1433,7 @@ fn install_from(
     if let Err(e) = crate::bethesda::prepare(game) {
         crate::log::line(&format!("settings of {}: {e:#}", game.steam.name));
     }
-    rec.warning = rec.warning.take().or_else(|| crate::witcher::warning(game, &rec.name)).or_else(|| crate::hades::warning(game, &rec.name)).or_else(|| crate::broken::warning(game, &rec)).or_else(|| crate::catalog::warning(game, &rec)).or_else(|| crate::proton::vcrun_warning(game, &rec.files));
+    rec.warning = rec.warning.take().or_else(|| crate::witcher::warning(game, &rec.name)).or_else(|| crate::hades::warning(game, &rec.name)).or_else(|| crate::broken::warning(game, &rec)).or_else(|| crate::catalog::warning(game, &rec)).or_else(|| crate::tools::warning(game, &rec.files)).or_else(|| crate::proton::vcrun_warning(game, &rec.files));
     Ok(rec)
 }
 
