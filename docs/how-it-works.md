@@ -182,4 +182,4 @@ workflow, and you can check that:
 gh attestation verify linmods-x86_64.AppImage --repo LinCastr/linmods
 ```
 
-Releases up to 0.2.4 were made when the repository was called `LinCastr/linmods`: use that name for them.
+Releases up to 0.2.4 were made when the repository was called `LinCastr/lincast-mods`: use that name for them.

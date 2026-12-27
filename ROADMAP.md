@@ -83,7 +83,6 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 | --- | --- | --- | --- | --- |
 | 42 | A profile that follows a friend's | In Gale, who receives gets the changes of who shares. Today a code is a photo of that day. Gale has [a server for it](https://github.com/Kesomannen/gale-sync). **?** Find out where to keep the list without one of ours. Leave each person their own cosmetic mods: [it is what people ask Gale for](https://github.com/Kesomannen/gale/issues/428) | L | |
 | 43 | Compare my list with another | A friend's code, or another profile: what is missing, what is extra, what has another version. Needs no server, and does half of 42 | S | guilhermegonwiemes |
-| 44 | Merge two profiles | [Most voted request in Gale](https://github.com/Kesomannen/gale/issues/87) | S | guilhermegonwiemes |
 | 45 | Change the options of a FOMOD later | The installer opens with what was chosen last time. The files kept from downloads are enough; what is missing is to keep the choices in the record | S | guilhermegonwiemes |
 | 46 | What LOOT says about each plugin | `libloot` already gives the messages, dirty edits and what is incompatible; the app only sorts. Then "Clean" with xEdit, which it downloads | M | guilhermegonwiemes |
 | 47 | Warn when the game's version and the script extender don't match | After an update of Skyrim or Fallout 4, the game opens without the mods or doesn't open. Compare the version of the `.exe` with the extender's file; then the same for the `.dll` of each mod | M | guilhermegonwiemes |
@@ -121,8 +120,6 @@ No code solves these.
 
 | # | What | Who |
 | --- | --- | --- |
-| 65 | `docs/how-it-works.md` says that releases up to 0.2.4 were made as `LinCastr/linmods`. It was `LinCastr/lincast-mods`, and the command there fails with the wrong name | guilhermegonwiemes |
-| 66 | The unit tests of `fetch` write lines in the user's real log | guilhermegonwiemes |
 | 67 | P3R.CostumeFramework keeps old addresses in two more places (`PoseTableServiceBase`, `CostumeFaceAnimService`). No crash seen from them. Tell [its author](https://github.com/RyoTune/P3R.CostumeFramework) about the one we mended | |
 
 ## 6. Left out, and why

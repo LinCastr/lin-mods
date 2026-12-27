@@ -6,6 +6,10 @@ use std::io::Write;
 use std::path::PathBuf;
 
 pub fn path() -> PathBuf {
+    // The unit tests don't have a HOME of their own.
+    if cfg!(test) {
+        return std::env::temp_dir().join("linmods-tests/linmods.log");
+    }
     std::env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
