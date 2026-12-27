@@ -82,7 +82,6 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 
 | # | What | Where it was seen, and why | Size | Who |
 | --- | --- | --- | --- | --- |
-| 53 | [Version 3 of the Nexus' API](https://api.nexusmods.com/openapi.yaml) | Gives what each **file** needs, with versions: today `src/deps.rs` guesses what is optional from the author's words. Also many mods in one request, and changelogs. Tried without a key: the trending mods come, the dependencies answer `401`. So who has no key stays with today's way, and it is also the plan B, as part of the API is marked experimental. **?** How many authors fill in the new dependencies wasn't measured | M | guilhermegonwiemes |
 | 56 | "It worked" and "it didn't", by game | The app has definitions for 223 games, and few were tried with real mods. A button that opens a ready issue, and a page with the ones confirmed, as ProtonDB does. Nothing is sent by itself | M | guilhermegonwiemes |
 | 57 | Run the game in a sandbox | A mod is a program with access to all your files. [Mortar](https://github.com/Rethunk-Tech/mortar) has it with bubblewrap, off by default, and says it isn't proven with real games. **?** See how it gets along with Proton's own container | L | |
 | 58 | Other ways to install | CachyOS' repository (Amethyst [asked for a place there](https://github.com/CachyOS/CachyOS-PKGBUILDS/issues/1687)), Nix, and AppImage updates that Gear Lever understands | S each | |

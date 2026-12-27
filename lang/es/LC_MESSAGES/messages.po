@@ -2708,3 +2708,6 @@ msgstr "Avalado en Nexus: {}"
 
 msgid "No longer endorsed: {}"
 msgstr "Aval retirado: {}"
+
+msgid "{name} (another version)"
+msgstr "{name} (otra versión)"

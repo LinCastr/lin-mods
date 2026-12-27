@@ -53,6 +53,7 @@ mod migrate;
 mod mod_settings;
 mod mods;
 mod news;
+mod needs;
 mod nexus;
 mod nexus_account;
 mod nexus_login;
@@ -148,7 +149,7 @@ Mods
   generated <game>                list the files that mods created while you played
   check <game>                    find the files of the mods that are gone, or changed since
   restore <game>                  send everything the app installed to the trash
-  deps <game>                     list missing dependencies (SMAPI)
+  deps <game>                     list missing dependencies (SMAPI, and the Nexus with a key)
   updates <game>                  check the game's mods for new versions
   news <game> <mod>               what its author says that changed since the installed version
   keep <game> <mod> on|off        leave a mod in the version it is, without notices of new ones
@@ -773,7 +774,7 @@ fn run(args: &[String]) -> Result<()> {
         }
         ("deps", [q]) => {
             let g = game(q)?;
-            let mut list: Vec<_> = deps::smapi_missing(&g).into_iter().collect();
+            let mut list: Vec<_> = deps::missing(&g).into_iter().collect();
             list.sort_by(|a, b| a.0.cmp(&b.0));
             if list.is_empty() {
                 println!("{}", tr!("No missing dependencies.", "Nenhuma dependência faltando."));

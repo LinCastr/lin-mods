@@ -2930,6 +2930,42 @@ fn endorses_and_tracks_only_mods_of_the_nexus() {
     assert!(ask("{}", &["endorse", "skyrim", "Mine", "on"]).1.contains("isn't from the Nexus"));
 }
 
+/// Version 3 of the API says what each file needs, with versions.
+#[test]
+fn a_file_of_the_nexus_says_what_it_needs() {
+    let h = Home::new("v3");
+    h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/Skyrim.esm"]);
+    let uid = |n: u64| ((1704u64 << 32) | n).to_string();
+    let row = |need: u32, m: u64, f: u64| format!(r#"{{"source_version_id":"{}","definition_id":"{need}","mod_file_id":"1","version_id":"{}","position":"1","category":"main","mod_status":"published","mod_id":"{}"}}"#, uid(50), uid(f), uid(m));
+    let of = |p: &str, b: String| (p.to_string(), b.into_bytes());
+    let answers = || {
+        vec![
+            of("/graphql", r#"{"data":{"legacyModsByDomain":{"nodes":[{"modId":5,"gameId":1704}]}}}"#.into()),
+            of("/mod-file-versions/dependencies/ranges/materialized/batch", format!(r#"{{"data":{{"candidates":[{},{},{}]}}}}"#, row(1, 6, 60), row(1, 6, 61), row(2, 7, 70))),
+            of("/mods/batch", format!(r#"{{"data":{{"mods":[{{"id":"{}","name":"Library"}},{{"id":"{}","name":"Bones"}}]}}}}"#, uid(6), uid(7))),
+        ]
+    };
+    let put = |m: u64, f: u64, name: &str| {
+        let z = h.zip(&format!("{name}.zip"), &[(&format!("textures/{name}.dds"), name)]);
+        h.ok(&["install", "skyrim", z.to_str().unwrap()]);
+        let at = h.0.join(".local/share/linmods/489830.json");
+        let mut v: serde_json::Value = serde_json::from_str(&read(at.clone())).unwrap();
+        let r = v["mods"].as_array_mut().unwrap().iter_mut().find(|r| r["name"] == name).unwrap();
+        r["nexus"] = serde_json::json!({"domain": "skyrimspecialedition", "mod_id": m, "file_id": f, "version": "1.0"});
+        fs::write(at, v.to_string()).unwrap();
+    };
+    put(5, 50, "Sky");
+    let (ok, text) = online(&h, answers(), &["deps", "skyrim"]);
+    assert!(ok && text.starts_with("Sky: Library (") && text.contains("/mods/6?tab=files), Bones (") && !text.contains("version"), "{text}");
+    put(6, 59, "Old library");
+    put(7, 70, "Bones");
+    assert!(online(&h, answers(), &["deps", "skyrim"]).1.starts_with("Sky: Library (another version) ("));
+    put(6, 61, "New library");
+    assert!(online(&h, answers(), &["deps", "skyrim"]).1.starts_with("No missing"));
+    // A site that doesn't answer isn't an error.
+    assert!(online(&h, vec![of("/graphql", "404".into())], &["deps", "skyrim"]).0);
+}
+
 #[test]
 fn a_collection_goes_in_as_its_author_made_it() {
     let h = Home::new("collection");

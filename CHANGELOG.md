@@ -56,6 +56,8 @@
   the other mods of an author, and the file of a profile can carry its own saves.
 - Endorse and track a mod of the Nexus, from its menu or with `linmods endorse` and `linmods track`, and the mods you track as a list in the
   Browse tab. Not tried with a real account.
+- With a key of the Nexus, the app knows what each file needs, with versions, and not only what the page says. When the Nexus doesn't
+  answer that, it goes by the page as before. Not tried with a real key.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

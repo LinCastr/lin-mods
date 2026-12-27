@@ -91,7 +91,13 @@ pub fn endorse(domain: &str, id: u64, version: &str, on: bool) -> Result<()> {
 /// Starts or stops tracking a mod.
 pub fn track(domain: &str, id: u64, on: bool) -> Result<()> {
     checked(domain)?;
-    nexus::send(if on { "POST" } else { "DELETE" }, "/user/tracked_mods.json", &key()?, &serde_json::json!({"domain_name": domain, "mod_id": id}))?;
+    let r = nexus::send(if on { "POST" } else { "DELETE" }, "/user/tracked_mods.json", &key()?, &serde_json::json!({"domain_name": domain, "mod_id": id}));
+    // 422: it is tracked already.
+    if let Err(e) = r
+        && !(on && e.to_string().contains("(422)"))
+    {
+        return Err(e);
+    }
     let page = (domain.to_lowercase(), id);
     change(|m| _ = if on { m.tracked.insert(page) } else { m.tracked.remove(&page) });
     Ok(())

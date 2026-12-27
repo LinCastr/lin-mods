@@ -998,7 +998,7 @@ fn ask_nexus_deps(weak: &slint::Weak<AppWindow>, game: &Game, mod_name: &str, so
     if nexus::is(&source.domain)
         && game.loader != games::Loader::Smapi
         && !known()
-        && let Ok(mut missing) = crate::deps::nexus_missing(game, source.mod_id)
+        && let Ok(mut missing) = crate::deps::nexus_missing(game, source)
         && {
             missing.retain(|d| !d.nexus_id.is_some_and(|id| import_list::coming(game.steam.appid, id)));
             !missing.is_empty()
@@ -1077,15 +1077,12 @@ fn install_package(ui: &AppWindow, r: crate::thunderstore::PackageRef, known: Op
     });
 }
 
-/// Missing dependencies of the open game's mods (SMAPI manifests), off the UI thread.
+/// Missing dependencies of the open game's mods, off the UI thread.
 fn check_deps(ui: &AppWindow, state: &State) {
     let Some(game) = state.game().cloned() else { return };
-    if game.loader != games::Loader::Smapi {
-        return;
-    }
     let weak = ui.as_weak();
     std::thread::spawn(move || {
-        let found = crate::deps::smapi_missing(&game);
+        let found = crate::deps::missing(&game);
         let json = serde_json::to_string(&found).unwrap_or_default();
         let appid = game.steam.appid as i32;
         let _ = weak.upgrade_in_event_loop(move |ui| ui.invoke_deps_found(appid, json.into()));
@@ -2223,7 +2220,8 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
             };
             st.deps_seen = Some((g.steam.appid, ids));
             refresh_mods(&ui, &st);
-            if let Some(id) = fresh.first() {
+            // The others were asked about when they were installed.
+            if let Some(id) = fresh.first().filter(|_| g.loader == games::Loader::Smapi) {
                 let missing = st.deps.get(id).cloned().unwrap_or_default();
                 let name = mods::list(&g).into_iter().find(|m| &m.id == id).map(|m| m.name).unwrap_or_else(|| id.clone());
                 prompt_deps(&ui, &mut st, &name, &missing);

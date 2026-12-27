@@ -166,15 +166,23 @@ fn get(url: &str, key: &str) -> Result<serde_json::Value> {
 
 /// Changes something of the account. The error has what the site said.
 pub fn send(method: &str, path: &str, key: &str, body: &serde_json::Value) -> Result<()> {
-    let r = crate::fetch::agent().request(method, &format!("{}{path}", api())).set("apikey", key).set("Application-Name", "linmods").set("Application-Version", env!("CARGO_PKG_VERSION")).send_json(body);
+    request(method, &format!("{}{path}", api()), key, body).map(|_| ())
+}
+
+/// A question to version 3 of the API.
+pub fn v3(path: &str, key: &str, body: &serde_json::Value) -> Result<serde_json::Value> {
+    let base = std::env::var("LINMODS_NEXUS_API").ok().filter(|_| cfg!(debug_assertions)).unwrap_or_else(|| "https://api.nexusmods.com/v3".into());
+    request("POST", &format!("{base}{path}"), key, body)
+}
+
+fn request(method: &str, url: &str, key: &str, body: &serde_json::Value) -> Result<serde_json::Value> {
+    let r = crate::fetch::agent().request(method, url).set("apikey", key).set("Application-Name", "linmods").set("Application-Version", env!("CARGO_PKG_VERSION")).send_json(body);
     match r {
-        Ok(_) => Ok(()),
-        // Tracked already.
-        Err(ureq::Error::Status(422, _)) if method == "POST" => Ok(()),
+        Ok(r) => Ok(r.into_json().unwrap_or_default()),
         Err(ureq::Error::Status(401, _)) => bail!("{}", tr!("the Nexus rejected the API key", "chave da API recusada pelo Nexus")),
-        Err(ureq::Error::Status(_, r)) => {
+        Err(ureq::Error::Status(n, r)) => {
             let v: serde_json::Value = r.into_json().unwrap_or_default();
-            bail!("Nexus: {}", v["message"].as_str().unwrap_or("?"))
+            bail!("Nexus ({n}): {}", v["message"].as_str().or(v["detail"].as_str()).unwrap_or("?"))
         }
         Err(e) => Err(anyhow!(redact(&e.to_string())).context(tr!("couldn't reach the Nexus", "falha ao falar com o Nexus"))),
     }
