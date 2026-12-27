@@ -149,6 +149,8 @@ export struct ConflictItem {
     loser: string,
     count: string,
     files: string,
+    // Inside archives: what decides, instead of the button.
+    why: string,
 }
 
 // What the keyboard needs to know. The arrows, a controller and the shortcuts are in
@@ -3179,8 +3181,14 @@ component ConflictRow inherits Rectangle {
                     font-size: 12px;
                     overflow: elide;
                 }
+                if item.why != "": Text {
+                    text: item.why;
+                    color: Theme.faint;
+                    font-size: 12px;
+                    overflow: elide;
+                }
             }
-            Rectangle {
+            if item.why == "": Rectangle {
                 width: use.preferred-width;
                 use := HorizontalLayout {
                     y: (parent.height - self.height) / 2;
@@ -3272,7 +3280,7 @@ export component AppWindow inherits Window {
         Keys.tab += 1;
     }
     function has-tab(i: int) -> bool {
-        return i == 0 || i == 1 || (i == 2 && (root.conflicts.length > 0 || root.order.length > 1)) || (i == 3 && root.has-plugins)
+        return i == 0 || i == 1 || (i == 2 && (root.conflicts.length > 0 || root.inside.length > 0 || root.order.length > 1)) || (i == 3 && root.has-plugins)
             || (i == 4 && root.has-mod-settings) || (i == 5 && root.has-tools);
     }
     function go-tab(i: int, step: int) {
@@ -3290,6 +3298,8 @@ export component AppWindow inherits Window {
         root.game-tab = i;
         if i == 1 {
             root.browse-search();
+        } else if i == 2 {
+            root.open-conflicts();
         } else if i == 3 {
             root.open-plugins();
         } else if i == 4 {
@@ -3315,6 +3325,7 @@ export component AppWindow inherits Window {
     in property <bool> vcrun-missing;
     in property <string> game-missing-loader;
     in property <[ConflictItem]> conflicts;
+    in property <[ConflictItem]> inside;
     in property <[PluginItem]> plugins;
     in property <[OrderItem]> order;
     // The Witcher 3: the scripts that several mods change are joined.
@@ -3485,6 +3496,7 @@ export component AppWindow inherits Window {
     // Mod whose files should be used, and the one using their place now.
     callback prefer-mod(string, string);
     callback open-plugins();
+    callback open-conflicts();
     callback toggle-plugin(string, bool);
     callback show-plugin-notes(string);
     callback clean-plugin(string);
@@ -3977,7 +3989,7 @@ export component AppWindow inherits Window {
                     selected: root.game-tab == 1;
                     clicked => { root.open-tab(1); }
                 }
-                if root.conflicts.length > 0 || root.order.length > 1: TabLink {
+                if root.conflicts.length > 0 || root.inside.length > 0 || root.order.length > 1: TabLink {
                     text: root.order.length > 1 ? @tr("Order") : @tr("Conflicts");
                     selected: root.game-tab == 2;
                     clicked => { root.game-tab = 2; }
@@ -4559,6 +4571,17 @@ export component AppWindow inherits Window {
                     for c in root.conflicts: ConflictRow {
                         item: c;
                         prefer => { root.prefer-mod(c.loser, c.winner); }
+                    }
+                    if root.inside.length > 0: Text {
+                        text: @tr("Inside archives");
+                        color: Theme.text;
+                        font-size: 13px;
+                        font-weight: 600;
+                        height: 34px;
+                        vertical-alignment: bottom;
+                    }
+                    for c in root.inside: ConflictRow {
+                        item: c;
                     }
                 }
             }

@@ -2561,3 +2561,12 @@ msgstr "oculto en Nexus"
 
 msgid "The pages of these mods of {} are closed: {names}. They stay installed. The site doesn't say why: it can be the author's choice, or a problem with the files."
 msgstr "Las páginas de estos mods de {} se cerraron: {names}. Siguen instalados. El sitio no dice por qué: puede ser decisión del autor, o un problema con los archivos."
+
+msgid "A loose file always wins over one in an archive."
+msgstr "Un archivo suelto siempre gana a uno dentro de un paquete."
+
+msgid "They are in archives: the one whose plugin comes later in the Plugins tab wins."
+msgstr "Están en paquetes: gana el del plugin que viene después en la pestaña Plugins."
+
+msgid "They are in archives: the game uses the one whose name comes last in the alphabet, and a number before \"_P\" counts more."
+msgstr "Están en paquetes: el juego usa el que tiene el nombre último en el alfabeto, y un número antes de \"_P\" cuenta más."

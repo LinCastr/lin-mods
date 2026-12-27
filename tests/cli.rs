@@ -2950,6 +2950,46 @@ fn bsa(dir: &str, file: &str, data: &[u8]) -> Vec<u8> {
     b.extend(data);
     b
 }
+fn zipped(e: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for (n, b) in e {
+        z.start_file(*n, zip::write::SimpleFileOptions::default()).unwrap();
+        z.write_all(b).unwrap();
+    }
+    z.finish().unwrap().into_inner()
+}
+
+#[test]
+fn conflicts_inside_archives() {
+    let h = Home::new("inside");
+    let game = h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/"]);
+    fs::write(game.join("Data/Skyrim.esm"), plugin(true, &[])).unwrap();
+    let pfx = h.0.join(".local/share/Steam/steamapps/compatdata/489830/pfx");
+    let local = pfx.join("drive_c/users/steamuser/AppData/Local/Skyrim Special Edition");
+    fs::create_dir_all(&local).unwrap();
+    fs::write(pfx.join("user.reg"), "WINE REGISTRY Version 2\n").unwrap();
+    fs::write(local.join("plugins.txt"), "").unwrap();
+    let sky = bsa("textures\\sky", "a.dds", b"sky");
+    let put = |name: &str, files: &[(&str, &[u8])]| {
+        let z = h.0.join(name);
+        fs::write(&z, zipped(files)).unwrap();
+        h.ok(&["install", "skyrim", z.to_str().unwrap()]);
+    };
+    let esp = plugin(false, &["Skyrim.esm"]);
+    put("Alpha.zip", &[("Alpha.esp", esp.as_bytes()), ("Alpha - Textures.bsa", &sky)]);
+    assert!(h.ok(&["conflicts", "skyrim"]).contains("No conflicts"));
+    put("Beta.zip", &[("Beta.esp", esp.as_bytes()), ("Beta.bsa", &sky)]);
+    let text = h.ok(&["conflicts", "skyrim"]);
+    assert!(text.starts_with("Beta wins over Alpha: They are in archives") && text.contains("\n  textures/sky/a.dds"), "{text}");
+    h.ok(&["plugins", "skyrim", "move", "Alpha.esp", "3"]);
+    assert!(h.ok(&["conflicts", "skyrim"]).starts_with("Alpha wins over Beta"));
+    put("Loose.zip", &[("Textures/Sky/A.dds", b"loose")]);
+    let text = h.ok(&["conflicts", "skyrim"]);
+    assert!(text.contains("Loose wins over Alpha: A loose file") && text.contains("Loose wins over Beta: A loose file"), "{text}");
+    h.ok(&["disable", "skyrim", "Loose"]);
+    h.ok(&["disable", "skyrim", "Beta"]);
+    assert!(h.ok(&["conflicts", "skyrim"]).contains("No conflicts"));
+}
 
 #[test]
 fn a_wabbajack_list_becomes_a_profile() {
@@ -2957,14 +2997,6 @@ fn a_wabbajack_list_becomes_a_profile() {
     let game = h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/Skyrim.esm"]);
     fs::write(game.join("Data/Update.esm"), "update").unwrap();
     let hash = |b: &[u8]| base64::Engine::encode(&base64::engine::general_purpose::STANDARD, twox_hash::XxHash64::oneshot(0, b).to_le_bytes());
-    let zipped = |e: &[(&str, &[u8])]| {
-        let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-        for (n, b) in e {
-            z.start_file(*n, zip::write::SimpleFileOptions::default()).unwrap();
-            z.write_all(b).unwrap();
-        }
-        z.finish().unwrap().into_inner()
-    };
     let inner = zipped(&[("deep/x.txt", b"deep")]);
     let textures = bsa("textures\\sky", "a.dds", b"from a bsa");
     let one = zipped(&[("Pack/A.dds", b"one"), ("Pack/inner.zip", &inner), ("Pack/T.bsa", &textures)]);

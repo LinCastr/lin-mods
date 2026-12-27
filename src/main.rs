@@ -55,6 +55,7 @@ mod news;
 mod nexus;
 mod nexus_login;
 mod order;
+mod packs;
 mod patches;
 mod pe;
 mod play;
@@ -408,9 +409,14 @@ fn run(args: &[String]) -> Result<()> {
             println!("{}", tr!("Visual C++ installed.", "Visual C++ instalado."));
         }
         ("conflicts", [q]) => {
-            let list = mods::contests(&game(q)?);
-            if list.is_empty() {
+            let g = game(q)?;
+            let (list, inside) = (mods::contests(&g), packs::contests(&g));
+            if list.is_empty() && inside.is_empty() {
                 println!("{}", tr!("No conflicts.", "Nenhum conflito."));
+            }
+            for i in &inside {
+                println!("{} {}", tr!("{} wins over {}:", "{} vence {}:", i.contest.winner, i.contest.loser), i.why);
+                i.contest.files.iter().for_each(|f| println!("  {f}"));
             }
             for c in list {
                 println!("{}", tr!("{} wins over {}:", "{} vence {}:", c.winner, c.loser));

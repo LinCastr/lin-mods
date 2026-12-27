@@ -97,6 +97,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/archive.rs`, `bnd.rs`, `dcx.rs` | ELDEN RING's formats: the game's archives (BHD5, with `assets/eldenring-keys.txt`), containers and compression. |
 | `src/larian.rs` | Baldur's Gate 3: .pak headers and modsettings.lsx. |
 | `src/curated.rs`, `wabbajack.rs`, `bsa.rs` | What the author of a collection chose; Wabbajack lists; Bethesda archives. |
+| `src/packs.rs` | Conflicts inside archives: `.bsa` and `.ba2` by the order of the plugins, `.pak` and `.utoc` of the Unreal Engine by their names. |
 | `src/gallery.rs` | The lists of Wabbajack's gallery (one JSON per author, read in parallel, cached). |
 | `src/tools.rs` | Programs run in the game's prefix, and the ones it can download (`offers`). |
 | `src/crash.rs` | Whose file the last crash was in: the reports of Crash Logger, Trainwreck, Buffout and the Unreal Engine. |

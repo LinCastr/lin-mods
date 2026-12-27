@@ -90,6 +90,7 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
   installed, and keeps what other mods still use.
 - When two mods have the same file, the app says so and asks. The other copy is kept, and the
   **Order** or **Conflicts** tab changes who wins without reinstalling.
+- **Conflicts inside archives** (`.bsa`, `.ba2`, and the Unreal Engine's `.pak` and `.utoc`): which mod wins, and why.
 - **FOMOD installers** open their own steps, with pictures, and what you chose the last time is marked.
 - **Versions**: change to another version of a mod. Updating keeps the settings you edited.
 - See the files of a mod and turn single ones off; select several mods at once; put them in groups, one inside

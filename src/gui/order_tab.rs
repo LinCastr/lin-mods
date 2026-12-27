@@ -6,6 +6,7 @@ use crate::{mods, order, plugins};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 pub fn refresh(ui: &AppWindow, g: &Game, contests: &[mods::Contest]) {
     let tables = crate::me3::joins(g);
@@ -40,6 +41,27 @@ pub fn refresh(ui: &AppWindow, g: &Game, contests: &[mods::Contest]) {
     ui.set_order(ModelRc::new(VecModel::from(items)));
 }
 
+/// Only the last list asked for is shown.
+static ASKED: AtomicU64 = AtomicU64::new(0);
+
+/// The conflicts inside archives, which take a while to read: only with the tab open.
+pub fn look_inside(ui: &AppWindow, g: &Game) {
+    let mine = ASKED.fetch_add(1, Ordering::Relaxed) + 1;
+    if ui.get_game_tab() != 2 || !order::applies(g) {
+        ui.set_inside(ModelRc::default());
+        return;
+    }
+    let (weak, g) = (ui.as_weak(), g.clone());
+    std::thread::spawn(move || {
+        let found = crate::packs::contests(&g);
+        let _ = weak.upgrade_in_event_loop(move |ui| {
+            if ASKED.load(Ordering::Relaxed) == mine {
+                ui.set_inside(ModelRc::new(VecModel::from(found.into_iter().map(|i| super::conflict(i.contest, i.why)).collect::<Vec<_>>())));
+            }
+        });
+    });
+}
+
 pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
     let (weak, st) = (ui.as_weak(), state.clone());
     ui.on_move_mod(move |id, to| {
@@ -50,6 +72,12 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
             set_msg(&ui, format!("{e:#}"), true);
         }
         refresh_mods(&ui, &st);
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_open_conflicts(move || {
+        if let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game()) {
+            look_inside(&ui, g);
+        }
     });
     let (weak, st) = (ui.as_weak(), state.clone());
     ui.on_join_scripts(move |on| {

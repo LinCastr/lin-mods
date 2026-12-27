@@ -746,3 +746,9 @@ msgstr "Sin límite"
 
 msgid "Clean"
 msgstr "Limpiar"
+
+msgid "Inside archives"
+msgstr "Dentro de paquetes"
+
+msgid "Check"
+msgstr "Comprobar"

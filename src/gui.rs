@@ -181,6 +181,16 @@ fn load_image(p: Option<PathBuf>) -> Image {
     p.and_then(|p| Image::load_from_path(&p).ok()).unwrap_or_default()
 }
 
+fn conflict(c: mods::Contest, why: String) -> ConflictItem {
+    ConflictItem {
+        count: if c.files.len() == 1 { tr!("1 file", "1 arquivo") } else { tr!("{} files", "{} arquivos", c.files.len()) }.into(),
+        files: c.files.join("\n").into(),
+        winner: c.winner.into(),
+        loser: c.loser.into(),
+        why: why.into(),
+    }
+}
+
 fn refresh_mods(ui: &AppWindow, state: &State) {
     let Some(g) = state.game() else {
         ui.set_mods(ModelRc::default());
@@ -190,14 +200,10 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
     order_tab::refresh(ui, g, &contests);
     let contests: Vec<ConflictItem> = contests
         .into_iter()
-        .map(|c| ConflictItem {
-            count: if c.files.len() == 1 { tr!("1 file", "1 arquivo") } else { tr!("{} files", "{} arquivos", c.files.len()) }.into(),
-            files: c.files.join("\n").into(),
-            winner: c.winner.into(),
-            loser: c.loser.into(),
-        })
+        .map(|c| conflict(c, String::new()))
         .collect();
-    if contests.is_empty() && ui.get_order().row_count() < 2 && ui.get_game_tab() == 2 {
+    order_tab::look_inside(ui, g);
+    if contests.is_empty() && ui.get_inside().row_count() == 0 && ui.get_order().row_count() < 2 && ui.get_game_tab() == 2 {
         ui.set_game_tab(0);
     }
     ui.set_conflicts(ModelRc::new(VecModel::from(contests)));
