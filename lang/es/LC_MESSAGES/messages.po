@@ -2489,3 +2489,12 @@ msgstr "{} y {name}"
 
 msgid "Turn on what is missing"
 msgstr "Activar lo que falta"
+
+msgid "a group can be inside 3 others at most"
+msgstr "un grupo puede estar dentro de otros 3 como máximo"
+
+msgid "a group can't be inside itself"
+msgstr "un grupo no puede estar dentro de sí mismo"
+
+msgid "With a \"/\", a group goes inside another: Looks/Hats"
+msgstr "Con una «/», un grupo va dentro de otro: Aspecto/Sombreros"

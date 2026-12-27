@@ -10,32 +10,44 @@ use slint::{ComponentHandle, Model};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-/// Puts the headers of the groups in the list, each with its mods under it. Mods without a
+/// Puts the headers of the groups in the list, each with its mods and the groups inside it. Mods without a
 /// group come first. With a search or a filter on, only groups that have something to show.
 pub fn arrange(items: Vec<ModItem>, labels: &Labels, filtered: bool) -> Vec<ModItem> {
-    let mut groups: Vec<Vec<ModItem>> = vec![Vec::new(); labels.groups.len()];
+    let mut groups: Vec<(String, Vec<ModItem>)> = labels.tree().into_iter().map(|n| (n, Vec::new())).collect();
     let mut out = Vec::new();
     for mut m in items {
         m.note = labels.notes.get(m.id.as_str()).cloned().unwrap_or_default().into();
-        match labels.group_of(&m.id) {
-            Some(g) => groups[g].push(m),
+        let name = labels.group_of(&m.id).map(|g| labels.groups[g].name.to_lowercase());
+        match name.and_then(|n| groups.iter_mut().find(|(g, _)| g.to_lowercase() == n)) {
+            Some((_, inside)) => inside.push(m),
             None => out.push(m),
         }
     }
-    for (g, inside) in labels.groups.iter().zip(groups) {
-        if filtered && inside.is_empty() {
+    // The mods in the group and in the ones inside it: all, and the ones that are on.
+    let count = |name: &str| {
+        let of = groups.iter().filter(|(n, _)| n == name || labels::is_in(n, name)).flat_map(|(_, l)| l);
+        of.fold((0, 0), |(all, on), m| (all + 1, on + m.enabled as usize))
+    };
+    let counts: Vec<(usize, usize)> = groups.iter().map(|(n, _)| count(n)).collect();
+    let is_folded = |name: &str| !filtered && labels.groups.iter().any(|g| g.folded && g.name.eq_ignore_ascii_case(name));
+    let mut closed: Option<String> = None;
+    for ((name, inside), (all, on)) in groups.into_iter().zip(counts) {
+        if filtered && all == 0 || closed.as_ref().is_some_and(|c| labels::is_in(&name, c)) {
             continue;
         }
-        let folded = g.folded && !filtered;
-        let on = inside.iter().filter(|m| m.enabled).count();
+        let folded = is_folded(&name);
         out.push(ModItem {
             header: true,
-            name: g.name.clone().into(),
-            version: tr!("{on} of {}", "{on} de {}", inside.len()).into(),
+            name: name.rsplit('/').next().unwrap_or_default().into(),
+            depth: name.matches('/').count() as i32,
+            version: tr!("{on} of {}", "{on} de {}", all).into(),
             folded,
+            id: name.as_str().into(),
             ..Default::default()
         });
-        if !folded {
+        if folded {
+            closed = Some(name);
+        } else {
             out.extend(inside);
         }
     }
@@ -61,7 +73,8 @@ pub fn picked(ui: &AppWindow, state: &mut State, ids: Vec<String>, i: usize) {
     match groups.get(i) {
         Some(to) => done(ui, state, labels::set_group(&g, &ids, Some(&to.name))),
         None if i == groups.len() => {
-            browse_tab::confirm(ui, state, &tr!("New group", "Grupo novo"), "", &tr!("Create", "Criar"), Pending::NewGroup(ids));
+            let hint = tr!("With a \"/\", a group goes inside another: Looks/Hats", "Com uma \"/\", um grupo vai dentro de outro: Visual/Chapéus");
+            browse_tab::confirm(ui, state, &tr!("New group", "Grupo novo"), &hint, &tr!("Create", "Criar"), Pending::NewGroup(ids));
             super::profile_menu::ask_name(ui, "");
         }
         None => done(ui, state, labels::set_group(&g, &ids, None)),
@@ -149,5 +162,14 @@ mod tests {
         assert_eq!(names(&out), "c Looks b d Fixes Later");
         assert_eq!((out[1].version.as_str(), out[2].note.as_str()), ("1 of 2", "4K"));
         assert_eq!(names(&arrange(all()[..1].to_vec(), &labels, true)), "Fixes a", "a search opens the groups");
+
+        // "Looks" has no mods of its own, and isn't in the list by itself.
+        let mut labels = Labels { groups: vec![group("Looks/Hats", false, &["b", "d"]), group("Fixes", false, &["a"]), group("looks/Hair", false, &["c"])], ..Default::default() };
+        let out = arrange(all(), &labels, false);
+        assert_eq!(names(&out), "Looks Hats b d Hair c Fixes a");
+        assert_eq!((out[0].version.as_str(), out[0].depth, out[1].depth, out[1].id.as_str()), ("2 of 3", 0, 1, "Looks/Hats"));
+        labels.groups.insert(0, group("Looks", true, &[]));
+        assert_eq!(names(&arrange(all(), &labels, false)), "Looks Fixes a");
+        assert_eq!(names(&arrange(all()[..2].to_vec(), &labels, true)), "Looks Hats b Fixes a");
     }
 }

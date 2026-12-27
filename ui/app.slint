@@ -82,6 +82,8 @@ export struct ModItem {
     // The name of a group; its mods come next (`version`: how many are on).
     header: bool,
     folded: bool,
+    // How many groups this one is inside of. Its `id` has their names too.
+    depth: int,
     id: string,
     name: string,
     author: string,
@@ -878,7 +880,7 @@ component GroupRow inherits Rectangle {
     property <length> menu-y;
     height: 38px;
     HorizontalLayout {
-        padding-left: 12px;
+        padding-left: 12px + item.depth * 18px;
         padding-top: 8px;
         spacing: 9px;
         VerticalLayout {
@@ -924,7 +926,7 @@ component GroupRow inherits Rectangle {
         }
         Focus {
             label: item.name + " " + item.version;
-            key: "group " + item.name;
+            key: "group " + item.id;
             act => { root.fold(); }
             other(e) => {
                 if e.text == Key.Menu || (e.text == Key.F10 && e.modifiers.shift) {
@@ -4123,11 +4125,11 @@ export component AppWindow inherits Window {
                     for m in root.mods: VerticalLayout {
                         if m.header: GroupRow {
                             item: m;
-                            fold => { root.fold-group(m.name); }
-                            rename => { root.rename-group(m.name); }
-                            up => { root.group-up(m.name); }
-                            down => { root.group-down(m.name); }
-                            delete => { root.delete-group(m.name); }
+                            fold => { root.fold-group(m.id); }
+                            rename => { root.rename-group(m.id); }
+                            up => { root.group-up(m.id); }
+                            down => { root.group-down(m.id); }
+                            delete => { root.delete-group(m.id); }
                         }
                         if !m.header: ModRow {
                             item: m;

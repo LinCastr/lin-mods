@@ -91,8 +91,8 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
   **Order** or **Conflicts** tab changes who wins without reinstalling.
 - **FOMOD installers** open their own steps, with pictures.
 - **Versions**: change to another version of a mod. Updating keeps the settings you edited.
-- See the files of a mod and turn single ones off; select several mods at once; put them in groups and
-  write notes.
+- See the files of a mod and turn single ones off; select several mods at once; put them in groups, one inside
+  another if you want, and write notes.
 - **Mod settings** tab: change the settings of BepInEx, MelonLoader and SMAPI mods, and other `.ini`
   files, without opening them.
 - After the game closes, the app says **which mods didn't load and why**, from the log of SMAPI, BepInEx or

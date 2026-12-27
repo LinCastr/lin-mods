@@ -85,7 +85,6 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 | 48 | Conflicts inside `.bsa`, `.ba2` and `.pak` | [Asked for in MO2](https://github.com/ModOrganizer2/modorganizer/issues/260). `src/bsa.rs` already reads the first two | M | guilhermegonwiemes |
 | 49 | Check the installed files | `health.rs` sees what is gone; a file changed by something else goes unnoticed. Keep the hash in the record when installing, and compare on request | M | guilhermegonwiemes |
 | 50 | Warn about mods taken down from the Nexus | The site removes or hides files, for malware too, and who already installed is never told. By its description, the new API (53) refuses links to files in quarantine and says when a mod was removed. Asking about the installed ones once a day is enough | S | guilhermegonwiemes |
-| 51 | Groups inside groups | [50 votes in Prism](https://github.com/PrismLauncher/PrismLauncher/issues/154) for folders, which we have; Mortar names them `Looks/Hats` | S | guilhermegonwiemes |
 | 52 | Import from Mod Organizer 2 | Was left out for lack of something to try it on, and Amethyst's author dropped theirs because profiles don't match well: import a copy, never touch the original. [GoodbyeWindows](https://github.com/Marc1326/GoodbyeWindows) shows that `modlist.txt` and each mod's `meta.ini` (which has the Nexus number) are enough. **?** Needs a real folder to test with | L | |
 
 ### Nexus, downloads and the rest
