@@ -126,7 +126,8 @@ Mods
   config <game> [<file> [<setting> <value>]]
                                   list or change the mods' settings
   order <game> [<mod> <place>]    list who wins (the first one), or move a mod
-  scripts <game> [join|apart]     The Witcher 3 (scripts) and ELDEN RING: list what was joined
+  scripts <game> [join|apart]     The Witcher 3 (scripts), ELDEN RING, Nightreign and
+                                  Armored Core VI: list what was joined
                                   from several mods, or say if it should be
   files <game> <mod>              list a mod's files
   files <game> <mod> on|off <file>
@@ -623,7 +624,7 @@ fn run(args: &[String]) -> Result<()> {
                 "melonloader" => games::Loader::MelonLoader,
                 "bepinex" => games::Loader::BepInEx,
                 "smapi" if defs::find(&g).is_some_and(|d| d.loader == games::Loader::Smapi) => games::Loader::Smapi,
-                _ => bail!("loader: melonloader, bepinex, (Stardew Valley) smapi or (ELDEN RING and Nightreign) me3"),
+                _ => bail!("loader: melonloader, bepinex, (Stardew Valley) smapi or (games of FromSoftware) me3"),
             };
             let file = loaders::install(&g, loader, |_, _| {})?;
             println!("{file} installed in {}", g.dir.display());

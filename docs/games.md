@@ -55,7 +55,7 @@ And these say where things go:
 | `paradox` | For the strategy games of Paradox, the name of their list of mods in the player's folder: `"dlc_load.json"` or, when mods have a `.metadata` folder, `"content_load.json"`. |
 | `catalog` | The site with the whole list of the game's mods: `"ckan"` (Kerbal Space Program), `"ficsit"` (Satisfactory) or `"modlinks"` (Hollow Knight). It shows in Browse, and its mods come with what they need. |
 | `lml` | `true` for Red Dead Redemption 2, whose archives mix several kinds of mod. The other keys about where files go aren't used. |
-| `me3` | The name that [me3](https://github.com/garyttierney/me3) gives the game (`eldenring`, `nightreign`, `armoredcore6`). The app offers to install it and starts the game with it: `Game/mod` is its package, and the `.dll` files in `Game/mods` its natives. |
+| `me3` | The name that [me3](https://github.com/garyttierney/me3) gives the game (`eldenring`, `nightreign`, `armoredcore6`, `sekiro`, `darksouls3`). The app offers to install it and starts the game with it: the folder of `mods` is its package, and the `.dll` files in `Game/mods` its natives. |
 | `patches` | `true` for the RE Engine: a mod's `.pak` files are linked in the game folder as the next patches of the game. |
 | `bundles` | `true` for Helldivers 2: a mod's `<name>.patch_N` files are linked in `data` with numbers that don't repeat. |
 | `zipped` | The folder where the game reads mods packed (`"data"`). The app puts there the `.zip` files that the archive has, or makes one from its files. `inside` tells what a mod has at its top; a name can end in `*`. |

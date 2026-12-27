@@ -149,21 +149,21 @@ keeps a record of every file it puts there, and this page says what that record 
 | OpenMW's `openmw.cfg`, in `~/.config/openmw/` or in the folder of the one from Flathub | When it points at this Morrowind: a `content=` line for each plugin that is on, and a `fallback-archive=` line for each `.bsa`. The other lines stay. |
 | The game's `.ini`, in "My Games" | Permission to use loose files, in Fallout, Oblivion and Starfield. The old values are recorded and come back when no mod needs it. |
 
-### ELDEN RING and Nightreign (experimental)
+### ELDEN RING, Nightreign, Armored Core VI, Sekiro and Dark Souls III (experimental)
 
 With mods on, **Play** starts these games with [me3](https://github.com/garyttierney/me3), which the app downloads from its page on
-GitHub when you ask. The game folder keeps only the files of the mods, in `Game/mod` and `Game/mods`. The rest is in
+GitHub when you ask. The game folder keeps only the files of the mods, in `Game/mod` and `Game/mods` (in Sekiro, `mods`). The rest is in
 `~/.local/share/linmods/me3/`: the program, and for each game
 
 - `linmods.me3`, the list of what to load, written again when the mods change;
-- `joined/`, in ELDEN RING: the files that two or more mods bring, made again from the game's own with what each mod changes.
+- `joined/`, in ELDEN RING, Nightreign and Armored Core VI: the files that two or more mods bring, made again from the game's own with what each mod changes.
   In `regulation.bin` (weapons, enemies, prices) that goes value by value, in `msg/` text by text, and in `event/` event by
   event. For the same one, the mod higher in the Order tab wins, and the app says which ones those are. The Order tab turns
   this off;
 - `base/`: the game's own texts and events, taken out of its archives (`Data0.bdt` and the others), which are only read.
 
 A `regulation.bin` made for an older version of the game would undo its updates. The app knows what changed in the tables in each
-version since 1.00, goes back to the one that the mod was made for, finds what the mod changed there, and brings only that to your
+version since the first one, goes back to the one that the mod was made for, finds what the mod changed there, and brings only that to your
 version. It says so on the game's page, with the values that the game changed too. The file stays out when it is for a version
 that the app doesn't know, or when the game's own file was changed. Texts and events don't say their version: when they come with
 old tables, the app warns that they may be old too.
@@ -174,7 +174,7 @@ Good to know:
 - The game with mods has a save of its own, `linmods.sl2`, which starts as a copy of yours. With Seamless Co-op the save is the
   one of Seamless.
 - me3 keeps the game out of the official servers.
-- With ModEngine 2 in the game folder the app doesn't use me3, and Elden Mod Loader keeps loading the `.dll` mods when it is there.
+- With ModEngine 2 in the game folder, or the older Mod Engine (`modengine.ini`) in Sekiro and Dark Souls III, the app doesn't use me3, and Elden Mod Loader keeps loading the `.dll` mods when it is there.
 
 ## Why no hardlinks, symlinks or overlay
 

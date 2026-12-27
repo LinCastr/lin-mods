@@ -102,7 +102,7 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
   MelonLoader.
 - **The Witcher 3**: the scripts that several mods change are joined, without Script Merger. Mods made for another version
   of the game are pointed out as soon as they are installed.
-- **ELDEN RING** (experimental): the game starts with me3, and the tables, texts and events that several mods change are
+- **ELDEN RING**, **Nightreign** and **Armored Core VI** (experimental): the game starts with me3, and the tables, texts and events that several mods change are
   joined. Tables made for an older version of the game are brought up to date.
 - **Play once without mods** (the menu of the profile): they go off for that start, and come back when the game closes.
 - **When the game starts** (Tools tab): GameMode, MangoHud and Gamescope for each game, as the launch option to paste in Steam, and
@@ -222,8 +222,8 @@ Games without a loader work too when the app knows where their mods go:
 - **Skyrim** (and VR), **Enderal**, **Fallout** 3, New Vegas and 4 (and VR), **Morrowind**, **Oblivion** (and
   Remastered), **Starfield**
 - **Mount & Blade II: Bannerlord**, **Blade and Sorcery**, **7 Days to Die**, **No Man's Sky**, **Dragon
-  Age: Origins**, **Sekiro**, **Dark Souls III**
-- **Baldur's Gate 3**, **Elden Ring** and **Nightreign** (through [me3](https://github.com/garyttierney/me3),
+  Age: Origins**
+- **Baldur's Gate 3**, **Elden Ring**, **Nightreign**, **Sekiro** and **Dark Souls III** (through [me3](https://github.com/garyttierney/me3),
   experimental), **Cyberpunk 2077**, **The Witcher 3**, **Kingdom Come:
   Deliverance** I and II
 - **Resident Evil** 2, 3, 4, 7, Village and Requiem, **Monster Hunter** Rise, Wilds and World, **Devil
@@ -341,7 +341,7 @@ The app is young. Most games were tested with made-up mods, so a report from a r
 [Amethyst Mod Manager](https://github.com/ChrisDKN/Amethyst-Mod-Manager) was a great
 reference for how the Nexus links and loaders behave on Linux. Plugins are read and sorted by
 [libloot](https://github.com/loot/libloot) and libloadorder, with the lists of the
-[LOOT](https://loot.github.io) team. The tables of ELDEN RING are joined after the way of
+[LOOT](https://loot.github.io) team. The tables of ELDEN RING, Nightreign and Armored Core VI are joined after the way of
 [Smithbox](https://github.com/vawser/Smithbox), with its definitions, its list of what changed in each version of the
 game and its keys of the archives (GPL-3.0). The formats of the game's files were learned from
 [SoulsFormats](https://github.com/JKAnderson/SoulsFormats) and [fstools-rs](https://github.com/soulsmods/fstools-rs),

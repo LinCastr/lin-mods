@@ -91,11 +91,11 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/hades.rs` | Hades: reads `modfile.txt`, changes the game's files (Lua, SJSON, CSV) and keeps the clean ones (`Records::edited`). |
 | `src/darktide.rs` | Darktide: has the loader's own program (in Proton) make the game load the mods, after every update of it. |
 | `src/reloaded.rs` | Reloaded-II: its mods in `Reloaded-II/Mods/`, what they need (GitHub, GameBanana, its NuGet site), .NET in the prefix, `ReloadedII.json` and `AppConfig.json`. |
-| `src/me3.rs` | ELDEN RING and Nightreign: downloads me3, writes its profile (`me3/<appid>/`), joins the tables, texts and events of the mods, and starts the game with it. |
-| `src/regulation.rs` | Reads, writes and merges `regulation.bin` by row and field, with `assets/eldenring.txt.gz` (made by `packaging/eldenring.py` from Smithbox's definitions). |
-| `src/regulation/upgrade.rs` | Brings the tables of a mod made for an older version to the game's, with `assets/eldenring-versions.zst` (same script). |
+| `src/me3.rs` | ELDEN RING, Nightreign, Armored Core VI, Sekiro and Dark Souls III: downloads me3, writes its profile (`me3/<appid>/`), joins the tables, texts and events of the mods, and starts the game with it. |
+| `src/regulation.rs` | Reads, writes and merges `regulation.bin` by row and field, with a `Kit` for each game: `assets/eldenring*`, `nightreign*` and `armoredcore6*` (made by `packaging/eldenring.py` from Smithbox's definitions). |
+| `src/regulation/upgrade.rs` | Brings the tables of a mod made for an older version to the game's, with `assets/<game>-versions.zst` (same script). |
 | `src/texts.rs`, `events.rs` | ELDEN RING: join the texts (FMG) and the events (EMEVD) of several mods over the game's own. |
-| `src/archive.rs`, `bnd.rs`, `dcx.rs` | ELDEN RING's formats: the game's archives (BHD5, with `assets/eldenring-keys.txt`), containers and compression. |
+| `src/archive.rs`, `bnd.rs`, `dcx.rs` | ELDEN RING's formats: the game's archives (BHD5, with `assets/<game>-keys.txt`), containers and compression. |
 | `src/larian.rs` | Baldur's Gate 3: .pak headers and modsettings.lsx. |
 | `src/curated.rs`, `wabbajack.rs`, `bsa.rs` | What the author of a collection chose; Wabbajack lists; Bethesda archives. |
 | `src/packs.rs` | Conflicts inside archives: `.bsa` and `.ba2` by the order of the plugins, `.pak` and `.utoc` of the Unreal Engine by their names, and the `.pak` of Baldur's Gate 3, Kingdom Come and the RE Engine by the order of the mods. |

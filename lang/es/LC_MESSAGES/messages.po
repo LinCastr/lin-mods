@@ -2265,9 +2265,6 @@ msgstr "No se pudo abrir {}: {e:#}"
 msgid "Nothing is joined."
 msgstr "Nada está unido."
 
-msgid "it isn't a regulation.bin of ELDEN RING"
-msgstr "no es un regulation.bin de ELDEN RING"
-
 msgid "its rows aren't like the game's"
 msgstr "sus filas no son como las del juego"
 
@@ -2316,8 +2313,8 @@ msgstr "Los mods necesitan me3 (experimental)"
 msgid "Starts with me3 (experimental)"
 msgstr "Se abre con me3 (experimental)"
 
-msgid "only the scripts of The Witcher 3 and the files of ELDEN RING (with me3) can be joined"
-msgstr "solo se pueden unir los scripts de The Witcher 3 y los archivos de ELDEN RING (con me3)"
+msgid "only the scripts of The Witcher 3 and the files of ELDEN RING, Nightreign and Armored Core VI (with me3) can be joined"
+msgstr "solo se pueden juntar los scripts de The Witcher 3 y los archivos de ELDEN RING, Nightreign y Armored Core VI (con me3)"
 
 msgid "{winner} changes the same values and wins, for being higher in the order: {some}"
 msgstr "{winner} cambia los mismos valores y gana, por estar más arriba en el orden: {some}"
@@ -2798,3 +2795,6 @@ msgstr "{name}: su carpeta no está ahí"
 
 msgid "Paste a profile code (r2modman, Thunderstore app), the address of a Nexus collection, or the one of a mod on GitHub. Files of profiles (.r2z), of Wabbajack lists and the folder of Mod Organizer 2 can be dropped on the window."
 msgstr "Pega un código de perfil (r2modman, app de Thunderstore), la dirección de una colección de Nexus, o la de un mod en GitHub. Los archivos de perfil (.r2z), los de listas de Wabbajack y la carpeta de Mod Organizer 2 se pueden soltar en la ventana."
+
+msgid "it isn't a regulation.bin of this game"
+msgstr "no es un regulation.bin de este juego"

@@ -80,6 +80,8 @@
   and Zoo Tycoon 2. Not tried in the games themselves.
 - Mod Organizer 2: drop its folder on the window, or paste its path in "Import a list", and the mods that are on in its profile are copied to a
   new one here, in the same order. Its folder isn't changed. Tried only with a folder made for the test.
+- Nightreign and Armored Core VI: the tables, texts and events that several mods change are joined, as in ELDEN RING. Sekiro and Dark Souls
+  III start with me3, so they don't need Mod Engine. Experimental: not tried in the games.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

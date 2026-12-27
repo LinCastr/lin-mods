@@ -22,7 +22,8 @@ prefer <game> <mod> <other>     use the first mod's copies instead of the other'
 config <game> [<file> [<setting> <value>]]
                                 list or change the mods' settings
 order <game> [<mod> <place>]    list who wins (the first one), or move a mod
-scripts <game> [join|apart]     The Witcher 3 (scripts) and ELDEN RING: list what was joined
+scripts <game> [join|apart]     The Witcher 3 (scripts), ELDEN RING, Nightreign and
+                               Armored Core VI: list what was joined
                                 from several mods, or say if it should be
 files <game> <mod>              list a mod's files
 files <game> <mod> on|off <file>

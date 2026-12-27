@@ -67,7 +67,9 @@ that version the mod must be refused or marked, never merged in silence.
 
 1 to 4 of the proposal below, as experimental, with what `packaging/eldenring.py` takes from Smithbox: `src/me3.rs`,
 `src/regulation.rs`, `src/regulation/upgrade.rs`, `src/texts.rs`, `src/events.rs` and `src/archive.rs`. Nightreign starts with
-me3 too, without joining. The mods stay in `Game/mod` and `Game/mods`, as before, and me3 reads them from there. Seamless Co-op
+me3 too, and joins the same files, as Armored Core VI does (5 below): the keys, the tables and the differences between
+their versions come from Smithbox as well. Sekiro and Dark Souls III only start with me3: their tables are in other places and
+formats. None of the four was tried in the game, nor with a real `regulation.bin` of theirs. The mods stay in `Game/mod` and `Game/mods`, as before, and me3 reads them from there. Seamless Co-op
 alone keeps its own launcher.
 
 - An event belongs to the mod that changed it, whole. Only events 0 and 50, where every mod adds a line to start its own, are

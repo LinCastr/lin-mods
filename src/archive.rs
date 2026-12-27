@@ -1,4 +1,4 @@
-//! The archives of ELDEN RING (Data0.bdt and the others), where the game's own texts and events are. Next to each one is
+//! The archives of ELDEN RING, Nightreign and Armored Core VI (Data0.bdt and the others), where the game's own texts and events are. Next to each one is
 //! a .bhd with the list of its files, encrypted with a key that the game has the public half of. The formats were
 //! learned from SoulsFormats and fstools-rs, and the keys come from Smithbox: see `packaging/eldenring.py`.
 
@@ -12,8 +12,6 @@ use std::fs;
 use std::os::unix::fs::{FileExt, MetadataExt};
 use std::path::Path;
 
-/// One in each line: name, modulus and exponent. The files that mods change are more often in the first ones.
-const KEYS: &str = include_str!("../assets/eldenring-keys.txt");
 /// Bytes of a piece of the list, before and after.
 const CODED: usize = 256;
 const PLAIN: usize = 255;
@@ -104,21 +102,18 @@ fn read_entry(archive: &fs::File, e: &Entry) -> Result<Vec<u8>> {
 }
 
 /// What the archives in this folder are: it changes when the game does.
-pub fn mark(dir: &Path) -> String {
+pub fn mark(dir: &Path, keys: &str) -> String {
     let one = |l: &str| {
         let m = fs::metadata(dir.join(format!("{}.bhd", l.split(' ').next()?))).ok()?;
         Some(format!("{} {}", m.len(), m.mtime()))
     };
-    KEYS.lines().filter_map(one).collect::<Vec<_>>().join(", ")
+    keys.lines().filter_map(one).collect::<Vec<_>>().join(", ")
 }
 
 /// Files of the game, by their path in it ("/msg/engus/item.msgbnd.dcx"). The ones that no archive has aren't in the
-/// answer.
-pub fn read(dir: &Path, paths: &[String]) -> Result<HashMap<String, Vec<u8>>> {
-    read_with(dir, paths, KEYS)
-}
-
-fn read_with(dir: &Path, paths: &[String], keys: &str) -> Result<HashMap<String, Vec<u8>>> {
+/// answer. `keys` has one in each line: name, modulus and exponent. The files that mods change are more often in the
+/// first ones.
+pub fn read(dir: &Path, paths: &[String], keys: &str) -> Result<HashMap<String, Vec<u8>>> {
     let mut left: HashMap<u64, &String> = paths.iter().map(|p| (name(p), p)).collect();
     let (mut out, mut there) = (HashMap::new(), false);
     for l in keys.lines() {
@@ -152,8 +147,9 @@ mod tests {
 
     #[test]
     fn the_keys_can_be_read() {
-        let lines: Vec<Vec<&str>> = KEYS.lines().map(|l| l.split(' ').collect()).collect();
-        assert_eq!(lines.iter().map(|l| l[0]).collect::<Vec<_>>(), ["Data0", "Data1", "Data2", "Data3", "DLC"]);
+        let lines = crate::regulation::KITS.iter().flat_map(|k| k.archives.lines()).map(|l| l.split(' ').collect::<Vec<&str>>());
+        let lines: Vec<_> = lines.collect();
+        assert_eq!(lines.iter().map(|l| l[0]).collect::<Vec<_>>(), ["Data0", "Data1", "Data2", "Data3", "DLC", "data0", "data1", "data2", "data3", "dlc01", "Data0", "Data1", "Data2", "Data3"]);
         for l in lines {
             assert_eq!(BigUint::parse_bytes(l[1].as_bytes(), 16).unwrap().bits(), 2048);
             assert!(BigUint::parse_bytes(l[2].as_bytes(), 16).unwrap().bit(0));
@@ -204,7 +200,7 @@ mod tests {
 
         let missing = "/event/none.dcx".to_string();
         let keys = format!("Data0 {n:x} {e:x}\n");
-        let got = read_with(&dir, &[a.clone(), b.clone(), missing], &keys).unwrap();
+        let got = read(&dir, &[a.clone(), b.clone(), missing], &keys).unwrap();
         assert_eq!(got.len(), 2);
         assert_eq!(got[&a], (0..60).collect::<Vec<u8>>());
         assert_eq!(got[&b], [7; 16]);

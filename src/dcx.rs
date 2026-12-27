@@ -1,4 +1,4 @@
-//! DCX, the compression that ELDEN RING puts around its files: Kraken for most of them, Zstandard in the
+//! DCX, the compression that ELDEN RING and the games after it put around its files: Kraken for most of them, Zstandard in the
 //! regulation.bin since Shadow of the Erdtree, and Deflate in the one from before.
 
 use crate::bnd::array;
@@ -13,8 +13,12 @@ pub fn is(b: &[u8]) -> bool {
     b.starts_with(b"DCX\0")
 }
 
+pub fn how(b: &[u8]) -> Result<[u8; 4]> {
+    array(b, 0x28)
+}
+
 pub fn unpack(b: &[u8]) -> Result<Vec<u8>> {
-    let how = array::<4>(b, 0x28)?;
+    let how = how(b)?;
     let (plain, size) = (u32::from_be_bytes(array(b, 0x1C)?), u32::from_be_bytes(array(b, 0x20)?) as usize);
     let data = b.get(START..START + size).context("bad size")?;
     let mut out = Vec::new();

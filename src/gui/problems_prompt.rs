@@ -128,7 +128,7 @@ fn scripts(g: &Game) -> Page {
     Page { items: items(g, &found), link, note, log: false }
 }
 
-/// Hades and ELDEN RING: the mods whose changes the app couldn't make, or that another one wins over.
+/// Hades and the games of me3: the mods whose changes the app couldn't make, or that another one wins over.
 fn changes(g: &Game) -> Page {
     let mut by_mod: Vec<(String, Vec<String>)> = Vec::new();
     for (name, what) in crate::hades::problems(g).into_iter().chain(crate::me3::problems(g)) {

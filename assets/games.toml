@@ -595,7 +595,8 @@ name = "Sekiro: Shadows Die Twice"
 steam = [814380]
 loader = "files"
 nexus = "sekiro"
-# Mod Engine reads the files of mods from "mods".
+me3 = "sekiro"
+# me3 and Mod Engine read the files of mods from "mods".
 mods = "mods"
 dlls = ["dinput8.dll", "d3d11.dll"]
 needs = [{ name = "Mod Engine", mods = "mods/", has = ["dinput8.dll"], page = "https://www.nexusmods.com/sekiro/mods/6" }]
@@ -635,7 +636,8 @@ name = "DARK SOULS III"
 steam = [374320]
 loader = "files"
 nexus = "darksouls3"
-# Mod Engine reads the files of mods from "mod".
+me3 = "darksouls3"
+# me3 and Mod Engine read the files of mods from "mod".
 mods = "Game/mod"
 roots = ["Game"]
 dlls = ["Game/dinput8.dll", "Game/d3d11.dll"]

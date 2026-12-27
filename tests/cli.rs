@@ -4430,7 +4430,7 @@ fn kerbal_mods_come_from_ckan() {
     let meta = |id: &str, more: &str| format!(r#"{{"spec_version":1,"identifier":"{id}","name":"{id} mod","abstract":"About","author":["Ann","Bob"],{more}}}"#);
     let index = |newest: &str| {
         let two = meta("Rockets", &format!(r#""version":"{newest}","ksp_version_min":"1.12","release_date":"2025-01-02T00:00:00Z","download":"BASE/rockets.zip","download_hash":{{"sha256":"{}"}},"depends":[{{"name":"ModuleManager"}},{{"name":"Art"}}],"conflicts":[{{"name":"Planes"}}],"install":[{{"find":"Rockets","install_to":"GameData","filter":"Source"}}]"#, sum(&rockets)));
-        let files = [
+        [
             ("CKAN-meta-master/download_counts.json".to_string(), r#"{"Rockets":50,"ModuleManager":90}"#.to_string()),
             ("CKAN-meta-master/Rockets/Rockets-2.ckan".into(), two),
             ("CKAN-meta-master/Rockets/Rockets-1.ckan".into(), meta("Rockets", r#""version":"1.0","ksp_version":"1.3","release_date":"2020-01-02T00:00:00Z","download":"BASE/none.zip""#)),
@@ -4438,8 +4438,7 @@ fn kerbal_mods_come_from_ckan() {
             ("CKAN-meta-master/Pictures/Pictures-1.ckan".into(), meta("Pictures", r#""version":"1","provides":["Art"],"download":"BASE/pictures.zip""#)),
             ("CKAN-meta-master/Planes/Planes-1.ckan".into(), meta("Planes", r#""version":"1","download":"BASE/planes.zip""#)),
             ("CKAN-meta-master/Old/Old-1.ckan".into(), meta("Old", r#""version":"1","ksp_version_max":"1.8","download":"BASE/old.zip""#)),
-        ];
-        files
+        ]
     };
     let site = |newest: &str| {
         let base = serve(vec![("/rockets.zip".into(), rockets.clone()), ("/manager.zip".into(), manager.clone()), ("/pictures.zip".into(), zipped(&[("Pictures/p.png", b"p")])), ("/planes.zip".into(), zipped(&[("Planes/p.cfg", b"p")]))]);
@@ -4626,4 +4625,39 @@ fn a_profile_of_mod_organizer_is_copied() {
     assert!(h.ok(&["mo2", "489830", mo.join("profiles/Other").to_str().unwrap()]).contains("Other (MO2)\n2 mods"));
     h.game(22380, "Fallout New Vegas", &["FalloutNV.exe", "Data/FalloutNV.esm"]);
     assert!(!h.run(&["mo2", "22380", folder]).0);
+}
+
+/// The other games of me3: Nightreign and Armored Core VI join too, and the older ones only start with it.
+#[test]
+fn the_other_games_of_me3() {
+    let h = Home::new("me3-others");
+    let program = h.0.join(".local/share/linmods/me3/program/bin/me3");
+    fs::create_dir_all(program.parent().unwrap()).unwrap();
+    fs::write(&program, "").unwrap();
+    let put = |id: &str, name: &str, files: &[(&str, &[u8])]| {
+        let p = h.0.join(name);
+        fs::write(&p, zipped(files)).unwrap();
+        h.ok(&["install", id, p.to_str().unwrap()]);
+    };
+    let own = |id: u32| h.0.join(format!(".local/share/linmods/me3/{id}"));
+    for (id, name, version) in [(2622380, "ELDEN RING NIGHTREIGN", "10350000"), (1888160, "ARMORED CORE VI FIRES OF RUBICON", "10910042")] {
+        let g = h.game(id, name, &["Game/start_protected_game.exe"]);
+        fs::write(g.join("Game/regulation.bin"), regulation(version, &[(1, 10), (2, 20)])).unwrap();
+        let id_text = id.to_string();
+        put(&id_text, "A.zip", &[("regulation.bin", &regulation(version, &[(1, 11), (2, 20)]))]);
+        put(&id_text, "B.zip", &[("regulation.bin", &regulation(version, &[(1, 10), (2, 22)]))]);
+        assert_eq!(rows_of(&fs::read(own(id).join("joined/regulation.bin")).unwrap()), [(1, 11), (2, 22)]);
+    }
+    let sekiro = h.game(814380, "Sekiro", &["sekiro.exe"]);
+    put("814380", "Look.zip", &[("parts/a.partsbnd.dcx", b"a")]);
+    let t: toml::Value = toml::from_str(&read(own(814380).join("linmods.me3"))).unwrap();
+    assert_eq!(t["supports"][0]["game"].as_str(), Some("sekiro"));
+    assert_eq!(t["packages"][0]["path"].as_str().map(Path::new), Some(&*sekiro.join("mods")));
+    // With Mod Engine there, it goes on loading the mods.
+    put("814380", "Engine.zip", &[("dinput8.dll", b"d"), ("modengine.ini", b"[files]")]);
+    assert!(sekiro.join("modengine.ini").is_file() && !own(814380).exists());
+    let souls = h.game(374320, "DARK SOULS III", &["Game/DarkSoulsIII.exe"]);
+    put("374320", "Look.zip", &[("parts/a.partsbnd.dcx", b"a")]);
+    let t: toml::Value = toml::from_str(&read(own(374320).join("linmods.me3"))).unwrap();
+    assert_eq!((t["supports"][0]["game"].as_str(), t["packages"][0]["path"].as_str().map(Path::new)), (Some("darksouls3"), Some(&*souls.join("Game/mod"))));
 }
