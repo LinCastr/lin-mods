@@ -122,8 +122,8 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
 
 - **Profiles**: several lists of mods for one game, each with its order and, if you want, its own
   settings and saves. The mods are on disk once.
-- **A profile in the applications menu**: an entry that opens the game with it. `linmods play <game> [profile]`
-  does the same.
+- **A profile in the applications menu**, or in the **Steam library** as a game of its own, for the game mode:
+  an entry that opens the game with it. `linmods play <game> [profile]` does the same.
 - **Compare** a profile with another, or with somebody else's code or file: what is missing, what is extra and what has another
   version.
 - **Copies of the saves** every time the mods change, to go back to when a mod breaks one. Almost 10,000 games of

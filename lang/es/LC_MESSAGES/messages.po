@@ -2646,5 +2646,23 @@ msgstr "FSR 4 en lugar del FSR 3.1 del juego, en tarjetas AMD. Nunca en juegos e
 msgid "The newest XeSS in the place of the game's. Never in online games: it can get you banned"
 msgstr "El XeSS más nuevo en lugar del que trae el juego. Nunca en juegos en línea: te pueden expulsar"
 
+msgid "{} isn't as the app expects it, so it was left as it is"
+msgstr "{} no es como la app lo espera, así que quedó como estaba"
+
+msgid "close Steam first: it writes over its list of games while it is open"
+msgstr "cierra Steam primero: escribe encima de su lista de juegos mientras está abierto"
+
+msgid "nobody has signed in to Steam here yet, or it is the one from Flatpak, which can't open programs outside it"
+msgstr "nadie ha entrado en Steam aquí todavía, o es el de Flatpak, que no puede abrir programas de fuera"
+
+msgid "done, but its entry in the Steam library still has the old name: take it off there"
+msgstr "hecho, pero su entrada en la biblioteca de Steam aún tiene el nombre antiguo: quítala desde allí"
+
+msgid "{} ({}) is in the Steam library. It opens the game with this profile."
+msgstr "{} ({}) está en la biblioteca de Steam. Abre el juego con este perfil."
+
+msgid "Taken off the Steam library."
+msgstr "Quitado de la biblioteca de Steam."
+
 msgid "{} is installed."
 msgstr "{} está instalado."

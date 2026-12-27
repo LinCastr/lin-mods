@@ -50,6 +50,8 @@
 - RimWorld: the app turns the mods on in the game's own list, each after what it needs. Not tried in the game itself.
 - OptiScaler and newer versions of DLSS, FSR 4 and XeSS, in the Tools tab, when the game's Proton knows them. Never in online games.
 - ReShade in the Tools tab, in games without a mod loader, with packs of effects to download. Not tried in a real game.
+- "In the Steam library", in the menu of the profile: a game of its own that opens with that profile, with its pictures. Steam has to
+  be closed. Not tried with the real Steam.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

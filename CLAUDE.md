@@ -150,6 +150,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/meta.rs` | Mod icons (64px PNG cache) and cached Nexus mod info (6 h TTL). |
 | `src/loaders.rs` | Installing MelonLoader / BepInEx (5 for Mono, 6 BE for IL2CPP) into Unity games. |
 | `src/desktop.rs` | `.desktop` entry, icon, `x-scheme-handler/nxm` registration. |
+| `src/shortcuts.rs` | Profiles as games of the Steam library (`shortcuts.vdf`, binary). |
 | `src/update.rs` | Self-update from GitHub releases: only builds compiled with `LINMODS_RELEASE`. Debug builds read `LINMODS_UPDATE_SERVER` (tests). |
 | `src/ipc.rs` | Single instance: a second launch with an `nxm://` URL hands it over a Unix socket. |
 | `src/json.rs` | `linmods --json <command>`: the answers for other programs. |
@@ -240,7 +241,7 @@ Next / open:
   never tried in the game. The archives' reader (`archive.rs`) was never tried on the real `Data*.bhd`. After an update of
   the game, run `packaging/eldenring.py` with a new Smithbox (`docs/elden-ring-research.md`).
 - Not tried on the real thing yet: every game without a loader (Skyrim, Baldur's Gate 3, RE Engine, Unreal,
-  Elden Ring and Nightreign, Hades, Balatro, Project Zomboid, Darktide, Owlcat's games, The Sims 4, RimWorld, GTA, Helldivers 2 and the others added with them), a real collection and Wabbajack list, the Nexus sign-in, tools, a real
+  Elden Ring and Nightreign, Hades, Balatro, Project Zomboid, Darktide, Owlcat's games, The Sims 4, RimWorld, GTA, Helldivers 2 and the others added with them), a real collection and Wabbajack list, the Nexus sign-in, tools (xEdit cleaning and ReShade included), a profile in the Steam library, a real
   controller and Steam Deck, sharing a profile through Thunderstore, protontricks.
 - The GitHub repository is called linmods since 2026-12-26, and GitHub redirects the old addresses: don't create another one
   called lin-mods or lincast-mods, or the redirect ends. Updaters up to 0.2.4 refuse downloads from the new address (nobody

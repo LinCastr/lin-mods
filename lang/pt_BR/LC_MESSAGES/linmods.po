@@ -758,3 +758,6 @@ msgstr "Compara cada um com o que foi instalado, para achar o que sumiu ou mudou
 
 msgid "Check"
 msgstr "Conferir"
+
+msgid "In the Steam library"
+msgstr "Na biblioteca da Steam"

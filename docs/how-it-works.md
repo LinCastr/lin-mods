@@ -81,6 +81,9 @@ keeps a record of every file it puts there, and this page says what that record 
   the codes, and whoever has one can read it.
 - "In the applications menu" writes `linmods-<game>-<number>.desktop` in `~/.local/share/applications/`. It changes
   when the profile gets another name, and goes away with the profile.
+- "In the Steam library" adds an entry to `userdata/<user>/config/shortcuts.vdf`, with the pictures of the game in `grid/`, for
+  whoever opened Steam last. Your other entries stay byte by byte. Steam has to be closed, because it writes over that file while
+  it is open.
 
 ## Lists
 

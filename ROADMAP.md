@@ -68,7 +68,6 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 
 | # | What | Where it was seen, and why | Size | Who |
 | --- | --- | --- | --- | --- |
-| 37 | Put a profile in Steam as a game, with its art | Heroic and Jackify do it. Makes it show up in game mode; today it goes only to the applications menu. Steam has to be closed: it writes `shortcuts.vdf` again when it exits | M | guilhermegonwiemes |
 | 39 | A plugin for the Steam Deck's game mode ([Decky](https://github.com/SteamDeckHomebrew/decky-loader)) | Change profile, turn mods on and off without leaving the game. Better after 41, which gives it something to talk to | L | |
 
 ### Mods and profiles

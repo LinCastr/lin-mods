@@ -73,6 +73,7 @@ mod reloaded;
 mod reshade;
 mod rimworld;
 mod sets;
+mod shortcuts;
 mod start;
 mod steam;
 mod sums;
@@ -128,6 +129,7 @@ Mods
   profiles <game> use|delete <name>
   profiles <game> menu on|off     an entry in the applications menu that opens the game with the
                                   profile in use
+  profiles <game> steam on|off    the same in the Steam library, as a game of its own
   profiles <game> compare <name>|<code>|<file.r2z>
                                   what is on here and not there, and the other way around
   play <game> [profile]           open the game, going to the profile first
@@ -282,6 +284,7 @@ fn run(args: &[String]) -> Result<()> {
             done.inspect_err(|e| gui::tell(&format!("{}: {e:#}", g.steam.name)))?;
         }
         ("profiles", [q, "menu", on @ ("on" | "off")]) => profiles::set_in_menu(&game(q)?, *on == "on")?,
+        ("profiles", [q, "steam", on @ ("on" | "off")]) => profiles::set_in_steam(&game(q)?, *on == "on")?,
         ("install", [_, _, ..]) => {
             let mut how = install::How::default();
             let mut options = Vec::new();

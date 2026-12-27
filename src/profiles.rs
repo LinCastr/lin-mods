@@ -4,7 +4,7 @@
 
 use crate::deploy::{Deploy, exists};
 use crate::games::{Game, Loader};
-use crate::{desktop, mods, sets};
+use crate::{desktop, mods, sets, shortcuts};
 use crate::records::{self, Records, is_safe};
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
@@ -302,6 +302,9 @@ pub fn rename(g: &Game, name: &str, new: &str) -> Result<()> {
         desktop::remove_profile(g, &key)?;
         desktop::add_profile(g, &new, &new)?;
     }
+    if shortcuts::has(g, &key) {
+        shortcuts::remove(g, &key).and_then(|()| shortcuts::add(g, &new, &new)).with_context(still_in_steam)?;
+    }
     Ok(())
 }
 
@@ -314,12 +317,14 @@ pub fn delete(g: &Game, name: &str) -> Result<Option<String>> {
         let to = recs.profiles.keys().next().cloned().with_context(|| tr!("this is the only profile", "este é o único perfil"))?;
         let warning = enter(g, recs, to, false)?;
         desktop::remove_profile(g, &key)?;
+        shortcuts::remove(g, &key).with_context(still_in_steam)?;
         return Ok(warning);
     }
     let own = recs.profiles.remove(&key).map(|p| p.own).unwrap_or_default();
     records::save(g.steam.appid, &recs)?;
     sets::discard(g, own);
     desktop::remove_profile(g, &key)?;
+    shortcuts::remove(g, &key).with_context(still_in_steam)?;
     Ok(None)
 }
 
@@ -342,6 +347,20 @@ pub fn in_menu(g: &Game) -> bool {
 pub fn set_in_menu(g: &Game, on: bool) -> Result<()> {
     let key = records::load(g.steam.appid).profile;
     if on { desktop::add_profile(g, &key, &label(&key)) } else { desktop::remove_profile(g, &key) }
+}
+
+/// Is it in the Steam library, as a game of its own?
+pub fn in_steam(g: &Game) -> bool {
+    shortcuts::has(g, &records::load(g.steam.appid).profile)
+}
+
+pub fn set_in_steam(g: &Game, on: bool) -> Result<()> {
+    let key = records::load(g.steam.appid).profile;
+    if on { shortcuts::add(g, &key, &label(&key)) } else { shortcuts::remove(g, &key) }
+}
+
+fn still_in_steam() -> String {
+    tr!("done, but its entry in the Steam library still has the old name: take it off there", "feito, mas a entrada dele na biblioteca da Steam ainda tem o nome antigo: tire ela por lá")
 }
 
 /// The other profiles that have this mod on.

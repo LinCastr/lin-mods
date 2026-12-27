@@ -1552,6 +1552,56 @@ fn a_game_opens_with_a_profile() {
     h.ok(&["play", "stardew", ""]);
 }
 
+#[test]
+fn profiles_in_the_steam_library() {
+    let h = Home::new("steam-library");
+    let g = h.game(413150, "Stardew Valley", &["StardewValley", "StardewModdingAPI"]);
+    let steam = h.0.join(".local/share/Steam");
+    let config = steam.join("userdata/77/config");
+    assert!(!h.run(&["profiles", "stardew", "steam", "on"]).0, "nobody signed in");
+    fs::create_dir_all(&config).unwrap();
+    fs::write(config.join("localconfig.vdf"), "").unwrap();
+    let art = steam.join("appcache/librarycache/413150");
+    fs::create_dir_all(&art).unwrap();
+    fs::write(art.join("library_600x900.jpg"), "cover").unwrap();
+    let mine: &[u8] = b"\0shortcuts\0\x000\0\x02appid\0\x01\0\0\x80\x01AppName\0Mine\0\0tags\0\x08\x08\x08\x08";
+    let file = config.join("shortcuts.vdf");
+    fs::write(&file, mine).unwrap();
+    let now = || String::from_utf8_lossy(&fs::read(&file).unwrap()).to_string();
+    let covers = || fs::read_dir(config.join("grid")).unwrap().count();
+
+    h.ok(&["profiles", "stardew", "new", "Hard \"mode\""]);
+    h.ok(&["profiles", "stardew", "steam", "on"]);
+    h.ok(&["profiles", "stardew", "steam", "on"]);
+    let text = now();
+    assert_eq!(text.matches("Stardew Valley (Hard \"mode\")\0").count(), 1, "{text:?}");
+    assert!(text.contains("LaunchOptions\0play 413150 \"Hard \\\"mode\\\"\"\0") && text.contains("AppName\0Mine\0"), "{text:?}");
+    assert_eq!(covers(), 1);
+    h.ok(&["profiles", "stardew", "rename", "Hard \"mode\"", "Easy"]);
+    assert!(now().contains("(Easy)") && !now().contains("Hard") && covers() == 1);
+
+    // With Steam open it would be lost.
+    let open = steam.join("ubuntu12_32/steam");
+    fs::create_dir_all(open.parent().unwrap()).unwrap();
+    fs::copy("/usr/bin/sleep", &open).unwrap();
+    let mut child = Command::new(&open).arg("60").spawn().unwrap();
+    while fs::read_to_string(format!("/proc/{}/comm", child.id())).unwrap_or_default().trim() != "steam" {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let (ok, said) = h.run(&["profiles", "stardew", "steam", "off"]);
+    child.kill().unwrap();
+    child.wait().unwrap();
+    assert!(!ok && said.contains("close Steam"), "{said}");
+    h.ok(&["profiles", "stardew", "delete", "Easy"]);
+    assert_eq!(fs::read(&file).unwrap(), mine);
+    assert_eq!(covers(), 0);
+    // One that can't be read isn't touched.
+    fs::write(&file, "something else").unwrap();
+    assert!(!h.run(&["profiles", "stardew", "steam", "on"]).0);
+    assert_eq!(read(file.clone()), "something else");
+    assert!(g.is_dir());
+}
+
 /// SMAPI's installer, downloaded as a mod of the Nexus, installs SMAPI.
 #[test]
 fn smapi_as_a_download_of_the_nexus() {

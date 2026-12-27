@@ -715,6 +715,8 @@ component ProfilePicker inherits Rectangle {
     callback save-copies();
     in property <bool> in-menu;
     callback menu-entry();
+    in property <bool> in-steam;
+    callback steam-entry();
     callback play-without();
     callback copy-list();
     height: 30px;
@@ -826,6 +828,11 @@ component ProfilePicker inherits Rectangle {
                     text: @tr("In the applications menu");
                     checked: root.in-menu;
                     clicked => { root.menu-entry(); }
+                }
+                MenuItem {
+                    text: @tr("In the Steam library");
+                    checked: root.in-steam;
+                    clicked => { root.steam-entry(); }
                 }
                 MenuItem {
                     text: @tr("Copy the list of mods");
@@ -3612,6 +3619,8 @@ export component AppWindow inherits Window {
     callback show-save-copies();
     in property <bool> profile-in-menu;
     callback toggle-menu-entry();
+    in property <bool> profile-in-steam;
+    callback toggle-steam-entry();
     callback copy-mod-list();
     in property <bool> has-tools;
     in property <[ToolItem]> tools;
@@ -3935,6 +3944,8 @@ export component AppWindow inherits Window {
                                 save-copies => { root.show-save-copies(); }
                                 in-menu: root.profile-in-menu;
                                 menu-entry => { root.toggle-menu-entry(); }
+                                in-steam: root.profile-in-steam;
+                                steam-entry => { root.toggle-steam-entry(); }
                                 play-without => { root.play-without-mods(); }
                                 copy-list => { root.copy-mod-list(); }
                                     share => { root.share-profile(); }
