@@ -1071,15 +1071,18 @@ fn restore_takes_what_the_mods_created() {
 
 /// Answers every request with one of the files, until the test ends.
 fn serve(files: Vec<(String, Vec<u8>)>) -> String {
-    use std::io::{BufRead, BufReader};
+    use std::io::{BufRead, BufReader, Read};
     let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = format!("http://{}", l.local_addr().unwrap());
     let base = addr.clone();
     std::thread::spawn(move || {
         for mut s in l.incoming().flatten() {
-            let mut lines = BufReader::new(s.try_clone().unwrap()).lines().map_while(Result::ok).take_while(|l| !l.is_empty());
-            let path = lines.next().unwrap_or_default().split(' ').nth(1).unwrap_or_default().to_string();
-            lines.for_each(drop);
+            let mut asked = BufReader::new(s.try_clone().unwrap());
+            let lines: Vec<String> = asked.by_ref().lines().map_while(Result::ok).take_while(|l| !l.is_empty()).collect();
+            let path = lines.first().and_then(|l| l.split(' ').nth(1)).unwrap_or_default().to_string();
+            // Closing with something unread cuts the answer short.
+            let size = lines.iter().find_map(|l| l.to_lowercase().strip_prefix("content-length:")?.trim().parse().ok()).unwrap_or(0);
+            let _ = std::io::copy(&mut asked.take(size), &mut std::io::sink());
             let text = |b: &Vec<u8>| std::str::from_utf8(b).map_or_else(|_| b.clone(), |t| t.replace("BASE", &base).into_bytes());
             let body = files.iter().find(|(p, _)| *p == path).map(|(_, b)| text(b)).unwrap_or_default();
             let status = if body == b"404" { "404 Not Found" } else { "200 OK" };
@@ -1584,7 +1587,13 @@ fn profiles_in_the_steam_library() {
     let open = steam.join("ubuntu12_32/steam");
     fs::create_dir_all(open.parent().unwrap()).unwrap();
     fs::copy("/usr/bin/sleep", &open).unwrap();
-    let mut child = Command::new(&open).arg("60").spawn().unwrap();
+    // A program that another test starts now holds the copy open for a moment.
+    let mut child = loop {
+        match Command::new(&open).arg("60").spawn() {
+            Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy => std::thread::sleep(std::time::Duration::from_millis(5)),
+            other => break other.unwrap(),
+        }
+    };
     while fs::read_to_string(format!("/proc/{}/comm", child.id())).unwrap_or_default().trim() != "steam" {
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
