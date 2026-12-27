@@ -76,6 +76,8 @@
   in the game itself.
 - Satisfactory (ficsit.app) and Hollow Knight (Modlinks, with the Modding API), from the Browse tab. Hollow Knight's mods are for its version
   1.5.78, which Steam has as a beta. Not tried in the games themselves.
+- theHunter: Call of the Wild, Neverwinter Nights 2, X Rebirth, Nioh 2, Avatar: Frontiers of Pandora, Horizon Forbidden West, Mass Effect 2
+  and Zoo Tycoon 2. Not tried in the games themselves.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

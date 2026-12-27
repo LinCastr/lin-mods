@@ -277,7 +277,7 @@ fn check(games: Vec<GameDef>) -> Result<Vec<GameDef>> {
         if let Some(h) = g.linux.iter().filter_map(|l| l.has.as_ref()).find(|h| !is_safe(h)) {
             bail!("{}: {}", g.name, tr!("{h:?} has to be a path inside the game folder", "{h:?} tem que ser um caminho dentro da pasta do jogo"));
         }
-        let dirs = [&g.mods].into_iter().filter(|m| !m.is_empty()).chain(g.folders.values()).chain(g.loose.values()).chain(g.beside.values().filter(|b| !b.is_empty())).chain(&g.roots).chain(&g.dlls).chain(g.markers.iter().map(|m| &m.to));
+        let dirs = [&g.mods].into_iter().filter(|m| !m.is_empty()).chain(g.folders.values()).chain(g.loose.values().filter(|l| !l.is_empty())).chain(g.beside.values().filter(|b| !b.is_empty())).chain(&g.roots).chain(&g.dlls).chain(g.markers.iter().map(|m| &m.to));
         for d in dirs {
             if !is_safe(d) {
                 bail!("{}: {}", g.name, tr!("{d:?} has to be a path inside the game folder", "{d:?} tem que ser um caminho dentro da pasta do jogo"));
@@ -485,7 +485,7 @@ mod tests {
     fn built_in_games_are_valid() {
         let g = parse(BUILT_IN).unwrap();
         // These are on no store.
-        let free = ["Daggerfall Unity", "Voices of the Void"];
+        let free = ["Daggerfall Unity", "Voices of the Void", "Zoo Tycoon 2"];
         // Some are on Thunderstore and not on the Nexus.
         assert!(g.iter().all(|g| (!g.steam.is_empty() || free.contains(&g.name.as_str())) && (g.nexus.is_some() || g.unreal || !g.packages.is_empty())));
         let mut ids: Vec<u32> = g.iter().flat_map(|g| g.steam.clone()).collect();

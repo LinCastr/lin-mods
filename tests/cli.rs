@@ -4534,3 +4534,45 @@ fn hollow_knight_mods_come_with_the_api() {
     fs::write(g.join("hollow_knight_Data/globalgamemanagers"), "x 1.5.78.11833 y").unwrap();
     assert!(!run(&["list", "install", "367520", "Modding", "API"]).contains("made for version"));
 }
+
+#[test]
+fn more_games_know_where_their_mods_go() {
+    let h = Home::new("more-games");
+    let install = |id: &str, name: &str, files: &[&str]| {
+        let entries: Vec<(&str, &str)> = files.iter().map(|f| (*f, "x")).collect();
+        let (ok, out) = h.run(&["install", id, h.zip(name, &entries).to_str().unwrap()]);
+        assert!(ok, "{out}");
+        out
+    };
+    let g = h.game(518790, "theHunterCotW", &["theHunterCotW_F.exe"]);
+    install("518790", "Furs.zip", &["dropzone/global/a.bl", "Installation.txt"]);
+    install("518790", "Render.zip", &["750m/settings/hp_settings/b.bin"]);
+    assert!(g.join("dropzone/global/a.bl").is_file() && g.join("dropzone/settings/hp_settings/b.bin").is_file() && !g.join("Installation.txt").exists());
+    let g = h.game(2870, "X Rebirth", &["XRebirth.exe"]);
+    install("2870", "Skills.zip", &["Show Skills/content.xml", "Show Skills/md/s.xml"]);
+    assert!(g.join("extensions/Show Skills/md/s.xml").is_file());
+    let g = h.game(1325200, "Nioh2", &["nioh2.exe"]);
+    let out = install("1325200", "Skirt.zip", &["Skirt White/1444.dds", "Skirt White/Skirt White.ini"]);
+    install("1325200", "Enabler.zip", &["3Dfix-README.txt", "Mods/README.txt", "d3d11.dll", "d3dx.ini", "ShaderFixes/a.txt"]);
+    assert!(g.join("Mods/Skirt White/1444.dds").is_file() && g.join("d3d11.dll").is_file() && g.join("ShaderFixes/a.txt").is_file(), "{out}");
+    let g = h.game(2840770, "AFOP", &["afop.exe"]);
+    install("2840770", "Loader.zip", &["dinput8.dll", "dinput8.ini"]);
+    install("2840770", "Hunter.zip", &["Navi Apex Hunter/blue/gameplay/x.juice"]);
+    assert!(g.join("blue/gameplay/x.juice").is_file() && g.join("dinput8.dll").is_file());
+    let g = h.game(2420110, "Horizon", &["HorizonForbiddenWest.exe"]);
+    install("2420110", "Tweaks.zip", &["winhttp.dll", "mod_config.ini"]);
+    install("2420110", "Regalla.zip", &["mod_PlayAsRegalla.ini"]);
+    install("2420110", "Storage.zip", &["plugins/Storage.dll", "winmm.dll"]);
+    assert!(["mod_config.ini", "mod_PlayAsRegalla.ini", "plugins/Storage.dll", "winmm.dll"].iter().all(|f| g.join(f).is_file()));
+    let g = h.game(24980, "Mass Effect 2", &["Binaries/MassEffect2.exe"]);
+    install("24980", "Weapons.zip", &["DLC_EXP_MdrnWpn/CookedPC/a.pcc", "DLC_EXP_MdrnWpn/Mount.dlc"]);
+    install("24980", "Fuel.zip", &["Coalesced.ini", "readme.txt"]);
+    assert!(g.join("BioGame/DLC/DLC_EXP_MdrnWpn/Mount.dlc").is_file() && g.join("BioGame/Config/PC/Cooked/Coalesced.ini").is_file());
+    h.game(2738630, "NWN2", &["nwn2.exe"]);
+    let docs = prefix(&h, 2738630).join("drive_c/users/steamuser/Documents/Neverwinter Nights 2");
+    fs::create_dir_all(&docs).unwrap();
+    install("2738630", "Robe.zip", &["Xaltar's Robe/P_HHF.MDB", "Xaltar's Robe/Robe.dds"]);
+    install("2738630", "Icewind.zip", &["iwd_01.mod", "iwd.hak"]);
+    install("2738630", "Evil.zip", &["Path of Evil/Campaign.cam", "Path of Evil/dialogs/a.DLG"]);
+    assert!(["override/P_HHF.MDB", "override/Robe.dds", "modules/iwd_01.mod", "hak/iwd.hak", "campaigns/Path of Evil/dialogs/a.DLG"].iter().all(|f| docs.join(f).is_file()));
+}

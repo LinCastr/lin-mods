@@ -247,7 +247,8 @@ Games without a loader work too when the app knows where their mods go:
   Remastered and II, **Resident Evil** 5 and 6, **Dragon's Dogma**, **NieR:Automata**, **Granblue Fantasy: Relink**
   (with Reloaded-II), **Final Fantasy XV**
 - **God of War**, **Ghost of Tsushima**, **Horizon Zero Dawn**, **Batman: Arkham Knight**, **Dying Light** 1 and 2,
-  **Prey**, **State of Decay** 1 and 2, **Crimson Desert** (`.asi` mods), **inZOI**
+  **Prey**, **State of Decay** 1 and 2, **Crimson Desert** (`.asi` mods), **inZOI**, **theHunter: Call of the Wild**, **Neverwinter Nights 2**, **X Rebirth**, **Nioh 2**,
+  **Avatar: Frontiers of Pandora**, **Horizon Forbidden West**, **Mass Effect 2**, **Zoo Tycoon 2**
 - **STAR WARS Jedi** Fallen Order and Survivor, **Ace Combat 7**, **Kingdom Hearts III**, **Code Vein**, **Sifu**,
   **Lies of P**, **WUCHANG**, **MechWarrior 5**, **DRAGON BALL** Z: Kakarot and Sparking! ZERO
 - **The Witcher** 1 and 2, **Knights of the Old Republic** I and II, **Dragon Age II**, **Vampire: Bloodlines**, **Divinity:

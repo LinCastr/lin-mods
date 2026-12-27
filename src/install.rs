@@ -717,7 +717,8 @@ fn marked(def: &GameDef, files: &[PathBuf], stem: &str) -> Vec<(PathBuf, PathBuf
     let mut add = |has: &str, versions: bool, to: &dyn Fn(&Path) -> PathBuf| {
         for f in files {
             let at = match has.strip_prefix("*.") {
-                Some(ext) => f.extension().is_some_and(|e| e.eq_ignore_ascii_case(ext)).then(|| f.components().count() - 1),
+                // The settings of a loader aren't a mod.
+                Some(ext) => (f.extension().is_some_and(|e| e.eq_ignore_ascii_case(ext)) && !def.beside.keys().any(|k| k.eq_ignore_ascii_case(&name_of(f)))).then(|| f.components().count() - 1),
                 None => f.components().position(|c| c.as_os_str().eq_ignore_ascii_case(has)),
             };
             let Some(mut d) = at.map(|i| f.components().take(i).collect::<PathBuf>()) else { continue };

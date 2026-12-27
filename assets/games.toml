@@ -1596,6 +1596,105 @@ beside = { "dinput8.dll" = "", "winmm.dll" = "", "version.dll" = "", "dxgi.dll" 
 dlls = ["dinput8.dll", "winmm.dll", "version.dll", "dxgi.dll", "d3d12.dll"]
 
 [[game]]
+name = "theHunter: Call of the Wild"
+steam = [518790]
+loader = "files"
+nexus = "thehuntercallofthewild"
+mods = "dropzone"
+roots = ["dropzone"]
+inside = ["settings", "global", "editor", "environment", "animations", "models", "text", "ui"]
+launch = [{ name = "The mods in \"dropzone\"", has = "dropzone", args = "--vfs-fs dropzone --vfs-archive patch_win64 --vfs-archive archives_win64 --vfs-archive dlc_win64 --vfs-fs ." }]
+
+# The mods go to the player's folder, and the game reads "override" with all that is in it.
+[[game]]
+name = "Neverwinter Nights 2: Enhanced Edition"
+steam = [2738630, 2760]
+loader = "files"
+nexus = "neverwinter2"
+user = "Documents/Neverwinter Nights 2"
+mods = ".linmods-user/override"
+markers = [{ has = "Campaign.cam", to = ".linmods-user/campaigns" }, { has = "module.ifo", to = ".linmods-user/modules" }]
+beside = { "override/" = ".linmods-user", "modules/" = ".linmods-user", "hak/" = ".linmods-user", "campaigns/" = ".linmods-user", "tlk/" = ".linmods-user", "ui/" = ".linmods-user" }
+saves = ["Documents/Neverwinter Nights 2/saves"]
+
+[game.loose]
+mod = ".linmods-user/modules"
+hak = ".linmods-user/hak"
+tlk = ".linmods-user/tlk"
+"dialog*.tlk" = ".linmods-user"
+mdb = ".linmods-user/override"
+gr2 = ".linmods-user/override"
+dds = ".linmods-user/override"
+tga = ".linmods-user/override"
+2da = ".linmods-user/override"
+uti = ".linmods-user/override"
+utc = ".linmods-user/override"
+ncs = ".linmods-user/override"
+xml = ".linmods-user/override"
+
+[[game]]
+name = "X Rebirth"
+steam = [2870]
+loader = "files"
+nexus = "xrebirth"
+mods = "extensions"
+roots = ["extensions"]
+markers = [{ has = "content.xml", to = "extensions" }]
+
+[[game]]
+name = "Nioh 2 – The Complete Edition"
+steam = [1325200]
+loader = "files"
+nexus = "nioh2"
+mods = "Mods"
+roots = ["Mods", "ShaderFixes"]
+markers = [{ has = "*.ini", to = "Mods" }]
+beside = { "d3d11.dll" = "", "d3dx.ini" = "" }
+dlls = ["d3d11.dll"]
+needs = [
+    { name = "Nioh 2 Mod Enabler", mods = "Mods/", has = ["d3d11.dll"], page = "https://www.nexusmods.com/nioh2/mods/18" },
+]
+
+[[game]]
+name = "Avatar: Frontiers of Pandora"
+steam = [2840770]
+loader = "files"
+nexus = "avatarfrontiersofpandora"
+roots = ["blue", "baked_animsys"]
+beside = { "dinput8.dll" = "" }
+dlls = ["dinput8.dll"]
+needs = [
+    { name = "Universal Snowdrop Modloader", mods = "blue/", has = ["dinput8.dll"], page = "https://www.nexusmods.com/avatarfrontiersofpandora/mods/20" },
+]
+
+# What changes the .stream files needs HFW Mod Manager, a program for Windows.
+[[game]]
+name = "Horizon Forbidden West Complete Edition"
+steam = [2420110]
+loader = "files"
+nexus = "horizonforbiddenwest"
+roots = ["LocalCacheWinGame"]
+beside = { "winhttp.dll" = "", "winmm.dll" = "", "mod_config.ini" = "", "plugins/" = "" }
+loose = { "mod_*.ini" = "" }
+dlls = ["winhttp.dll", "winmm.dll"]
+
+[[game]]
+name = "Mass Effect 2 (2010)"
+steam = [24980]
+loader = "files"
+nexus = "masseffect2"
+mods = "BioGame/DLC"
+roots = ["BioGame"]
+markers = [{ has = "CookedPC", to = "BioGame/DLC" }]
+loose = { "Coalesced*.ini" = "BioGame/Config/PC/Cooked" }
+
+[[game]]
+name = "Zoo Tycoon 2"
+loader = "files"
+nexus = "zootycoon2"
+loose = { "z2f" = "" }
+
+[[game]]
 name = "Satisfactory"
 steam = [526870]
 loader = "files"
