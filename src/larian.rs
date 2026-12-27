@@ -165,10 +165,9 @@ fn unpack(data: Vec<u8>, method: u8, size: usize) -> Result<Vec<u8>> {
     }
 }
 
-/// What the .pak says about itself. `None`: it has no module.
-fn meta(p: &Path) -> Result<Option<Module>> {
-    let mut f = fs::File::open(p)?;
-    let head = part(&mut f, 0, 20)?;
+/// The list of the files in a .pak: what each entry has, and the version, which says how to read it.
+fn entries(f: &mut fs::File) -> Result<(Vec<Vec<u8>>, u32)> {
+    let head = part(f, 0, 20)?;
     if &head[..4] != b"LSPK" {
         bail!("not a .pak of this game");
     }
@@ -179,13 +178,30 @@ fn meta(p: &Path) -> Result<Option<Module>> {
         v => bail!("version {v} of the .pak format isn't supported"),
     };
     let (at, size) = (u64_at(&head, 8)?, u32_at(&head, 16)? as usize);
-    let list = part(&mut f, at, size)?;
+    let list = part(f, at, size)?;
     let count = u32_at(&list, 0)? as usize;
     let len = count.checked_mul(entry).filter(|l| *l <= LIMIT).context("the .pak has too many files")?;
     let list = unpack(list.get(8..).context("the .pak ends too early")?.to_vec(), 2, len)?;
-    for e in list.chunks_exact(entry) {
-        let name = String::from_utf8_lossy(&e[..256]);
-        let name = name.trim_end_matches('\0').replace('\\', "/").to_lowercase();
+    Ok((list.chunks_exact(entry).map(<[u8]>::to_vec).collect(), version))
+}
+
+fn name_of(entry: &[u8]) -> String {
+    let name = &entry[..256];
+    let end = name.iter().position(|b| *b == 0).unwrap_or(name.len());
+    String::from_utf8_lossy(&name[..end]).replace('\\', "/").to_lowercase()
+}
+
+/// The files that a mod has in a .pak.
+pub fn names(p: &Path) -> Result<Vec<String>> {
+    Ok(entries(&mut fs::File::open(p)?)?.0.iter().map(|e| name_of(e)).collect())
+}
+
+/// What the .pak says about itself. `None`: it has no module.
+fn meta(p: &Path) -> Result<Option<Module>> {
+    let mut f = fs::File::open(p)?;
+    let (list, version) = entries(&mut f)?;
+    for e in list.iter().map(Vec::as_slice) {
+        let name = name_of(e);
         let parts: Vec<&str> = name.split('/').collect();
         if !matches!(parts[..], ["mods", _, "meta.lsx"]) {
             continue;

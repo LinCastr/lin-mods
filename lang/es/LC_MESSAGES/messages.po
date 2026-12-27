@@ -2738,3 +2738,9 @@ msgstr " (hay una versión más nueva, que Steam todavía no ha descargado)"
 
 msgid "Steam has nothing from the Workshop for {}."
 msgstr "Steam no tiene nada de Workshop para {}."
+
+msgid "They are in archives: the mod that is higher in the order wins."
+msgstr "Están en paquetes: gana el mod que está más arriba en el orden."
+
+msgid "file {}, whose name the archive doesn't say"
+msgstr "archivo {}, cuyo nombre el paquete no dice"

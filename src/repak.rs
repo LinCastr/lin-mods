@@ -1,9 +1,9 @@
 //! The .pak files of Capcom's RE Engine: reads what a mod has in one, and makes one of loose files, so that the game
 //! takes them without REFramework. They don't have names, only a number made of each one.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use std::fs::{self, File};
-use std::io::{BufWriter, Seek, SeekFrom, Write};
+use std::io::{BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use twox_hash::{XxHash32, XxHash64};
 
@@ -32,10 +32,7 @@ pub fn number(name: &str) -> u64 {
 }
 
 /// The numbers of the files inside. The game's own archives have the list encrypted, and those of mods don't.
-#[cfg(test)]
 pub fn numbers(p: &Path) -> Result<Vec<u64>> {
-    use anyhow::bail;
-    use std::io::Read;
     let mut f = File::open(p)?;
     let len = f.metadata()?.len();
     let mut head = [0; HEAD as usize];

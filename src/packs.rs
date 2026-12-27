@@ -1,5 +1,6 @@
 //! Conflicts that the names of the files don't show: the same file inside the archives of two mods (.bsa and .ba2 of
-//! Bethesda's games, .pak and .utoc of the Unreal Engine), or loose in one and in the archive of the other.
+//! Bethesda's games, .pak and .utoc of the Unreal Engine, .pak of the RE Engine, Baldur's Gate 3 and Kingdom Come), or
+//! loose in one and in the archive of the other.
 
 use crate::bsa;
 use crate::games::Game;
@@ -31,7 +32,17 @@ fn in_use(r: &Record) -> impl Iterator<Item = &String> {
 pub fn contests(g: &Game) -> Vec<Inside> {
     let recs = records::load(g.steam.appid);
     let on: Vec<&Record> = recs.mods.iter().filter(|r| r.off.is_none()).collect();
-    let mut found = if plugins::kind(g).is_some() { bethesda(g, &on) } else { unreal(g, &on) };
+    let mut found = if plugins::kind(g).is_some() {
+        bethesda(g, &on)
+    } else if crate::larian::applies(g) {
+        in_order(g, &on, &|f, p| if f.ends_with(".pak") { crate::larian::names(p) } else { Ok(Vec::new()) })
+    } else if g.def.and_then(|d| d.nexus.as_deref()).is_some_and(|n| n.starts_with("kingdomcomedeliverance")) {
+        in_order(g, &on, &cryengine)
+    } else if g.def.is_some_and(|d| d.patches) {
+        re_engine(g, &on)
+    } else {
+        unreal(g, &on)
+    };
     found.sort_by(|a, b| b.contest.files.len().cmp(&a.contest.files.len()).then_with(|| (&a.contest.winner, &a.contest.loser).cmp(&(&b.contest.winner, &b.contest.loser))));
     found
 }
@@ -92,6 +103,70 @@ fn bethesda(g: &Game, on: &[&Record]) -> Vec<Inside> {
     compare(files, |best, _| match *best {
         usize::MAX => tr!("A loose file always wins over one in an archive.", "Um arquivo solto sempre vence um dentro de um pacote."),
         _ => tr!("They are in archives: the one whose plugin comes later in the Plugins tab wins.", "Estão em pacotes: vence o do plugin que vem depois na aba Plugins."),
+    })
+}
+
+/// Said of the games that load the mods in the order of the app's list.
+fn higher() -> String {
+    tr!("They are in archives: the mod that is higher in the order wins.", "Estão em pacotes: vence o mod que está mais acima na ordem.")
+}
+
+/// Games that take the last copy in the order of the mods. `names`: what is in a file, which comes in lower case too.
+fn in_order(g: &Game, on: &[&Record], names: &dyn Fn(&str, &Path) -> Result<Vec<String>>) -> Vec<Inside> {
+    let mut files: HashMap<String, Vec<Copy<usize>>> = HashMap::new();
+    for (i, r) in on.iter().enumerate() {
+        for f in in_use(r) {
+            match names(&f.to_lowercase(), &g.dir().join(f)) {
+                Ok(l) => l.into_iter().for_each(|n| files.entry(n).or_default().push((&r.name, i))),
+                Err(e) => crate::log::line(&format!("{f}: {e:#}")),
+            }
+        }
+    }
+    files.retain(|_, c| c.len() > 1);
+    compare(files, |_, _| higher())
+}
+
+/// Kingdom Come: a .pak is a .zip, for the folder it is in: `Mods/<mod>/Data`, or one language of `Localization`.
+fn cryengine(file: &str, p: &Path) -> Result<Vec<String>> {
+    let parts: Vec<&str> = file.split('/').collect();
+    let place = match parts[..] {
+        ["mods", _, "data", .., name] if name.ends_with(".pak") => "data".to_string(),
+        ["mods", _, "localization", name] => match name.strip_suffix(".pak") {
+            Some(language) => format!("localization/{language}"),
+            None => return Ok(Vec::new()),
+        },
+        _ => return Ok(Vec::new()),
+    };
+    let zip = zip::ZipArchive::new(std::io::BufReader::new(File::open(p)?))?;
+    Ok(zip.file_names().filter(|n| !n.ends_with(['/', '\\'])).map(|n| format!("{place}/{}", n.replace('\\', "/").to_lowercase())).collect())
+}
+
+/// The archives of the RE Engine have only the numbers of the names: a file has one here when a mod has it loose too.
+fn re_engine(g: &Game, on: &[&Record]) -> Vec<Inside> {
+    let mut files: HashMap<u64, Vec<Copy<usize>>> = HashMap::new();
+    for (i, r) in on.iter().enumerate() {
+        for f in in_use(r).filter(|f| f.starts_with(crate::patches::PAKS) && f.to_lowercase().ends_with(".pak")) {
+            match crate::repak::numbers(&g.dir().join(f)) {
+                Ok(l) => l.into_iter().for_each(|n| files.entry(n).or_default().push((&r.name, i))),
+                Err(e) => crate::log::line(&format!("{f}: {e:#}")),
+            }
+        }
+    }
+    let mut known: HashMap<u64, String> = HashMap::new();
+    for r in on {
+        for f in in_use(r).map(|f| f.to_lowercase()).filter(|f| f.starts_with("natives/")) {
+            let n = crate::repak::number(&f);
+            if let Some(copies) = files.get_mut(&n) {
+                copies.push((&r.name, usize::MAX));
+                known.insert(n, f);
+            }
+        }
+    }
+    files.retain(|_, c| c.len() > 1);
+    let named = files.into_iter().map(|(n, c)| (known.remove(&n).unwrap_or_else(|| tr!("file {}, whose name the archive doesn't say", "arquivo {}, do qual o pacote não diz o nome", format!("{n:016x}"))), c));
+    compare(named.collect(), |best, _| match *best {
+        usize::MAX => tr!("A loose file always wins over one in an archive.", "Um arquivo solto sempre vence um dentro de um pacote."),
+        _ => higher(),
     })
 }
 

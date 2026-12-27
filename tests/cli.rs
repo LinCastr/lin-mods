@@ -2519,6 +2519,14 @@ fn re_engine_takes_loose_files_without_reframework() {
     assert!(bytes(1).starts_with(b"KPKA") && bytes(1).ends_with(b"blue coat"));
     put("Hat", &[("modinfo.ini", "name=x"), ("Hat.pak", "hat")]);
     assert!(read(patch(1)) == "hat" && bytes(2).ends_with(b"blue coat"));
+    // The .pak has the same file: the loose one wins.
+    let count = u32::from_le_bytes(bytes(2)[8..12].try_into().unwrap());
+    assert_eq!(count, 1);
+    let copy = h.0.join("Other.zip");
+    fs::write(&copy, zipped(&[("modinfo.ini", b"name=x"), ("Other.pak", &bytes(2))])).unwrap();
+    h.ok(&["install", "2050650", copy.to_str().unwrap()]);
+    let found = h.ok(&["conflicts", "2050650"]);
+    assert!(found.contains("Coat") && found.contains("Other") && found.contains("natives/stm/coat.tex.1"), "{found}");
     // With REFramework there, the game reads them as they are.
     put("REFramework", &[("dinput8.dll", "x"), ("reframework/autorun/a.lua", "a")]);
     assert!(!g.join(".linmods-paks/linmods-natives.pak").exists() && fs::symlink_metadata(patch(3)).is_err());
