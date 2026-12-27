@@ -2610,6 +2610,30 @@ msgstr "\"{name}\" de GitHub también está instalado: deja solo uno"
 msgid "Similar to \"{name}\", installed from GitHub"
 msgstr "Parecido a \"{name}\", instalado desde GitHub"
 
+msgid "Effects over the picture of the game. The game's servers may ban who uses it online"
+msgstr "Efectos sobre la imagen del juego. Los servidores del juego pueden expulsar a quien lo use en línea"
+
+msgid "More effects, by {}"
+msgstr "Más efectos, de {}"
+
+msgid "this game uses Vulkan, where ReShade doesn't work through Proton"
+msgstr "este juego usa Vulkan, y en él ReShade no funciona a través de Proton"
+
+msgid "there is already a {} in the folder of the game, from another mod: ReShade needs its place"
+msgstr "ya hay un {} en la carpeta del juego, de otro mod: ReShade necesita su lugar"
+
+msgid "{} isn't as the app expects it"
+msgstr "{} no es como la app lo espera"
+
+msgid "ReShade is beside {}. In the game, the Home key opens it."
+msgstr "ReShade está junto a {}. En el juego, la tecla Inicio lo abre."
+
+msgid "Some effects will fail, because {COMPILER} isn't in the game's Windows folder: {e:#}"
+msgstr "Algunos efectos fallarán, porque {COMPILER} no está en la carpeta de Windows del juego: {e:#}"
+
+msgid "protontricks couldn't install {dll}: {last}"
+msgstr "protontricks no pudo instalar {dll}: {last}"
+
 msgid "Swaps the upscaler of the game (DLSS, FSR or XeSS) for another one. Never in online games: it can get you banned"
 msgstr "Cambia el escalador del juego (DLSS, FSR o XeSS) por otro. Nunca en juegos en línea: te pueden expulsar"
 
@@ -2621,3 +2645,6 @@ msgstr "FSR 4 en lugar del FSR 3.1 del juego, en tarjetas AMD. Nunca en juegos e
 
 msgid "The newest XeSS in the place of the game's. Never in online games: it can get you banned"
 msgstr "El XeSS más nuevo en lugar del que trae el juego. Nunca en juegos en línea: te pueden expulsar"
+
+msgid "{} is installed."
+msgstr "{} está instalado."

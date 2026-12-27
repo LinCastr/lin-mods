@@ -3,7 +3,7 @@
 use super::browse_tab::{self, Pending};
 use super::{AppWindow, StartItem, State, ToolItem, log, set_msg};
 use crate::games::Game;
-use crate::{start, tools};
+use crate::{reshade, start, tools};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -77,8 +77,10 @@ fn play_with_log(ui: &AppWindow, g: Game) {
 
 /// Downloads one of the programs the app offers.
 fn get(ui: &AppWindow, g: &Game, name: &str) {
-    let Some(o) = tools::offers(g).into_iter().find(|o| o.name == name) else { return };
-    let at = (g.steam.appid, o.name);
+    let program = tools::offers(g).into_iter().find(|o| o.name == name);
+    let effects = reshade::offers(g).into_iter().find(|o| o.name == name);
+    let Some(name) = program.as_ref().map(|o| o.name).or(effects.map(|o| o.name)) else { return };
+    let at = (g.steam.appid, name);
     if getting().contains(&at) {
         return;
     }
@@ -90,11 +92,14 @@ fn get(ui: &AppWindow, g: &Game, name: &str) {
         let mut progress = |n: u64, total: u64| {
             let percent = (n * 100).checked_div(total).unwrap_or(0);
             if std::mem::replace(&mut last, percent) != percent {
-                let txt = tr!("Downloading {}… {percent}%", "Baixando {}… {percent}%", o.name);
+                let txt = tr!("Downloading {}… {percent}%", "Baixando {}… {percent}%", name);
                 let _ = weak.upgrade_in_event_loop(move |ui| super::set_progress(&ui, txt));
             }
         };
-        let r = tools::get(&g, &o, &mut progress).map(|t| tr!("{} is ready to run.", "O {} está pronto para abrir.", t.name));
+        let r = match program {
+            Some(o) => tools::get(&g, &o, &mut progress).map(|t| tr!("{} is ready to run.", "O {} está pronto para abrir.", t.name)),
+            None => reshade::get(&g, name, &mut progress),
+        };
         getting().retain(|x| *x != at);
         let _ = weak.upgrade_in_event_loop(|ui| super::set_progress(&ui, ""));
         done(weak, at.0, r);
@@ -125,6 +130,13 @@ pub fn refresh(ui: &AppWindow, g: &Game) {
         })
         .collect();
     items.extend(tools::offers(g).into_iter().map(|o| ToolItem {
+        running: getting().contains(&(g.steam.appid, o.name)),
+        place: o.what.into(),
+        name: o.name.into(),
+        offer: true,
+        ..Default::default()
+    }));
+    items.extend(reshade::offers(g).into_iter().map(|o| ToolItem {
         running: getting().contains(&(g.steam.appid, o.name)),
         place: o.what.into(),
         name: o.name.into(),

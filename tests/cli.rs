@@ -2414,6 +2414,45 @@ fn rimworld_mods_are_folders() {
 }
 
 #[test]
+fn reshade_goes_beside_the_program() {
+    let h = Home::new("reshade");
+    let g = h.game(292030, "The Witcher 3", &["bin/x64/witcher3.exe", "content/content0/a.bundle"]);
+    let zip = |files: &[(&str, &str)]| fs::read(h.zip("part.zip", files)).unwrap();
+    let setup = [b"MZ the installer".to_vec(), zip(&[("ReShade64.dll", "sixty-four"), ("ReShade32.dll", "thirty-two")]), b"signed".to_vec()].concat();
+    let server = serve(vec![
+        ("/repos/crosire/reshade/tags".into(), br#"[{"name":"v6.9.0-beta"},{"name":"v6.8.1"},{"name":"v6.8.0"}]"#.to_vec()),
+        ("/downloads/ReShade_Setup_6.8.1.exe".into(), setup),
+        ("/crosire/reshade-shaders/archive/refs/heads/slim.zip".into(), zip(&[("reshade-shaders-slim/Shaders/ReShade.fxh", "h"), ("reshade-shaders-slim/README.md", "r")])),
+        ("/CeeJayDK/SweetFX/archive/HEAD.zip".into(), zip(&[("SweetFX-1/Shaders/SweetFX/LumaSharpen.fx", "l"), ("SweetFX-1/Textures/a.png", "t")])),
+    ]);
+    let bin = h.0.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    let run = |args: &[&str]| {
+        let o = h.command(args).env("LINMODS_GITHUB", &server).env("PATH", format!("{}:/usr/bin:/bin", bin.display())).output().unwrap();
+        (o.status.success(), String::from_utf8_lossy(&o.stdout).to_string() + &String::from_utf8_lossy(&o.stderr))
+    };
+    assert!(!run(&["tools", "292030", "get", "ReShade"]).0, "never opened");
+    let p = prefix(&h, 292030);
+    fs::write(p.join("user.reg"), "WINE REGISTRY Version 2\n").unwrap();
+    // It isn't a program that can be read.
+    assert!(!run(&["tools", "292030", "get", "ReShade"]).0);
+    fs::write(g.join("bin/x64/witcher3.exe"), program(&["KERNEL32.dll", "d3d11.dll"])).unwrap();
+    assert!(!run(&["tools", "292030"]).1.contains("SweetFX"));
+    let (ok, out) = run(&["tools", "292030", "get", "ReShade"]);
+    assert!(ok && out.contains("Home"), "{out}");
+    assert_eq!(read(g.join("bin/x64/dxgi.dll")), "sixty-four");
+    assert_eq!(read(g.join("bin/x64/reshade-shaders/Shaders/ReShade.fxh")), "h");
+    assert!(read(g.join("bin/x64/ReShade.ini")).contains("EffectSearchPaths"));
+    assert!(read(p.join("user.reg")).contains("\"dxgi\"=\"native,builtin\""));
+    let (ok, out) = run(&["tools", "292030", "get", "ReShade: SweetFX"]);
+    assert!(ok, "{out}");
+    assert_eq!(read(g.join("bin/x64/reshade-shaders/Shaders/SweetFX/LumaSharpen.fx")), "l");
+    h.ok(&["remove", "292030", "ReShade: SweetFX"]);
+    h.ok(&["remove", "292030", "ReShade"]);
+    assert!(!g.join("bin/x64/dxgi.dll").exists() && !g.join("bin/x64/reshade-shaders").exists());
+}
+
+#[test]
 fn rimworld_loads_the_mods_in_order() {
     let h = Home::new("rimworld-order");
     let g = h.game(294100, "RimWorld", &["RimWorldLinux", "Mods/Place mods here.txt"]);

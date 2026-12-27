@@ -224,40 +224,52 @@ pub fn have(cmd: &str) -> bool {
     std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(cmd).is_file()))
 }
 
-/// The command that installs the runtime: protontricks, from the system or Flatpak.
-fn vcrun_command(g: &SteamGame) -> Result<Command> {
-    const VERB: &str = "vcrun2022";
+/// The command that installs one of Winetricks' components: protontricks, from the system or Flatpak.
+fn verb_command(g: &SteamGame, verb: &str) -> Result<Command> {
     let id = g.appid.to_string();
     if have("protontricks") {
         let mut c = Command::new("protontricks");
-        c.args([&id, "-q", VERB]);
+        c.args([&id, "-q", verb]);
         return Ok(c);
     }
     const FLATPAK: &str = "com.github.Matoking.protontricks";
     if have("flatpak") && Command::new("flatpak").args(["info", FLATPAK]).output().is_ok_and(|o| o.status.success()) {
         let mut c = Command::new("flatpak");
-        c.args(["run", FLATPAK, &id, "-q", VERB]);
+        c.args(["run", FLATPAK, &id, "-q", verb]);
         return Ok(c);
     }
     bail!("{}", tr!("install protontricks first (from your distribution or Flathub)", "instale o protontricks antes (pela sua distribuição ou pelo Flathub)"))
 }
 
-/// Downloads and installs the runtime in the game's prefix. Takes a few minutes.
+/// Downloads and installs Visual C++ in the game's prefix. Takes a few minutes.
 pub fn install_vcrun(g: &SteamGame) -> Result<()> {
     if let Some(l) = &g.other {
         bail!("{}", tr!("use {}'s own Winetricks or dependencies screen for this", "use a tela de Winetricks ou dependências do próprio {} para isso", l.name));
     }
+    let missing = |last: String| tr!("the Visual C++ installer didn't finish: {last}", "o instalador do Visual C++ não terminou: {last}");
+    install(g, "vcrun2022", vcrun_missing, missing)
+}
+
+/// Puts Microsoft's own copy of a system .dll in the prefix, when what is there is Wine's.
+pub fn install_verb(g: &SteamGame, dll: &str) -> Result<()> {
+    let missing = |g: &SteamGame| prefix(g).is_some_and(|p| is_wine_dll(&p.join(format!("drive_c/windows/system32/{dll}.dll"))));
+    if !missing(g) {
+        return Ok(());
+    }
+    install(g, dll, missing, |last| tr!("protontricks couldn't install {dll}: {last}", "o protontricks não conseguiu instalar o {dll}: {last}"))
+}
+
+fn install(g: &SteamGame, verb: &str, missing: impl Fn(&SteamGame) -> bool, failed: impl Fn(String) -> String) -> Result<()> {
     let Some(prefix) = prefix(g) else {
         bail!("{}", tr!("open {} once so its Windows folder is created, then try again", "abra {} uma vez para a pasta do Windows dele ser criada e tente de novo", g.name));
     };
     if in_use(&prefix) {
         bail!("{}", tr!("close {} first", "feche {} antes", g.name));
     }
-    let out = vcrun_command(g)?.output()?;
-    if !out.status.success() || vcrun_missing(g) {
+    let out = verb_command(g, verb)?.output()?;
+    if !out.status.success() || missing(g) {
         let err = String::from_utf8_lossy(&out.stderr);
-        let last = err.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or_default();
-        bail!("{}", tr!("the Visual C++ installer didn't finish: {last}", "o instalador do Visual C++ não terminou: {last}"));
+        bail!("{}", failed(err.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or_default().into()));
     }
     Ok(())
 }

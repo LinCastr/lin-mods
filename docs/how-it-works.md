@@ -101,6 +101,10 @@ keeps a record of every file it puts there, and this page says what that record 
   become a mod called "Output of …".
 - "Clean", in the Plugins tab, opens xEdit on that plugin, which takes out what LOOT says is left over and closes. xEdit keeps a
   copy of the plugin in its own folder of backups, in `Data`.
+- ReShade, from the Tools tab, is taken out of the installer of [reshade.me](https://reshade.me), which never runs. It goes beside the
+  program of the game with the name of the DLL that draws it (`dxgi.dll`, `d3d9.dll` or `opengl32.dll`), and `reshade-shaders/`
+  next to it. Each pack of effects is a mod of the list. Microsoft's `d3dcompiler_47`, which the effects need, goes to the
+  prefix through protontricks and stays there.
 
 ## Outside the game folder
 
@@ -174,7 +178,7 @@ The Nexus, Thunderstore, GameBanana and Hexium, for what you search, install and
 game, by its name, if it has mods for it); smapi.io, for SMAPI mods; GitHub, for the app, the mods you install from there, the mod loaders, the
 tools and Wabbajack lists you choose to download, the mods that the ones for Reloaded-II need (or Reloaded-II's own site,
 when they aren't there), the rules of RimWorld's mods (when you press **Play**, once a day), LOOT's lists and the list of games (once a day, with the
-same switch as updates); Microsoft, for the .NET of Reloaded-II. There is no telemetry.
+same switch as updates); Microsoft, for the .NET of Reloaded-II; reshade.me, when you ask for ReShade. There is no telemetry.
 
 ## Updates of the app
 

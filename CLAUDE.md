@@ -101,6 +101,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/packs.rs` | Conflicts inside archives: `.bsa` and `.ba2` by the order of the plugins, `.pak` and `.utoc` of the Unreal Engine by their names. |
 | `src/gallery.rs` | The lists of Wabbajack's gallery (one JSON per author, read in parallel, cached). |
 | `src/tools.rs` | Programs run in the game's prefix, and the ones it can download (`offers`). |
+| `src/reshade.rs` | ReShade from inside its installer, which never runs, and the shaders of its authors, each as a mod. |
 | `src/crash.rs` | Whose file the last crash was in: the reports of Crash Logger, Trainwreck, Buffout and the Unreal Engine. |
 | `src/broken.rs`, `assets/broken.toml` | Mods that don't work on Linux, by version, and programs for Windows in a game's version for Linux. |
 | `src/without.rs` | One start without mods: they go off with the loader's DLL, and come back when the game closes (state in `Records::aside`). |

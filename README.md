@@ -109,6 +109,7 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
   one start with Proton's log, to find out why the game closes.
 - **OptiScaler, and newer versions of DLSS, FSR 4 and XeSS** (Tools tab), when the game's Proton knows them (GE-Proton,
   Proton-CachyOS). Never in online games.
+- **ReShade** (Tools tab), with packs of effects, in games that keep their mods in the game folder.
 - **Find a broken mod**: half of the mods go off at a time, you say whether the problem is still there,
   and the app narrows it down to one. Then everything goes back as it was.
 - **Restore to vanilla** sends every mod the app installed, and the loader if the app installed it, to

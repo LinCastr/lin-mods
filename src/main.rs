@@ -70,6 +70,7 @@ mod rdr2;
 mod records;
 mod regulation;
 mod reloaded;
+mod reshade;
 mod rimworld;
 mod sets;
 mod start;
@@ -542,12 +543,16 @@ fn run(args: &[String]) -> Result<()> {
             for t in tools::list(&g) {
                 println!("{}  {} {}", t.name, t.path.display(), tools::join(&t.args));
             }
-            for o in tools::offers(&g) {
-                println!("{}", tr!("{}  (not here yet: tools <game> get {})", "{}  (ainda não está aqui: tools <jogo> get {})", o.name, o.name));
+            for name in tools::offers(&g).iter().map(|o| o.name).chain(reshade::offers(&g).iter().map(|o| o.name)) {
+                println!("{}", tr!("{}  (not here yet: tools <game> get {})", "{}  (ainda não está aqui: tools <jogo> get {})", name, name));
             }
         }
         ("tools", [q, "get", name]) => {
             let g = game(q)?;
+            if let Some(o) = reshade::offers(&g).into_iter().find(|o| o.name.eq_ignore_ascii_case(name)) {
+                println!("{}", reshade::get(&g, o.name, &mut |_, _| ())?);
+                return Ok(());
+            }
             let o = tools::offers(&g).into_iter().find(|o| o.name.eq_ignore_ascii_case(name));
             let o = o.with_context(|| tr!("the app can't get this program for this game: {name}", "o app não sabe baixar este programa para este jogo: {name}"))?;
             println!("{}", tools::get(&g, &o, &mut |_, _| ())?.path.display());
