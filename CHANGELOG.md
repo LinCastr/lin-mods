@@ -62,6 +62,7 @@
   [docs/tested-games.md](docs/tested-games.md).
 - DynDOLOD, BodySlide and Synthesis in the Tools tab: Synthesis is downloaded, with the .NET it needs, and the other two open on their page of
   the Nexus. What they make becomes a mod. Not tried with the real ones.
+- Packages with numbered folders (BAIN), as the ones for Wrye Bash: choose several of them.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

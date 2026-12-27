@@ -2455,6 +2455,19 @@ fn morrowind_plugins_go_to_its_ini() {
     assert!(ini.starts_with("[General]\r\nA=1") && ini.contains("Morrowind.esm") && ini.contains("House.esp"), "{ini}");
     h.ok(&["remove", "22320", "House"]);
     assert!(!read(g.join("Morrowind.ini")).contains("House.esp"));
+    // Several of the folders: the ones further down go over the others, however their names are written.
+    let z = h.zip("Walls.zip", &[("00 Core/Textures/Wall.dds", "core"), ("00 Core/Textures/floor.dds", "core"), ("01 Green/textures/wall.dds", "green"), ("02 Red/Textures/roof.dds", "red"), ("--Pictures/Textures/x.dds", "x"), ("readme.txt", "r")]);
+    let chosen = |more: &[&str]| {
+        let mut a = vec!["install", "--option", "What to install=00 Core"];
+        more.iter().for_each(|m| a.extend(["--option", m]));
+        a.extend(["22320", z.to_str().unwrap()]);
+        h.run(&a)
+    };
+    assert!(!chosen(&["What to install=--Pictures"]).0);
+    assert!(chosen(&["What to install=01 Green"]).0);
+    let dir = g.join("Data Files/Textures");
+    let all: Vec<_> = fs::read_dir(&dir).unwrap().flatten().map(|e| (e.file_name().to_string_lossy().to_lowercase(), read(e.path()))).collect();
+    assert!(all.len() == 2 && all.contains(&("wall.dds".into(), "green".into())) && all.contains(&("floor.dds".into(), "core".into())), "{all:?}");
 }
 
 /// Unreal: plugins are folders, and .pak files in several folders are a choice.

@@ -796,7 +796,9 @@ fn variants(def: &GameDef, root: &Path, stem: &str) -> Option<fomod::Module> {
     let mut files = Vec::new();
     walk(root, &mut files);
     // Laid over the game folder or, in the games whose mods share a folder, over that one.
-    let rels: Vec<PathBuf> = files.iter().filter_map(|f| Some(f.strip_prefix(root).ok()?.to_path_buf())).collect();
+    let mut rels: Vec<PathBuf> = files.iter().filter_map(|f| Some(f.strip_prefix(root).ok()?.to_path_buf())).collect();
+    // Wrye Bash's packages ("00 Core", "01 Green") name like this what isn't to be installed.
+    rels.retain(|r| !r.iter().next().is_some_and(|c| c.to_string_lossy().starts_with("--")));
     let find = |hit: &dyn Fn(&str, bool) -> bool, to: &str| {
         let mut found: BTreeMap<PathBuf, BTreeMap<String, String>> = BTreeMap::new();
         for r in &rels {
