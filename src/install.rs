@@ -1187,16 +1187,20 @@ fn left_out(left: &[PathBuf]) -> Option<String> {
 }
 
 /// What an installer (FOMOD) laid out is already where the game wants it: relative to the mods
-/// folder, or to the game folder when it names one of its folders.
-fn plan_staged(def: &GameDef, root: &Path) -> Result<Plan> {
+/// folder, or to the game folder when it names one of its folders. When it is the inside of a mod (Kingdom Come's
+/// `mod.manifest` at the top), the mod still needs a folder.
+fn plan_staged(def: &GameDef, root: &Path, stem: &str) -> Result<Plan> {
     let mut files = Vec::new();
     walk(root, &mut files);
-    let own = |r: &Path| r.to_string_lossy().starts_with(".linmods-");
+    let kept = |r: &Path| r.to_string_lossy().starts_with(".linmods-");
     let from_root = files.iter().filter_map(|f| f.strip_prefix(root).ok()).any(|r| {
         let first = r.components().next().map(|c| c.as_os_str().to_os_string()).unwrap_or_default();
-        own(r) || r.components().count() > 1 && def.roots.iter().any(|x| first.eq_ignore_ascii_case(x))
+        kept(r) || r.components().count() > 1 && def.roots.iter().any(|x| first.eq_ignore_ascii_case(x))
     });
-    let base = if from_root { Path::new("") } else { Path::new(&def.mods) };
+    let rels: Vec<PathBuf> = files.iter().filter_map(|f| Some(f.strip_prefix(root).ok()?.to_path_buf())).collect();
+    let is_mark = |r: &PathBuf| r.iter().next().is_some_and(|c| def.marker.as_ref().is_some_and(|m| c.eq_ignore_ascii_case(m)));
+    let own = marked(def, &rels, stem).into_iter().find(|(d, _)| d.as_os_str().is_empty() && rels.iter().any(is_mark)).map(|(_, to)| to);
+    let base = if from_root { PathBuf::new() } else { own.unwrap_or_else(|| PathBuf::from(&def.mods)) };
     let mut plan = Plan::default();
     for f in &files {
         plan.files.push((f.clone(), base.join(f.strip_prefix(root)?)));
@@ -1388,7 +1392,7 @@ fn install_from(
         Loader::Smapi => plan_smapi(game, &tmp.0, &stem),
         Loader::MelonLoader | Loader::BepInEx => plan_unity(game, &tmp.0, &stem),
         Loader::Files if game.def.is_some_and(|d| d.zipped.is_some()) => plan_zipped(game.def.context("game definition")?, &tmp.0, &stem),
-        Loader::Files if staged => plan_staged(game.def.context("game definition")?, &tmp.0),
+        Loader::Files if staged => plan_staged(game.def.context("game definition")?, &tmp.0, &stem),
         Loader::Files if game.def.is_some_and(|d| d.lml || d.addins.is_some()) => plan_rdr2(game, &tmp.0, &stem),
         Loader::Files => {
             let def = game.def.context("game definition")?;

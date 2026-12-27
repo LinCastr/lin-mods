@@ -177,6 +177,9 @@
 - Fixed: SMAPI downloaded from the Nexus said that it had no manifest.json. Now it installs SMAPI.
 - Fixed: removing a mod after an update of the game brought back the old version of the game's files.
 - Fixed: the menu of a mod could close by itself right after a change, and the click did nothing.
+- Fixed: in Kingdom Come: Deliverance, RimWorld, Bannerlord, 7 Days to Die and others, a mod with an installer (FOMOD) that lays
+  out only its inside went loose to the folder of the mods, where the game didn't load it. Install these mods again.
+- Fixed: Kingdom Come: Deliverance puts the folder of the mods aside the first time it opens. Mods installed before that now load.
 - A new icon.
 
 ## 0.2.4

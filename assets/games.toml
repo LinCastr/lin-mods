@@ -48,6 +48,7 @@ mods = "Mods"
 roots = ["Mods"]
 marker = "mod.manifest"
 saves = ["Saved Games/kingdomcome/saves"]
+tried = "2026-12"
 # The settings of the engine, and old mods that are a file for its folder of data.
 beside = { "user.cfg" = "" }
 loose = { pak = "Data" }

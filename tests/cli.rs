@@ -2299,8 +2299,12 @@ fn the_order_goes_to_the_games_own_list() {
         h.ok(&["install", "379430", z.to_str().unwrap()]);
     }
     assert!(!list.exists(), "the game's own order is the same");
+    // Without this, the game puts the folder of the mods aside the first time it opens.
+    assert!(read(k.join("mod_status.xml")).contains("<modFolderWasMoved>true<"));
+    fs::write(k.join("mod_status.xml"), "the game's").unwrap();
     h.ok(&["order", "379430", "alpha", "1"]);
     assert_eq!(read(list.clone()), "beta\nalpha");
+    assert_eq!(read(k.join("mod_status.xml")), "the game's");
     // A mod put there by hand isn't left out.
     fs::create_dir_all(k.join("Mods/byhand")).unwrap();
     h.ok(&["disable", "379430", "beta"]);
@@ -2321,6 +2325,15 @@ fn the_order_goes_to_the_games_own_list() {
     }
     let found = h.ok(&["conflicts", "379430"]);
     assert!(found.contains("data/libs/ui/map.dds") && found.contains("higher in the order"), "{found}");
+    // An installer that lays out the inside of the mod: it still needs a folder of its own.
+    let xml = r#"<config><moduleName>Saving</moduleName><installSteps><installStep name="S"><optionalFileGroups><group name="Version" type="SelectExactlyOne"><plugins order="Explicit">
+        <plugin name="One"><files><folder source="A" destination=""/></files><typeDescriptor><type name="Optional"/></typeDescriptor></plugin>
+        <plugin name="Two"><files><folder source="B" destination=""/></files><typeDescriptor><type name="Optional"/></typeDescriptor></plugin>
+      </plugins></group></optionalFileGroups></installStep></installSteps></config>"#;
+    let z = h.zip("Free Saving-1-3-0-1726482475.zip", &[("S/fomod/ModuleConfig.xml", xml), ("S/A/mod.manifest", "a"), ("S/A/Data/s.pak", "a"), ("S/B/mod.manifest", "b"), ("S/B/Data/s.pak", "b")]);
+    h.ok(&["install", "379430", z.to_str().unwrap()]);
+    assert_eq!(read(k.join("Mods/FreeSaving/mod.manifest")) + &read(k.join("Mods/FreeSaving/Data/s.pak")), "aa");
+    assert!(!k.join("Mods/mod.manifest").exists() && !k.join("Mods/Data").exists());
     h.ok(&["restore", "379430"]);
     assert!(!list.exists() && k.join("Mods/byhand").is_dir());
 
