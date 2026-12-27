@@ -240,6 +240,7 @@ Games without a loader work too when the app knows where their mods go:
 - **Balatro** and **Risk of Rain Returns** (also from Thunderstore), **Project Zomboid**, **Slay the Spire 2**, **RimWorld**, **The Sims** 3 and 4, **Celeste** (with
   Everest), **Factorio**, **Cities: Skylines**, **Kerbal Space Program**, **Starbound**, **Kenshi**, **BATTLETECH**,
   **Darkest Dungeon**, **Planet Zoo**, **My Summer Car** and **My Winter Car**, **Lobotomy Corporation**
+- **Stellaris**, **Crusader Kings III**, **Hearts of Iron IV**, **Europa Universalis IV**, **Victoria 3** and **Imperator: Rome**
 - **Grand Theft Auto** IV and V (ScriptHookV, ASI, .NET scripts and `mods`; what goes inside an `.rpf` needs OpenIV),
   **Red Dead Redemption**
 - **Helldivers 2** (patches are numbered by the app), **Armored Core VI** (with me3), **Dark Souls** Prepare to Die,

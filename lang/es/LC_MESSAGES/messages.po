@@ -2726,3 +2726,6 @@ msgstr "es un programa: ábrelo en la pestaña Herramientas"
 
 msgid "its author only publishes it on the Nexus: click \"Mod Manager Download\" in {}"
 msgstr "su autor solo lo publica en el Nexus: haz clic en \"Mod Manager Download\" en {}"
+
+msgid "Paradox's launcher uses a list of mods of its own. With a launch option on Steam, the game opens right away with the mods from here."
+msgstr "El launcher de Paradox usa una lista de mods propia. Con una opción de lanzamiento en Steam, el juego se abre directamente con los mods de aquí."

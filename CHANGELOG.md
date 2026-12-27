@@ -64,6 +64,8 @@
   the Nexus. What they make becomes a mod. Not tried with the real ones.
 - Packages with numbered folders (BAIN), as the ones for Wrye Bash: choose several of them.
 - ReShade also in games with a mod loader. Not tried in a real game.
+- Stellaris, Crusader Kings III, Hearts of Iron IV, Europa Universalis IV, Victoria 3 and Imperator: Rome: the app writes the list of mods
+  that the game loads. It needs a launch option, because Paradox's launcher writes over that list. Not tried in the games themselves.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

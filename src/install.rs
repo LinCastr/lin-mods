@@ -1355,7 +1355,11 @@ fn install_from(
         Loader::Files if game.def.is_some_and(|d| d.zipped.is_some()) => plan_zipped(game.def.context("game definition")?, &tmp.0, &stem),
         Loader::Files if staged => plan_staged(game.def.context("game definition")?, &tmp.0),
         Loader::Files if game.def.is_some_and(|d| d.lml || d.addins.is_some()) => plan_rdr2(game, &tmp.0, &stem),
-        Loader::Files => plan_files(game.def.context("game definition")?, &tmp.0, &stem),
+        Loader::Files => {
+            let def = game.def.context("game definition")?;
+            let of_paradox = if def.paradox.is_some() { crate::paradox::plan(def, &tmp.0, &stem)? } else { Vec::new() };
+            if of_paradox.is_empty() { plan_files(def, &tmp.0, &stem) } else { Ok(Plan { files: of_paradox, ..Default::default() }) }
+        }
     };
     let mut plan = match plan {
         // A program: it isn't in the list of mods, but in the tab of the tools.

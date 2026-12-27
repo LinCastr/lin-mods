@@ -3,7 +3,7 @@
 
 # One more at each change of this file: installed copies read the list of the repository, and
 # leave it out when it is older than the one they came with.
-revision = 7
+revision = 8
 
 [[game]]
 name = "Stardew Valley"
@@ -2704,3 +2704,70 @@ steam = [544750]
 loader = "files"
 nexus = "soulcaliburvi"
 unreal = true
+
+# The strategy games of Paradox: folders in the player's folder and a list (see src/paradox.rs).
+[[game]]
+name = "Stellaris"
+steam = [281990]
+loader = "files"
+nexus = "stellaris"
+paradox = "dlc_load.json"
+user = "Documents/Paradox Interactive/Stellaris"
+saves = ["Documents/Paradox Interactive/Stellaris/save games"]
+launch = [{ name = "Stellaris", has = "stellaris.exe", program = "dowser.exe", with = "stellaris.exe" }]
+linux = [{ user = "~/.local/share/Paradox Interactive/Stellaris", saves = ["~/.local/share/Paradox Interactive/Stellaris/save games"], launch = [{ name = "Stellaris", has = "stellaris", program = "dowser", with = "stellaris" }] }]
+
+[[game]]
+name = "Crusader Kings III"
+steam = [1158310]
+loader = "files"
+nexus = "crusaderkings3"
+paradox = "dlc_load.json"
+user = "Documents/Paradox Interactive/Crusader Kings III"
+saves = ["Documents/Paradox Interactive/Crusader Kings III/save games"]
+launch = [{ name = "Crusader Kings III", has = "binaries/ck3.exe", program = "dowser.exe", with = "binaries/ck3.exe" }]
+linux = [{ user = "~/.local/share/Paradox Interactive/Crusader Kings III", saves = ["~/.local/share/Paradox Interactive/Crusader Kings III/save games"], launch = [{ name = "Crusader Kings III", has = "binaries/ck3", program = "dowser", with = "binaries/ck3" }] }]
+
+[[game]]
+name = "Hearts of Iron IV"
+steam = [394360]
+loader = "files"
+nexus = "heartsofironiv"
+paradox = "dlc_load.json"
+user = "Documents/Paradox Interactive/Hearts of Iron IV"
+saves = ["Documents/Paradox Interactive/Hearts of Iron IV/save games"]
+launch = [{ name = "Hearts of Iron IV", has = "hoi4.exe", program = "dowser.exe", with = "hoi4.exe" }]
+linux = [{ user = "~/.local/share/Paradox Interactive/Hearts of Iron IV", saves = ["~/.local/share/Paradox Interactive/Hearts of Iron IV/save games"], launch = [{ name = "Hearts of Iron IV", has = "hoi4", program = "dowser", with = "hoi4" }] }]
+
+[[game]]
+name = "Europa Universalis IV"
+steam = [236850]
+loader = "files"
+nexus = "europauniversalisiv"
+paradox = "dlc_load.json"
+user = "Documents/Paradox Interactive/Europa Universalis IV"
+saves = ["Documents/Paradox Interactive/Europa Universalis IV/save games"]
+launch = [{ name = "Europa Universalis IV", has = "eu4.exe", program = "dowser.exe", with = "eu4.exe" }]
+linux = [{ user = "~/.local/share/Paradox Interactive/Europa Universalis IV", saves = ["~/.local/share/Paradox Interactive/Europa Universalis IV/save games"], launch = [{ name = "Europa Universalis IV", has = "eu4", program = "dowser", with = "eu4" }] }]
+
+[[game]]
+name = "Victoria 3"
+steam = [529340]
+loader = "files"
+nexus = "victoria3"
+paradox = "content_load.json"
+user = "Documents/Paradox Interactive/Victoria 3"
+saves = ["Documents/Paradox Interactive/Victoria 3/save games"]
+launch = [{ name = "Victoria 3", has = "binaries/victoria3.exe", program = "dowser.exe", with = "binaries/victoria3.exe" }]
+linux = [{ user = "~/.local/share/Paradox Interactive/Victoria 3", saves = ["~/.local/share/Paradox Interactive/Victoria 3/save games"], launch = [{ name = "Victoria 3", has = "binaries/victoria3", program = "dowser", with = "binaries/victoria3" }] }]
+
+[[game]]
+name = "Imperator: Rome"
+steam = [859580]
+loader = "files"
+nexus = "imperatorrome"
+paradox = "dlc_load.json"
+user = "Documents/Paradox Interactive/Imperator"
+saves = ["Documents/Paradox Interactive/Imperator/save games"]
+launch = [{ name = "Imperator: Rome", has = "binaries/imperator.exe", program = "dowser.exe", with = "binaries/imperator.exe" }]
+linux = [{ user = "~/.local/share/Paradox Interactive/Imperator", saves = ["~/.local/share/Paradox Interactive/Imperator/save games"], launch = [{ name = "Imperator: Rome", has = "binaries/imperator", program = "dowser", with = "binaries/imperator" }] }]

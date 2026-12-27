@@ -134,6 +134,11 @@ fn status_of(g: &Game) -> (String, bool, String, bool) {
     if crate::me3::starts(g) {
         return (tr!("Starts with me3 (experimental)", "Abre com o me3 (experimental)"), false, String::new(), false);
     }
+    if crate::paradox::applies(g)
+        && let Some((_, opt)) = crate::bethesda::missing_option(g)
+    {
+        return (tr!("Paradox's launcher uses a list of mods of its own. With a launch option on Steam, the game opens right away with the mods from here.", "O launcher da Paradox usa uma lista de mods própria. Com uma opção de inicialização na Steam, o jogo abre direto com os mods daqui."), true, opt, false);
+    }
     if let Some((name, opt)) = crate::bethesda::missing_option(g).or_else(|| loaders::missing_option(g)) {
         return (tr!("The game starts without {name}: it needs a launch option on Steam.", "O jogo abre sem o {name}: falta uma opção de inicialização na Steam."), true, opt, false);
     }

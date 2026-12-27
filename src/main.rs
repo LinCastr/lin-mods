@@ -58,6 +58,7 @@ mod nexus;
 mod nexus_account;
 mod nexus_login;
 mod order;
+mod paradox;
 mod packs;
 mod patches;
 mod pe;

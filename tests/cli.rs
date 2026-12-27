@@ -2509,6 +2509,35 @@ fn re_engine_paks_get_the_next_numbers() {
     assert!(read(patch(2)) == "update" && fs::symlink_metadata(patch(3)).is_err());
 }
 
+/// Paradox: a folder and a file beside it, in the player's folder, and a list of the ones that are on.
+#[test]
+fn paradox_mods_are_listed() {
+    let h = Home::new("paradox");
+    h.game(281990, "Stellaris", &["stellaris", "dowser"]);
+    let user = h.0.join(".local/share/Paradox Interactive/Stellaris");
+    let good = "name=\"Big\"\nsupported_version=\"v4.*\"\n";
+    let whole = h.zip("Whole.zip", &[("big_mod/descriptor.mod", good), ("big_mod/common/a.txt", "a"), ("big_mod.mod", "name=\"Big\"\npath=\"C:/Users/ann/mod/big_mod\"\n")]);
+    assert!(h.run(&["install", "281990", whole.to_str().unwrap()]).1.contains("open Stellaris"), "it never ran");
+    fs::create_dir_all(&user).unwrap();
+    fs::write(user.join("dlc_load.json"), r#"{"enabled_mods":["mod/ugc_7.mod"],"disabled_dlcs":["dlc/a.dlc"]}"#).unwrap();
+    h.ok(&["install", "281990", whole.to_str().unwrap()]);
+    let flat = h.zip("Flat.zip", &[("descriptor.mod", "name=\"Flat\"\n"), ("common/a.txt", "b")]);
+    h.ok(&["install", "281990", flat.to_str().unwrap()]);
+    let packed = h.zip("Packed.zip", &[("mod/old.mod", "name=\"Old\"\narchive=\"mod/old.zip\"\n"), ("mod/old.zip", "z")]);
+    h.ok(&["install", "281990", packed.to_str().unwrap()]);
+    assert_eq!(read(user.join("mod/big_mod/common/a.txt")), "a");
+    assert_eq!(read(user.join("mod/big_mod.mod")), "name=\"Big\"\npath=\"mod/big_mod\"\n");
+    assert_eq!(read(user.join("mod/Flat.mod")), "name=\"Flat\"\npath=\"mod/Flat\"\n");
+    assert!(read(user.join("mod/old.mod")).contains("archive=\"mod/old.zip\"") && user.join("mod/old.zip").is_file());
+    let list = || serde_json::from_str::<serde_json::Value>(&read(user.join("dlc_load.json"))).unwrap()["enabled_mods"].to_string();
+    assert_eq!(list(), r#"["mod/ugc_7.mod","mod/big_mod.mod","mod/Flat.mod","mod/old.mod"]"#);
+    h.ok(&["disable", "281990", "Whole"]);
+    assert!(!user.join("mod/big_mod.mod").exists() && !list().contains("big_mod"));
+    h.ok(&["remove", "281990", "Flat"]);
+    h.ok(&["remove", "281990", "Packed"]);
+    assert!(list() == r#"["mod/ugc_7.mod"]"# && !user.join("mod/Flat").exists());
+}
+
 #[test]
 fn rimworld_mods_are_folders() {
     let h = Home::new("rimworld");

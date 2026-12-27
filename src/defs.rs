@@ -139,6 +139,9 @@ pub struct GameDef {
     /// Dragon Age: Origins' list of add-ins, in the Windows user's folder (see `dragonage`).
     #[serde(default)]
     pub addins: Option<String>,
+    /// A strategy game of Paradox: the name of its list of mods, in the player's folder (see `paradox`).
+    #[serde(default)]
+    pub paradox: Option<String>,
     /// Red Dead Redemption 2: its mods come in kinds that these keys can't tell (see `rdr2`).
     #[serde(default)]
     pub lml: bool,
@@ -194,6 +197,8 @@ pub struct Linux {
     pub loose: Option<BTreeMap<String, String>>,
     pub saves: Option<Vec<String>>,
     #[serde(default)]
+    pub launch: Vec<Launch>,
+    #[serde(default)]
     pub lowercase: bool,
 }
 
@@ -210,7 +215,7 @@ impl GameDef {
         // Loaders that are a .dll or an .exe.
         n.dlls.clear();
         n.needs.clear();
-        n.launch.clear();
+        n.launch = l.launch.clone();
         n
     }
 }

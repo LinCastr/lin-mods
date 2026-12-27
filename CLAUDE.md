@@ -150,6 +150,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/nexus_account.rs`, `src/gui/nexus_mine.rs` | Endorsing and tracking mods of the Nexus, only on the person's click, and the ones that are tracked. |
 | `src/needs.rs` | What each file of the Nexus needs, with versions (version 3 of its API, with a key). `deps.rs` goes by the page when it doesn't answer. |
 | `src/worked.rs` | "It worked" and "It didn't": the address of a form on GitHub. The games somebody confirmed have `tried` in `assets/games.toml` and a row in `docs/tested-games.md`. |
+| `src/paradox.rs` | The strategy games of Paradox: writes the mods that are on, in order, to the list that the game loads. |
 | `src/meta.rs` | Mod icons (64px PNG cache) and cached Nexus mod info (6 h TTL). |
 | `src/loaders.rs` | Installing MelonLoader / BepInEx (5 for Mono, 6 BE for IL2CPP) into Unity games. |
 | `src/desktop.rs` | `.desktop` entry, icon, `x-scheme-handler/nxm` registration. |
