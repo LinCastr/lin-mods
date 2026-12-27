@@ -176,7 +176,7 @@ nexus = "morrowind"
 mods = "Data Files"
 plugins = "morrowind"
 roots = ["Data Files"]
-inside = ["*.esp", "*.esm", "*.bsa", "meshes", "textures", "icons", "bookart", "fonts", "sound", "music", "splash", "video", "mwse", "shaders", "distantland"]
+inside = ["*.esp", "*.esm", "*.bsa", "*.omwaddon", "*.omwscripts", "meshes", "textures", "icons", "bookart", "fonts", "sound", "music", "splash", "video", "mwse", "shaders", "distantland", "l10n"]
 beside = { "MWSE.dll" = "", "MGEXEgui.exe" = "" }
 dlls = ["d3d8.dll", "dinput8.dll"]
 

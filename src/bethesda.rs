@@ -195,6 +195,9 @@ pub fn sync(g: &Game) -> Result<()> {
         return list_archives(g);
     }
     let Some(k) = kind(g) else { return Ok(()) };
+    if let Err(e) = crate::openmw::sync(g) {
+        crate::log::line(&format!("openmw.cfg: {e:#}"));
+    }
     // Only speed: not every disk takes links.
     if let Err(e) = crate::aliases::sync(g) {
         crate::log::line(&format!("links in {}: {e:#}", g.steam.name));

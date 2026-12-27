@@ -55,7 +55,6 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 | 28 | Kerbal Space Program with CKAN's data | [CKAN-meta](https://github.com/KSP-CKAN/CKAN-meta) (CC0) has versions, dependencies and what clashes. The app knows the game, but not its mods | M | guilhermegonwiemes |
 | 70 | The loaders of Thunderstore that were left out | Few mods each: godotml (Brotato, Dome Keeper, Pair A Dice, RAM), umm (A Dance of Fire and Ice, Broforce), rivet (Scrap Mechanic), mio, Ancient Dungeon VR. `packages` in `assets/games.toml` is enough for the ones that only copy files | S each | |
 | 29 | More stores that answer without a key | Tried: Satisfactory (`api.ficsit.app`, 1910 mods), Hollow Knight ([modlinks](https://github.com/hk-modding/modlinks), MIT), Beat Saber (`beatmods.com/api`). None of the three games is in the app | M each | guilhermegonwiemes |
-| 31 | OpenMW | [Asked for](https://github.com/ModOrganizer2/modorganizer/issues/1609) in other managers. Each mod is a `data=` line [in openmw.cfg](https://openmw.readthedocs.io/en/stable/reference/modding/mod-install.html), so nothing is copied. `libloadorder` 18.8, which we use, knows OpenMW | M | guilhermegonwiemes |
 | 34 | [Archipelago](https://archipelago.gg) (randomizer between games) | [Zephyr](https://github.com/Prismo-Studio/Zephyr) has it built in. **?** Find out what is left for the app when the mod is already on Thunderstore | M | |
 
 ### Upscaling and starting the game

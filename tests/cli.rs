@@ -2470,6 +2470,28 @@ fn morrowind_plugins_go_to_its_ini() {
     assert!(all.len() == 2 && all.contains(&("wall.dds".into(), "green".into())) && all.contains(&("floor.dds".into(), "core".into())), "{all:?}");
 }
 
+/// OpenMW has lists of its own, for the same folder.
+#[test]
+fn morrowind_mods_go_to_openmw() {
+    let h = Home::new("openmw");
+    let g = h.game(22320, "Morrowind", &["Morrowind.exe", "Data Files/Morrowind.esm"]);
+    let cfg = h.0.join(".config/openmw/openmw.cfg");
+    fs::create_dir_all(cfg.parent().unwrap()).unwrap();
+    let start = format!("fallback-archive=Morrowind.bsa\ndata=\"{}\"\ncontent=Morrowind.esm\n", g.join("Data Files").display());
+    fs::write(&cfg, &start).unwrap();
+    let z = h.zip("Lamp.zip", &[("Lamp.omwaddon", "p"), ("Lamp.omwscripts", "s"), ("Lamp.bsa", "b"), ("scripts/lamp/a.lua", "l")]);
+    h.ok(&["install", "22320", z.to_str().unwrap()]);
+    assert!(g.join("Data Files/Lamp.omwaddon").is_file() && g.join("Data Files/scripts/lamp/a.lua").is_file());
+    let now = read(cfg.clone());
+    assert!(now.contains("Morrowind.bsa\nfallback-archive=Lamp.bsa\ndata=") && now.contains("content=Morrowind.esm\ncontent=Lamp.omwaddon\ncontent=Lamp.omwscripts\n"), "{now}");
+    h.ok(&["disable", "22320", "Lamp"]);
+    assert_eq!(read(cfg.clone()), start);
+    h.ok(&["enable", "22320", "Lamp"]);
+    assert_eq!(read(cfg.clone()), now);
+    h.ok(&["remove", "22320", "Lamp"]);
+    assert_eq!(read(cfg), start);
+}
+
 /// Unreal: plugins are folders, and .pak files in several folders are a choice.
 #[test]
 fn unreal_plugins_and_versions_of_paks() {

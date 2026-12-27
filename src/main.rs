@@ -57,6 +57,7 @@ mod needs;
 mod nexus;
 mod nexus_account;
 mod nexus_login;
+mod openmw;
 mod order;
 mod paradox;
 mod packs;
