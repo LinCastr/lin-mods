@@ -1,5 +1,5 @@
-//! Sites that give their whole list at once and need no key: CKAN's (Kerbal Space Program), ficsit.app (Satisfactory)
-//! and the modlinks of Hollow Knight. In the records their mods are pages of a domain of their own, as GameBanana's
+//! Sites that give their whole list at once and need no key: CKAN's (Kerbal Space Program), ficsit.app (Satisfactory),
+//! the modlinks of Hollow Knight and BeatMods (Beat Saber), which has a list for each version of the game. In the records their mods are pages of a domain of their own, as GameBanana's
 //! are. They go by names, and the records by numbers: here a number is made of the name.
 
 use crate::browse::{Listing, Sort};
@@ -27,18 +27,22 @@ pub enum Site {
     Ficsit,
     /// github.com/hk-modding/modlinks (MIT).
     Modlinks,
+    /// beatmods.com.
+    Beatmods,
 }
 
 /// What every mod of Hollow Knight needs, which isn't in the list.
 const API: &str = "Modding API";
+/// The loader of Beat Saber's mods, in the list of BeatMods.
+const BSIPA: &str = "BSIPA";
 /// How many versions of each mod are kept: enough for games that stayed in an old one.
 const MOST: usize = 25;
 /// Bigger than any of the lists.
 const LIMIT: u64 = 512 << 20;
 
 impl Site {
-    fn all() -> [Site; 3] {
-        [Site::Ckan, Site::Ficsit, Site::Modlinks]
+    fn all() -> [Site; 4] {
+        [Site::Ckan, Site::Ficsit, Site::Modlinks, Site::Beatmods]
     }
 
     pub fn domain(self) -> &'static str {
@@ -46,6 +50,7 @@ impl Site {
             Site::Ckan => "ckan",
             Site::Ficsit => "ficsit",
             Site::Modlinks => "modlinks",
+            Site::Beatmods => "beatmods",
         }
     }
 
@@ -54,6 +59,7 @@ impl Site {
             Site::Ckan => "CKAN",
             Site::Ficsit => "ficsit.app",
             Site::Modlinks => "Modlinks",
+            Site::Beatmods => "BeatMods",
         }
     }
 
@@ -63,6 +69,7 @@ impl Site {
             Site::Ckan => ", CKAN",
             Site::Ficsit => ", ficsit.app",
             Site::Modlinks => ", Modlinks",
+            Site::Beatmods => ", BeatMods",
         }
     }
 
@@ -71,6 +78,7 @@ impl Site {
             Site::Ckan => "https://github.com/KSP-CKAN/CKAN-meta",
             Site::Ficsit => "https://ficsit.app",
             Site::Modlinks => "https://github.com/hk-modding/modlinks",
+            Site::Beatmods => "https://beatmods.com",
         }
     }
 }
@@ -118,6 +126,8 @@ struct Release {
     url: String,
     size: Option<u64>,
     sha256: Option<String>,
+    #[serde(default)]
+    md5: Option<String>,
     /// Of each line, one is enough.
     needs: Vec<Vec<String>>,
     /// Other names that it goes by.
@@ -158,7 +168,7 @@ fn bytes(url: &str) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-fn ask(site: Site) -> Result<Vec<Entry>> {
+fn ask(site: Site, key: &str) -> Result<Vec<Entry>> {
     let raw = "https://raw.githubusercontent.com/hk-modding/modlinks/main";
     match site {
         Site::Ckan => {
@@ -170,49 +180,84 @@ fn ask(site: Site) -> Result<Vec<Entry>> {
             let text = |name: &str| Ok::<_, anyhow::Error>(String::from_utf8_lossy(&bytes(&address(&format!("{raw}/{name}"), &format!("/{name}")))?).to_string());
             modlinks(&text("ModLinks.xml")?, &text("ApiLinks.xml")?)
         }
+        Site::Beatmods => {
+            let base = address("https://beatmods.com", "");
+            let version = key.split_once('-').map(|(_, v)| format!("&gameVersion={v}")).unwrap_or_default();
+            Ok(beatmods(&serde_json::from_slice(&bytes(&format!("{base}/api/mods?gameName=BeatSaber&status=verified{version}"))?)?, &base))
+        }
     }
 }
 
-type Lists = HashMap<Site, Arc<Vec<Entry>>>;
+type Lists = HashMap<String, Arc<Vec<Entry>>>;
 static LISTS: Mutex<Option<Lists>> = Mutex::new(None);
 
-fn file_of(site: Site) -> PathBuf {
-    crate::meta::cache_root().join(format!("catalog-{}.json", site.domain()))
+/// The name of the list for this game: BeatMods has one for each version of it.
+fn key(g: &Game, site: Site) -> String {
+    let version = if site == Site::Beatmods { beat_saber(g) } else { None };
+    version.map_or(site.domain().to_string(), |v| format!("{}-{v}", site.domain()))
+}
+
+/// "1.40.8". It is after the kind of the program, in the first of the game's files: its size and then its text, which
+/// can go on ("1.40.8_7379").
+fn beat_saber(g: &Game) -> Option<String> {
+    const KIND: &[u8] = b"public.app-category.games";
+    let data = fs::read(g.dir().join("Beat Saber_Data/globalgamemanagers")).ok()?;
+    let after = &data[data.windows(KIND.len()).position(|w| w == KIND)? + KIND.len()..];
+    let start = after.iter().take(256).position(u8::is_ascii_digit)?;
+    let text: String = after[start..].iter().take(16).take_while(|b| b.is_ascii_digit() || **b == b'.').map(|b| *b as char).collect();
+    (text.split('.').count() == 3 && !text.ends_with('.')).then_some(text)
+}
+
+fn file_of(key: &str) -> PathBuf {
+    crate::meta::cache_root().join(format!("catalog-{key}.json"))
+}
+
+/// What a site has about a mod, for who doesn't know the game.
+fn anywhere<T>(site: Site, is: impl Fn(&Entry) -> Option<T>) -> Option<T> {
+    let start = format!("catalog-{}", site.domain());
+    let names = fs::read_dir(crate::meta::cache_root()).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().to_string());
+    let keys = names.filter(|n| n.starts_with(&start)).filter_map(|n| Some(n.strip_prefix("catalog-")?.strip_suffix(".json")?.to_string()));
+    keys.filter_map(|k| known(&k)).find_map(|l| l.iter().find_map(&is))
 }
 
 /// The list as it is here, without asking the site.
-fn known(site: Site) -> Option<Arc<Vec<Entry>>> {
+fn known(key: &str) -> Option<Arc<Vec<Entry>>> {
     let mut lists = LISTS.lock().unwrap_or_else(|e| e.into_inner());
     let lists = lists.get_or_insert_default();
-    if let Some(l) = lists.get(&site) {
+    if let Some(l) = lists.get(key) {
         return Some(l.clone());
     }
-    let list: Arc<Vec<Entry>> = Arc::new(serde_json::from_str(&fs::read_to_string(file_of(site)).ok()?).ok()?);
-    lists.insert(site, list.clone());
+    let list: Arc<Vec<Entry>> = Arc::new(serde_json::from_str(&fs::read_to_string(file_of(key)).ok()?).ok()?);
+    lists.insert(key.into(), list.clone());
     Some(list)
 }
 
 /// The list, asked for once a day.
-fn list(site: Site) -> Result<Arc<Vec<Entry>>> {
-    let at = file_of(site);
+fn list(g: &Game, site: Site) -> Result<Arc<Vec<Entry>>> {
+    let key = &key(g, site);
+    let at = file_of(key);
     let fresh = fs::metadata(&at).and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|e| e.as_secs() < 24 * 3600));
-    if fresh && let Some(l) = known(site) {
+    if fresh && let Some(l) = known(key) {
         return Ok(l);
     }
-    match ask(site).and_then(|l| if l.is_empty() { bail!("the list is empty") } else { Ok(l) }) {
+    let asked = ask(site, key);
+    if site == Site::Beatmods && asked.as_ref().is_ok_and(Vec::is_empty) {
+        bail!("{}", tr!("{} has no mods for this version of the game yet", "o {} ainda não tem mods para esta versão do jogo", site.label()));
+    }
+    match asked.and_then(|l| if l.is_empty() { bail!("the list is empty") } else { Ok(l) }) {
         Ok(l) => {
             fs::create_dir_all(crate::meta::cache_root())?;
             let tmp = at.with_extension("part");
             fs::write(&tmp, serde_json::to_string(&l)?)?;
             fs::rename(&tmp, &at)?;
             let l = Arc::new(l);
-            LISTS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default().insert(site, l.clone());
+            LISTS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default().insert(key.clone(), l.clone());
             Ok(l)
         }
         Err(e) => {
             crate::log::line(&format!("{}: {e:#}", site.label()));
             // The one from before still helps.
-            known(site).with_context(|| tr!("couldn't reach {}", "falha ao falar com {}", site.label()))
+            known(key).map_or_else(|| Err(e.context(tr!("couldn't reach {}", "falha ao falar com {}", site.label()))), Ok)
         }
     }
 }
@@ -287,6 +332,7 @@ fn ckan(from: impl Read) -> Result<Vec<Entry>> {
             url,
             size: v["download_size"].as_u64(),
             sha256: v["download_hash"]["sha256"].as_str().map(str::to_lowercase),
+            md5: None,
             needs: relations("depends"),
             provides: texts(&v["provides"]),
             conflicts: relations("conflicts").into_iter().flatten().filter(|c| c != key).collect(),
@@ -366,6 +412,37 @@ fn factory_mod(m: &Value, base: &str) -> Option<Entry> {
         releases: m["versions"].as_array().into_iter().flatten().filter_map(release).collect(),
         key,
     })
+}
+
+fn beatmods(v: &Value, base: &str) -> Vec<Entry> {
+    let mods = v["mods"].as_array().map(Vec::as_slice).unwrap_or_default();
+    // What a mod needs is a version of another one: the list has one of each.
+    let names: HashMap<u64, &str> = mods.iter().filter_map(|m| Some((m["latest"]["id"].as_u64()?, m["mod"]["name"].as_str()?))).collect();
+    let one = |m: &Value| {
+        let (about, new) = (&m["mod"], &m["latest"]);
+        let (name, hash) = (about["name"].as_str()?.trim(), new["zipHash"].as_str()?);
+        let text = |k: &str| about[k].as_str().unwrap_or_default().trim().to_string();
+        let page = text("gitUrl");
+        Some(Entry {
+            key: name.into(),
+            name: name.into(),
+            author: about["authors"].as_array().into_iter().flatten().filter_map(|a| a["displayName"].as_str().or(a["username"].as_str())).collect::<Vec<_>>().join(", "),
+            summary: text("summary"),
+            page: if page.starts_with("http") { page } else { Site::Beatmods.home().into() },
+            icon: None,
+            downloads: new["downloadCount"].as_u64().unwrap_or(0),
+            releases: vec![Release {
+                version: new["modVersion"].as_str()?.into(),
+                date: new["createdAt"].as_str().map(crate::browse::unix_time).unwrap_or(0),
+                url: format!("{base}/cdn/mod/{hash}.zip"),
+                size: new["fileSize"].as_u64(),
+                md5: Some(hash.to_lowercase()),
+                needs: new["dependencies"].as_array().into_iter().flatten().filter_map(|d| Some(vec![names.get(&d.as_u64()?)?.to_string()])).collect(),
+                ..Default::default()
+            }],
+        })
+    };
+    mods.iter().filter_map(one).filter(|e| !e.key.is_empty()).collect()
 }
 
 fn modlinks(mods: &str, api: &str) -> Result<Vec<Entry>> {
@@ -469,12 +546,12 @@ fn gone(site: Site) -> String {
 
 pub fn page(domain: &str, id: u64) -> String {
     let Some(s) = site(domain) else { return String::new() };
-    known(s).and_then(|l| find(&l, id).map(|e| e.page.clone())).unwrap_or(s.home().into())
+    anywhere(s, |e| (e.id() == id).then(|| e.page.clone())).unwrap_or(s.home().into())
 }
 
 pub fn search(g: &Game, query: &str, sort: Sort) -> Result<Vec<Listing>> {
     let site = of(g).context("no catalog")?;
-    let (l, about, here) = (list(site)?, about(g), Here::new(g, site));
+    let (l, about, here) = (list(g, site)?, about(g), Here::new(g, site));
     let q = query.trim().to_lowercase();
     let author = q.strip_prefix(crate::browse::AUTHOR).map(str::trim);
     // One that has it in the name goes before the others.
@@ -517,7 +594,7 @@ fn version(site: Site, e: &Entry, r: &Release, have: Option<u64>) -> Version {
 /// The versions that work in this game, the newest first.
 pub fn versions(g: &Game, domain: &str, id: u64, have: Option<u64>) -> Result<Vec<Version>> {
     let site = site(domain).context("no catalog")?;
-    let (l, about) = (list(site)?, about(g));
+    let (l, about) = (list(g, site)?, about(g));
     let e = find(&l, id).with_context(|| gone(site))?;
     Ok(e.releases.iter().filter(|r| about.takes(r) || Some(e.file(r)) == have).map(|r| version(site, e, r, have)).collect())
 }
@@ -525,7 +602,7 @@ pub fn versions(g: &Game, domain: &str, id: u64, have: Option<u64>) -> Result<Ve
 /// The one to install.
 pub fn to_get(g: &Game, domain: &str, id: u64) -> Result<Vec<Version>> {
     let site = site(domain).context("no catalog")?;
-    let l = list(site)?;
+    let l = list(g, site)?;
     let e = find(&l, id).with_context(|| gone(site))?;
     let r = about(g).best(e).with_context(|| tr!("no version of {} works in this version of the game", "nenhuma versão de {} funciona nesta versão do jogo", e.name))?;
     Ok(vec![version(site, e, r, None)])
@@ -533,7 +610,7 @@ pub fn to_get(g: &Game, domain: &str, id: u64) -> Result<Vec<Version>> {
 
 pub fn newer(g: &Game, domain: &str, id: u64, file_id: Option<u64>) -> Result<Option<String>> {
     let site = site(domain).context("no catalog")?;
-    let l = list(site)?;
+    let l = list(g, site)?;
     let Some(e) = find(&l, id) else { return Ok(None) };
     let best = about(g).best(e);
     let old = e.releases.iter().position(|r| Some(e.file(r)) == file_id);
@@ -544,16 +621,15 @@ pub fn newer(g: &Game, domain: &str, id: u64, file_id: Option<u64>) -> Result<Op
 
 pub fn download(domain: &str, id: u64, file_id: u64) -> Result<crate::gamebanana::Download> {
     let site = site(domain).context("no catalog")?;
-    let l = list(site)?;
-    let e = find(&l, id).with_context(|| gone(site))?;
-    let r = e.releases.iter().find(|r| e.file(r) == file_id).with_context(|| gone(site))?;
+    // The mod was found in the list a moment ago, so it is here.
+    let (e, r) = anywhere(site, |e| if e.id() == id { Some((e.clone(), e.releases.iter().find(|r| e.file(r) == file_id)?.clone())) } else { None }).with_context(|| gone(site))?;
     let last = r.url.split(['?', '#']).next().unwrap_or_default().rsplit('/').next().unwrap_or_default();
     let end = r.url.split(['?', '#']).next().unwrap_or_default().to_lowercase();
     let kind = [".tar.gz", ".7z", ".rar"].into_iter().find(|k| end.ends_with(k)).unwrap_or(".zip");
     let plain: String = format!("{}-{}", e.key, r.version).chars().map(|c| if c.is_ascii_alphanumeric() || " -_.".contains(c) { c } else { '_' }).collect();
     // One that is a single file keeps its name.
     let file_name = if end.ends_with(".dll") && crate::install::is_plain_name(last) { last.to_string() } else { format!("{plain}{kind}") };
-    Ok(crate::gamebanana::Download { mod_name: e.name.clone(), file_name, size: r.size, md5: None, sha256: r.sha256.clone(), url: r.url.clone(), version: Some(r.version.clone()) })
+    Ok(crate::gamebanana::Download { mod_name: e.name.clone(), file_name, size: r.size, md5: r.md5.clone(), sha256: r.sha256.clone(), url: r.url.clone(), version: Some(r.version.clone()) })
 }
 
 // ---- What a mod needs ----------------------------------------------------------------
@@ -571,6 +647,9 @@ impl Here {
         // Its files are among the game's.
         if site == Site::Modlinks && g.mods_dir().with_file_name("MMHOOK_Assembly-CSharp.dll").is_file() {
             ids.insert(number(API));
+        }
+        if site == Site::Beatmods && g.dir().join("Beat Saber_Data/Managed/IPA.Loader.dll").is_file() {
+            ids.insert(number(BSIPA));
         }
         Here { ids, folders }
     }
@@ -593,7 +672,7 @@ fn provider<'a>(l: &'a [Entry], about: &Of, names: &[String]) -> Option<&'a Entr
 /// Everything that these need and isn't here, what the needed ones need too: the first ones first.
 pub fn all_needed(g: &Game, domain: &str, ids: &[u64]) -> Result<Needed> {
     let site = site(domain).context("no catalog")?;
-    let l = list(site)?;
+    let l = list(g, site)?;
     Ok(needed(&l, &about(g), &Here::new(g, site), ids))
 }
 
@@ -624,7 +703,7 @@ pub fn missing(g: &Game) -> Result<HashMap<String, Vec<Missing>>> {
     if mine.is_empty() {
         return Ok(HashMap::new());
     }
-    let (l, about, here) = (list(site)?, about(g), Here::new(g, site));
+    let (l, about, here) = (list(g, site)?, about(g), Here::new(g, site));
     let of = |id: u64| {
         let lines = find(&l, id).and_then(|e| about.best(e)).map(|r| r.needs.clone()).unwrap_or_default();
         let absent = lines.into_iter().filter(|names| !names.iter().any(|n| here.has(&l, n)));
@@ -655,7 +734,7 @@ fn other_version(g: &Game, url: &str) -> Option<String> {
 
 /// The mods that are installed and need another one that is: (mod, the one it needs).
 pub fn links(g: &Game) -> Vec<(String, String)> {
-    let Some((site, l)) = of(g).and_then(|s| Some((s, known(s)?))) else { return Vec::new() };
+    let Some((site, l)) = of(g).and_then(|s| Some((s, known(&key(g, s))?))) else { return Vec::new() };
     let about = about(g);
     let mine: Vec<(String, &Entry)> = mods::list(g).into_iter().filter_map(|m| Some((m.id, m.nexus_key.filter(|(d, _)| d.eq_ignore_ascii_case(site.domain()))?.1))).filter_map(|(id, n)| Some((id, find(&l, n)?))).collect();
     let is = |e: &Entry, name: &str| e.key.eq_ignore_ascii_case(name) || e.releases.first().is_some_and(|r| r.provides.iter().any(|p| p.eq_ignore_ascii_case(name)));
@@ -672,7 +751,7 @@ pub fn links(g: &Game) -> Vec<(String, String)> {
 pub fn warning(g: &Game, rec: &Record) -> Option<String> {
     let s = rec.nexus.as_ref()?;
     let site = site(&s.domain)?;
-    let l = known(site)?;
+    let l = known(&key(g, site))?;
     let clash = |a: &Entry, b: &Entry| about(g).best(a).is_some_and(|r| r.conflicts.iter().any(|c| c.eq_ignore_ascii_case(&b.key)));
     let new = find(&l, s.mod_id)?;
     if site == Site::Modlinks && new.key == API {
@@ -688,7 +767,7 @@ pub fn warning(g: &Game, rec: &Record) -> Option<String> {
 /// Where each file of an archive of the site goes. Nothing: the app has to find out by itself.
 pub fn plan(g: &Game, s: &NexusSource, root: &Path) -> Result<Option<Vec<(PathBuf, PathBuf)>>> {
     let Some(site) = site(&s.domain) else { return Ok(None) };
-    let l = list(site)?;
+    let l = list(g, site)?;
     let Some(e) = find(&l, s.mod_id) else { return Ok(None) };
     let mut files = Vec::new();
     crate::install::walk(root, &mut files);
@@ -704,9 +783,29 @@ pub fn plan(g: &Game, s: &NexusSource, root: &Path) -> Result<Option<Vec<(PathBu
         }
         // It takes the place of files of the game, beside the folder of the mods.
         Site::Modlinks if e.key == API => mods.parent().unwrap_or(mods).to_path_buf(),
+        // As they go in the game folder.
+        Site::Beatmods => return Ok(Some(beat_places(&files.iter().map(|f| (f.clone(), rel(f))).collect::<Vec<_>>()))),
         Site::Ficsit | Site::Modlinks => mods.join(&e.key),
     };
     Ok(Some(files.iter().map(|f| (f.clone(), to.join(rel(f)))).collect()))
+}
+
+/// The mods are as they go in the game folder. The loader comes with a program (IPA.exe) that copies the files of its
+/// folder to where the game reads them, and nothing else: here they go there at once, and leave with the mod.
+fn beat_places(files: &[(PathBuf, PathBuf)]) -> Vec<(PathBuf, PathBuf)> {
+    let mut out = files.to_vec();
+    if files.iter().any(|(_, r)| r == Path::new("IPA.exe")) {
+        out.extend(files.iter().filter_map(|(f, r)| {
+            let r = r.strip_prefix("IPA").ok()?;
+            let to = match r.strip_prefix("Data") {
+                Ok(d) => Path::new("Beat Saber_Data").join(d),
+                Err(_) if r.starts_with("Libs") || r.components().count() == 1 => r.to_path_buf(),
+                Err(_) => return None,
+            };
+            Some((f.clone(), to))
+        }));
+    }
+    out
 }
 
 /// CKAN's rules: for each file, by its place in `names`, where it goes in the game folder.
@@ -817,6 +916,16 @@ mod tests {
         let flat: Vec<String> = ["GameData/A/a.cfg", "Ships/SPH/b.craft"].map(String::from).to_vec();
         let both = by_rules("A", &serde_json::json!([{"file": "GameData", "install_to": "GameData"}, {"file": "Ships", "install_to": "Ships"}]), &flat).unwrap();
         assert_eq!(both, [(0, "GameData/A/a.cfg".to_string()), (1, "Ships/SPH/b.craft".to_string())]);
+    }
+
+    #[test]
+    fn the_loader_of_beat_saber_goes_where_its_program_puts_it() {
+        let l = |names: &[&str]| names.iter().map(|n| (PathBuf::from("/x").join(n), PathBuf::from(n))).collect::<Vec<_>>();
+        let go = |names: &[&str]| beat_places(&l(names)).into_iter().map(|(_, to)| to.to_string_lossy().to_string()).collect::<Vec<_>>();
+        let loader = ["IPA.exe", "IPA/winhttp.dll", "IPA/Data/Managed/IPA.Loader.dll", "IPA/Libs/a.dll", "IPA/Backups/old.dll"];
+        assert_eq!(go(&loader)[..5], loader);
+        assert_eq!(go(&loader)[5..], ["winhttp.dll", "Beat Saber_Data/Managed/IPA.Loader.dll", "Libs/a.dll"]);
+        assert_eq!(go(&["Plugins/a.dll", "IPA/x.dll"]), ["Plugins/a.dll", "IPA/x.dll"]);
     }
 
     #[test]

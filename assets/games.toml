@@ -1723,6 +1723,23 @@ needs = [
     { name = "Modding API", mods = "*.dll", has = ["hollow_knight_Data/Managed/MMHOOK_Assembly-CSharp.dll"], page = "https://github.com/hk-modding/api" },
 ]
 
+# BeatMods has a list for each version of the game. BSIPA is its loader.
+[[game]]
+name = "Beat Saber"
+steam = [620980]
+loader = "files"
+nexus = "beatsaber"
+catalog = "beatmods"
+mods = "Plugins"
+roots = ["Plugins", "Libs", "IPA", "Beat Saber_Data", "UserData", "CustomAvatars", "CustomCampaigns", "CustomNotes", "CustomPlatforms", "CustomSabers", "Playlists"]
+inside = ["*.dll"]
+markers = [{ has = "Info.dat", to = "Beat Saber_Data/CustomLevels", all = true }]
+loose = { "saber" = "CustomSabers", "avatar" = "CustomAvatars", "plat" = "CustomPlatforms", "bloq" = "CustomNotes" }
+dlls = ["winhttp.dll"]
+needs = [
+    { name = "BSIPA", mods = "*.dll", has = ["Beat Saber_Data/Managed/IPA.Loader.dll"], page = "https://beatmods.com" },
+]
+
 [[game]]
 name = "Kerbal Space Program"
 steam = [220200]

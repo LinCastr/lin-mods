@@ -142,7 +142,7 @@ pub struct GameDef {
     /// A strategy game of Paradox: the name of its list of mods, in the player's folder (see `paradox`).
     #[serde(default)]
     pub paradox: Option<String>,
-    /// The site with the whole list of its mods: "ckan", "ficsit" or "modlinks" (see `catalog`).
+    /// The site with the whole list of its mods: "ckan", "ficsit", "modlinks" or "beatmods" (see `catalog`).
     #[serde(default)]
     pub catalog: Option<crate::catalog::Site>,
     /// Red Dead Redemption 2: its mods come in kinds that these keys can't tell (see `rdr2`).

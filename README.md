@@ -243,7 +243,7 @@ Games without a loader work too when the app knows where their mods go:
   **Goat Simulator 3**, **SOULCALIBUR VI**, **RV There Yet?**, **Panicore** and other Unreal Engine games of Thunderstore
 - **Balatro** and **Risk of Rain Returns** (also from Thunderstore), **Project Zomboid**, **Slay the Spire 2**, **RimWorld**, **The Sims** 3 and 4, **Celeste** (with
   Everest), **Factorio**, **Cities: Skylines**, **Kerbal Space Program**, **Starbound**, **Kenshi**, **BATTLETECH**,
-  **Darkest Dungeon**, **Planet Zoo**, **Satisfactory**, **Hollow Knight**, **My Summer Car** and **My Winter Car**, **Lobotomy Corporation**
+  **Darkest Dungeon**, **Planet Zoo**, **Satisfactory**, **Hollow Knight**, **Beat Saber**, **My Summer Car** and **My Winter Car**, **Lobotomy Corporation**
 - **Stellaris**, **Crusader Kings III**, **Hearts of Iron IV**, **Europa Universalis IV**, **Victoria 3** and **Imperator: Rome**
 - **Grand Theft Auto** IV and V (ScriptHookV, ASI, .NET scripts and `mods`; what goes inside an `.rpf` needs OpenIV),
   **Red Dead Redemption**

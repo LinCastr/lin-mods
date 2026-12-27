@@ -2807,3 +2807,6 @@ msgstr "Solo sus archivos"
 
 msgid "The game and its mods see their folders and Steam's, and not your documents, the browser or your keys. New: if the game doesn't open, turn it off"
 msgstr "El juego y los mods ven sus carpetas y las de Steam, y no tus documentos, el navegador ni tus claves. Es nuevo: si el juego no se abre, desactívalo"
+
+msgid "{} has no mods for this version of the game yet"
+msgstr "{} todavía no tiene mods para esta versión del juego"

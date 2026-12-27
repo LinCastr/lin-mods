@@ -166,7 +166,7 @@ Mods
   endorse <game> <mod> on|off     endorse a mod of the Nexus with your account
   track <game> <mod> on|off       track a mod of the Nexus with your account
   search <game> <site> [words]    search mods on a site: nexus, ts (Thunderstore), gb (GameBanana), hexium,
-                                  or list (CKAN, ficsit.app or Modlinks, by the game)
+                                  or list (CKAN, ficsit.app, Modlinks or BeatMods, by the game)
   ts install <game> <package>     install a Thunderstore package and its dependencies
                                   (Owner-Name[-1.2.3], a thunderstore.io page or ror2mm:// link;
                                   hexium:Owner-Name or its page for the ones of Hexium)

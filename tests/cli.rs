@@ -4626,6 +4626,52 @@ fn hollow_knight_mods_come_with_the_api() {
 }
 
 #[test]
+fn beat_saber_mods_are_of_the_version_of_the_game() {
+    let h = Home::new("beatmods");
+    let g = h.game(620980, "Beat Saber", &["Beat Saber.exe", "Beat Saber_Data/Managed/Main.dll"]);
+    let version = |v: &str| {
+        let mut data = b"xx\0public.app-category.games\x01\0\0\x0b\0\0\0".to_vec();
+        data.extend(v.as_bytes());
+        data.extend(b"\0\x02 2022.3.33f1");
+        fs::write(g.join("Beat Saber_Data/globalgamemanagers"), data).unwrap();
+    };
+    version("1.40.8_7379");
+    let (loader, colors) = (zipped(&[("IPA.exe", b"MZ"), ("IPA/winhttp.dll", b"MZ"), ("IPA/Data/Managed/IPA.Loader.dll", b"MZ"), ("IPA/Libs/Harmony.dll", b"MZ")]), zipped(&[("Plugins/Colors.dll", b"MZ"), ("Libs/Help.dll", b"MZ")]));
+    let sum = |b: &[u8]| format!("{:x}", <md5::Md5 as md5::Digest>::digest(b));
+    let one = |id: u32, name: &str, v: &str, sum: &str, needs: &str| format!(r#"{{"mod":{{"id":{id},"name":"{name}","summary":"s","gitUrl":"https://github.com/x/{name}","authors":[{{"displayName":"Ann"}}]}},"latest":{{"id":{id}0,"modVersion":"{v}","zipHash":"{sum}","dependencies":[{needs}],"createdAt":"2026-12-01T00:00:00Z"}}}}"#);
+    let list = |colors: String| format!(r#"{{"mods":[{},{colors}]}}"#, one(1, "BSIPA", "4.3.8", &sum(&loader), ""));
+    let page = |v: &str| format!("/api/mods?gameName=BeatSaber&status=verified&gameVersion={v}");
+    let site = serve(vec![
+        (page("1.40.8"), list(one(2, "Colors", "1.0.0", &sum(&colors), "10")).into()),
+        (page("1.41.0"), list(one(2, "Colors", "1.1.0", "none", "10")).into()),
+        (page("1.42.0"), r#"{"mods":[]}"#.into()),
+        (format!("/cdn/mod/{}.zip", sum(&loader)), loader.clone()),
+        (format!("/cdn/mod/{}.zip", sum(&colors)), colors.clone()),
+    ]);
+    let run = |args: &[&str]| {
+        let out = h.command(args).env("LINMODS_CATALOG", &site).output().unwrap();
+        format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr))
+    };
+    let out = run(&["list", "install", "620980", "Colors"]);
+    assert_eq!(out.matches("Installed: ").count(), 2, "{out}");
+    let there = ["IPA.exe", "IPA/winhttp.dll", "winhttp.dll", "Beat Saber_Data/Managed/IPA.Loader.dll", "Libs/Harmony.dll", "Plugins/Colors.dll", "Libs/Help.dll"];
+    assert!(there.iter().all(|f| g.join(f).is_file()), "{out}");
+    // The game was updated.
+    version("1.41.0_1");
+    let out = run(&["updates", "620980"]);
+    assert!(out.contains("Colors  1.0.0 → 1.1.0") && !out.contains("BSIPA"), "{out}");
+    version("1.42.0_1");
+    let out = run(&["search", "620980", "list"]);
+    assert!(out.contains("BeatMods has no mods for this version of the game yet"), "{out}");
+    // Songs and sabers, from anywhere.
+    h.ok(&["install", "620980", h.zip("1a2b (Song - Ann).zip", &[("Info.dat", "{}"), ("song.egg", "x")]).to_str().unwrap()]);
+    h.ok(&["install", "620980", h.zip("Blue.zip", &[("Blue.saber", "x")]).to_str().unwrap()]);
+    assert!(g.join("Beat Saber_Data/CustomLevels/1a2b (Song - Ann)/song.egg").is_file() && g.join("CustomSabers/Blue.saber").is_file());
+    h.ok(&["remove", "620980", "BSIPA"]);
+    assert!(!g.join("winhttp.dll").exists() && !g.join("Beat Saber_Data/Managed/IPA.Loader.dll").exists() && g.join("Beat Saber_Data/Managed/Main.dll").is_file());
+}
+
+#[test]
 fn more_games_know_where_their_mods_go() {
     let h = Home::new("more-games");
     let install = |id: &str, name: &str, files: &[&str]| {

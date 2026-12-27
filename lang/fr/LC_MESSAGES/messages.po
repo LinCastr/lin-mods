@@ -2807,3 +2807,6 @@ msgstr "Seulement ses fichiers"
 
 msgid "The game and its mods see their folders and Steam's, and not your documents, the browser or your keys. New: if the game doesn't open, turn it off"
 msgstr "Le jeu et ses mods voient leurs dossiers et ceux de Steam, mais pas vos documents, votre navigateur ni vos clés. C'est nouveau : si le jeu ne s'ouvre pas, désactivez-le"
+
+msgid "{} has no mods for this version of the game yet"
+msgstr "{} n'a pas encore de mods pour cette version du jeu"
