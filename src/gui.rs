@@ -101,6 +101,9 @@ fn proton_override_missing(g: &Game) -> Option<String> {
 /// The game's status line, whether it is a warning, the launch option to copy (if missing) and
 /// whether the app can fix it by itself.
 fn status_of(g: &Game) -> (String, bool, String, bool) {
+    if crate::without::is_aside(g) {
+        return (tr!("The mods are off until the game closes.", "Os mods estão desligados até o jogo fechar."), false, String::new(), false);
+    }
     if g.installed_loader.is_none() {
         return (tr!("{} is not installed: mods won't load.", "{} não está instalado: os mods não vão carregar.", g.loader.label()), true, String::new(), false);
     }
@@ -197,6 +200,7 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
     tools_tab::refresh(ui, g);
     profile_menu::refresh(ui, g);
     hunt_prompt::refresh(ui, g);
+    ui.set_mods_aside(crate::without::is_aside(g));
     ui.set_vcrun_missing(crate::proton::wants_vcrun(g));
     let mut all = mods::list(g);
     saves_menu::watch(g, &all);
@@ -290,12 +294,28 @@ fn show_status(ui: &AppWindow, g: &Game) {
     ui.set_game_get(get.unwrap_or_default().into());
 }
 
+/// The mods of a game that was started without them. `asked`: the user did, and wants to know why they can't come back.
+fn bring_back(ui: &AppWindow, g: Game, asked: bool) {
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let done = if asked { crate::without::back(&g) } else { Ok(crate::without::back_if_closed(&g)) };
+        let _ = weak.upgrade_in_event_loop(move |ui| match done {
+            Ok(true) => ui.invoke_mods_changed(g.steam.appid as i32),
+            Ok(false) => {}
+            Err(e) => set_msg(&ui, format!("{e:#}"), true),
+        });
+    });
+}
+
 fn select(ui: &AppWindow, state: &mut State, i: usize) {
     if state.current != Some(i) {
         state.selection = Default::default();
     }
     state.current = Some(i);
     let Some(g) = state.game() else { return };
+    if crate::without::is_aside(g) {
+        bring_back(ui, g.clone(), false);
+    }
     ui.set_game_name(g.steam.name.clone().into());
     show_status(ui, g);
     ui.set_game_on_steam(g.steam.other.is_none());
@@ -1699,6 +1719,42 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
             if let Some(ui) = weak.upgrade() {
                 refresh_mods(&ui, &state.borrow());
             }
+        });
+    }
+    {
+        let (weak, state) = (ui.as_weak(), state.clone());
+        ui.on_mods_changed(move |appid| {
+            let Some(ui) = weak.upgrade() else { return };
+            let st = state.borrow();
+            let Some(g) = st.game().filter(|g| g.steam.appid == appid as u32) else { return };
+            show_status(&ui, g);
+            refresh_mods(&ui, &st);
+        });
+    }
+    {
+        let (weak, state) = (ui.as_weak(), state.clone());
+        ui.on_mods_back(move || {
+            if let (Some(ui), Some(g)) = (weak.upgrade(), state.borrow().game().cloned()) {
+                bring_back(&ui, g, true);
+            }
+        });
+    }
+    {
+        let (weak, state) = (ui.as_weak(), state.clone());
+        ui.on_play_without_mods(move || {
+            let Some(g) = state.borrow().game().cloned() else { return };
+            let weak = weak.clone();
+            std::thread::spawn(move || {
+                let id = g.steam.appid as i32;
+                let changed = |weak: &slint::Weak<AppWindow>| _ = weak.upgrade_in_event_loop(move |ui| ui.invoke_mods_changed(id));
+                let done = crate::without::play(&g, || changed(&weak));
+                changed(&weak);
+                if let Err(e) = done {
+                    log::line(&format!("{e:#}"));
+                    let text = tr!("Couldn't open {}: {e:#}", "Não deu para abrir {}: {e:#}", g.steam.name);
+                    let _ = weak.upgrade_in_event_loop(move |ui| set_msg(&ui, text, true));
+                }
+            });
         });
     }
     {

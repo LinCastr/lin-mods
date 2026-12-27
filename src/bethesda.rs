@@ -117,6 +117,14 @@ fn option(e: &Extender) -> String {
     swap(e.program, e.loader, "")
 }
 
+/// The programs that Steam's launch options start in the place of the game's.
+pub fn swapped_in(g: &Game) -> Vec<String> {
+    let set = |with: &str| !with.is_empty() && crate::steam::launch_options(g.steam.appid).iter().any(|o| o.contains(with));
+    let of_def = g.def.into_iter().flat_map(|d| &d.launch).filter(|l| set(&l.with)).map(|l| l.has.clone());
+    let of_extender = kind(g).map(extender).filter(|e| set(e.loader)).map(|e| e.loader.to_string());
+    of_def.chain(of_extender).collect()
+}
+
 /// The launch option that is missing for the extender to load.
 pub fn missing_option(g: &Game) -> Option<(&'static str, String)> {
     let def = g.def.filter(|_| g.loader == crate::games::Loader::Files && !crate::me3::starts(g))?;
@@ -126,7 +134,7 @@ pub fn missing_option(g: &Game) -> Option<(&'static str, String)> {
             false => (&l.with, swap(&l.program, &l.with, &l.args)),
         };
         let set = crate::steam::launch_options(g.steam.appid).iter().any(|o| o.contains(sign));
-        return (g.steam.other.is_none() && !set).then(|| (l.name.as_str(), option));
+        return (g.steam.other.is_none() && !set).then_some((l.name.as_str(), option));
     }
     let ext = extender(kind(g)?);
     let there = !ext.program.is_empty() && g.steam.other.is_none() && g.dir().join(ext.loader).is_file();

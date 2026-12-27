@@ -19,6 +19,8 @@
   So are .dll mods in the versions of games made for Linux.
 - Titanfall 2 (Northstar), WEBFISHING (GDWeave), Resonite (BepisLoader), Voices of the Void, Astroneer, Goat Simulator 3 and other
   Unreal Engine games: mods from Thunderstore, with the loader that each one needs. Not tried in the games themselves.
+- "Play once without mods", in the menu of the profile and as `linmods play <game> --without-mods`: the mods and their loader go
+  off for that start, and come back as they were when the game closes.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

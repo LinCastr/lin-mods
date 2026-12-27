@@ -786,6 +786,7 @@ pub struct Restored {
 
 /// Sends everything the app installed in the game to the trash and puts back the game's files.
 pub fn restore(game: &Game) -> Result<Restored> {
+    crate::without::back(game)?;
     let appid = game.steam.appid;
     let _lock = records::lock(appid)?;
     let mut recs = records::load(appid);

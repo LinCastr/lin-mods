@@ -6,8 +6,14 @@ use crate::{backups, bethesda, generated, log, profiles, proton};
 use anyhow::{Context, Result, bail};
 use std::process::Command;
 
-/// Starts the game and waits until it closes.
+/// Starts the game with its mods and waits until it closes.
 pub fn run(g: &Game) -> Result<()> {
+    crate::without::back_if_closed(g);
+    start(g)
+}
+
+/// Starts the game as it is and waits until it closes.
+pub fn start(g: &Game) -> Result<()> {
     if let Err(e) = crate::reloaded::before_play(g).and_then(|()| bethesda::prepare(g)) {
         log::line(&format!("settings of {}: {e:#}", g.steam.name));
     }

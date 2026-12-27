@@ -695,3 +695,9 @@ msgstr "Juntar os arquivos que vários mods mudam"
 
 msgid "Mods change the same few files: the tables (weapons, enemies, prices), the texts and the events. The app makes one of each with the changes of all the mods; for the same value, the mod higher in the list wins. Experimental."
 msgstr "Os mods mudam os mesmos poucos arquivos: as tabelas (armas, inimigos, preços), os textos e os eventos. O app faz um de cada com as mudanças de todos os mods; no mesmo valor, vence o mod mais acima na lista. Experimental."
+
+msgid "Play once without mods"
+msgstr "Jogar uma vez sem mods"
+
+msgid "Bring the mods back"
+msgstr "Trazer os mods de volta"

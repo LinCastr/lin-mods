@@ -113,6 +113,9 @@ pub struct Records {
     /// Looking for the mod behind a problem.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hunt: Option<crate::hunt::Hunt>,
+    /// The game was started without its mods, and they still have to come back.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aside: Option<crate::without::Aside>,
     /// Numbers the kept copies: the highest one is the last to be replaced.
     #[serde(default)]
     pub kept: u64,

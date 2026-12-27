@@ -178,6 +178,22 @@ pub fn become_(g: &Game, mut recs: Records, to: Profile) -> Result<()> {
     }
 }
 
+/// Makes the profile `name` what it was `before`, with the mods that came since (`known` are the ones there were then).
+/// The lock is held by who calls.
+pub fn come_back(g: &Game, mut recs: Records, name: &str, before: &Profile, known: &[String]) -> Result<()> {
+    if recs.profile != name {
+        // It isn't on the disk: only the list has to change.
+        if let Some(p) = recs.profiles.get(name) {
+            let to = before.with_new_of(p, g, &recs, known);
+            recs.profiles.insert(name.into(), to);
+        }
+        return records::save(g.steam.appid, &recs);
+    }
+    let now = current(g, &mut recs);
+    let to = before.with_new_of(&now, g, &recs, known);
+    become_(g, recs, to)
+}
+
 /// The first profile has no name until the user gives it one.
 fn label(key: &str) -> String {
     if key.is_empty() { tr!("Default", "Padrão") } else { key.into() }

@@ -2414,3 +2414,9 @@ msgstr "el .NET del sitio de Microsoft es más antiguo de lo que necesitan los m
 
 msgid "it needs Microsoft's .NET {}, which couldn't be installed ({e:#}). The game will offer to download it when it opens"
 msgstr "necesita el .NET {} de Microsoft, que no se pudo instalar ({e:#}). El juego ofrecerá descargarlo al abrirse"
+
+msgid "the app is looking for a broken mod: answer or stop first"
+msgstr "la app está buscando un mod con problemas: responde o detente antes"
+
+msgid "The mods are off until the game closes."
+msgstr "Los mods están desactivados hasta que se cierre el juego."

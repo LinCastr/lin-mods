@@ -705,6 +705,7 @@ component ProfilePicker inherits Rectangle {
     callback save-copies();
     in property <bool> in-menu;
     callback menu-entry();
+    callback play-without();
     callback copy-list();
     height: 30px;
     width: row.preferred-width;
@@ -780,6 +781,10 @@ component ProfilePicker inherits Rectangle {
                         height: 1px;
                         background: Theme.line;
                     }
+                }
+                MenuItem {
+                    text: @tr("Play once without mods");
+                    clicked => { root.play-without(); }
                 }
                 MenuItem {
                     text: @tr("New profile…");
@@ -3354,6 +3359,12 @@ export component AppWindow inherits Window {
     callback delete-group(string);
     callback add-mod();
     callback play();
+    callback play-without-mods();
+    // They are off until the game closes.
+    in property <bool> mods-aside;
+    callback mods-back();
+    // Of the game with this AppID, by something that isn't the user.
+    callback mods-changed(int);
     callback open-folder();
     callback copy-fix();
     callback apply-fix();
@@ -3737,7 +3748,13 @@ export component AppWindow inherits Window {
                                 clicked => { root.problems-open = true; }
                             }
                             // With something missing, that comes first.
-                            if root.hunting || (!root.game-warning && root.mods-on > 1): LinkText {
+                            if root.mods-aside: LinkText {
+                                text: @tr("Bring the mods back");
+                                vertical-alignment: center;
+                                horizontal-stretch: 0;
+                                clicked => { root.mods-back(); }
+                            }
+                            if !root.mods-aside && (root.hunting || (!root.game-warning && root.mods-on > 1)): LinkText {
                                 text: root.hunting ? @tr("Looking for a broken mod") : @tr("Find a broken mod");
                                 vertical-alignment: center;
                                 horizontal-stretch: 0;
@@ -3766,6 +3783,7 @@ export component AppWindow inherits Window {
                                 save-copies => { root.show-save-copies(); }
                                 in-menu: root.profile-in-menu;
                                 menu-entry => { root.toggle-menu-entry(); }
+                                play-without => { root.play-without-mods(); }
                                 copy-list => { root.copy-mod-list(); }
                                     share => { root.share-profile(); }
                                     own(what, on) => { root.own-set(what, on); }

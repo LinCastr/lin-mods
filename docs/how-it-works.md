@@ -57,6 +57,13 @@ keeps a record of every file it puts there, and this page says what that record 
   Thunderstore and plugins).
 - What a mod wrote in a save isn't undone by turning it off. Use a new game, or a copy of the save.
 
+## Playing once without mods
+
+- "Play once without mods" turns the mods of the profile off, moves the loader's DLL (`winhttp.dll` or `version.dll`) to
+  `.linmods-disabled/.loader/`, and starts the game. When it closes, the mods that were on come back.
+- If linmods is closed meanwhile, they come back the next time it opens and sees that the game isn't running.
+- A script extender that Steam's launch option starts in the place of the game stays: without it nothing would open.
+
 ## Profiles
 
 - A profile is a list, not a copy: which mods are on, whose copy is used when several have the same

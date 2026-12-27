@@ -107,6 +107,7 @@ fn next(h: &mut Hunt, still: bool) -> Next {
 }
 
 pub fn start(g: &Game) -> Result<Step> {
+    crate::without::back(g)?;
     let _lock = records::lock(g.steam.appid)?;
     let mut recs = records::load(g.steam.appid);
     if recs.hunt.is_some() {
@@ -181,18 +182,8 @@ pub fn stop(g: &Game) -> Result<()> {
     restore(g, recs, hunt)
 }
 
-fn restore(g: &Game, mut recs: Records, hunt: Hunt) -> Result<()> {
-    if recs.profile != hunt.profile {
-        // It isn't on the disk: only the list has to change.
-        if let Some(p) = recs.profiles.get(&hunt.profile) {
-            let to = hunt.before.with_new_of(p, g, &recs, &hunt.known);
-            recs.profiles.insert(hunt.profile, to);
-        }
-        return records::save(g.steam.appid, &recs);
-    }
-    let now = profiles::current(g, &mut recs);
-    let to = hunt.before.with_new_of(&now, g, &recs, &hunt.known);
-    profiles::become_(g, recs, to)
+fn restore(g: &Game, recs: Records, hunt: Hunt) -> Result<()> {
+    profiles::come_back(g, recs, &hunt.profile, &hunt.before, &hunt.known)
 }
 
 #[cfg(test)]

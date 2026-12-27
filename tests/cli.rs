@@ -3662,3 +3662,39 @@ fn packages_for_the_other_loaders_of_thunderstore() {
     }
     assert!(h.ok(&["mods", "361420"]).contains("UE4SS") || h.ok(&["diagnose", "361420"]).contains("UE4SS"));
 }
+
+/// One start without mods: they are off while the game runs, and back when it closes, also after a crash of the app.
+#[test]
+fn a_game_opens_once_without_its_mods() {
+    use std::os::unix::fs::PermissionsExt;
+    let h = Home::new("without");
+    let g = h.game(3527290, "PEAK", &["BepInEx/core/BepInEx.dll", "winhttp.dll", "PEAK.exe"]);
+    let install = |n: &str| h.ok(&["install", "3527290", h.zip(&format!("{n}.zip"), &[(&format!("{n}.dll"), "d")]).to_str().unwrap()]);
+    install("One");
+    install("Two");
+    h.ok(&["disable", "3527290", "Two"]);
+    let before = h.ok(&["mods", "3527290"]);
+    fs::create_dir_all(h.0.join("bin")).unwrap();
+    let opener = h.0.join("bin/xdg-open");
+    // What is there while the "game" runs.
+    let script = format!("#!/bin/sh\ncd '{1}'\nfind BepInEx/plugins winhttp.dll -type f > '{0}/seen' 2>/dev/null\ncp \"$(command -v sleep)\" game-sleep\nexec ./game-sleep 1\n", h.0.display(), g.display());
+    fs::write(&opener, script).unwrap();
+    fs::set_permissions(&opener, fs::Permissions::from_mode(0o755)).unwrap();
+    h.ok(&["play", "3527290", "--without-mods"]);
+    assert_eq!(read(h.0.join("seen")), "");
+    assert!(g.join("winhttp.dll").is_file() && h.ok(&["mods", "3527290"]) == before && h.records(3527290)["aside"].is_null());
+
+    // The app is killed while the game runs, and the user changes to another profile and back.
+    let mut app = h.command(&["play", "3527290", "--without-mods"]).spawn().unwrap();
+    let started = std::time::Instant::now();
+    while !g.join(".linmods-disabled/.loader/winhttp.dll").is_file() && started.elapsed().as_secs() < 20 {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    app.kill().unwrap();
+    app.wait().unwrap();
+    assert!(!h.records(3527290)["aside"].is_null() && h.ok(&["mods", "3527290"]) != before);
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    h.ok(&["play", "3527290"]);
+    assert!(read(h.0.join("seen")).contains("One.dll") && read(h.0.join("seen")).contains("winhttp.dll"));
+    assert!(h.ok(&["mods", "3527290"]) == before && !g.join(".linmods-disabled/.loader").exists());
+}

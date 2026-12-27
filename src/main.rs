@@ -74,6 +74,7 @@ mod vdf;
 mod versions;
 mod wabbajack;
 mod web;
+mod without;
 mod witcher;
 
 use anyhow::{Context, Result, bail};
@@ -114,6 +115,7 @@ Mods
   profiles <game> menu on|off     an entry in the applications menu that opens the game with the
                                   profile in use
   play <game> [profile]           open the game, going to the profile first
+  play <game> --without-mods      open it once without mods, which come back when it closes
   profiles <game> rename <name> <new name>
   saves <game> [copy | use <n>]   list the copies of the saves, make one, or go back to one
   plugins <game>                  list the plugins (.esp, .esm, .esl) in load order
@@ -229,6 +231,7 @@ fn run(args: &[String]) -> Result<()> {
             }
         }
         ("mods", [q, "--text"]) => print!("{}", mods::as_text(&game(q)?)),
+        ("play", [q, "--without-mods"]) => without::play(&game(q)?, || {})?,
         ("play", [q, name @ ..]) if name.len() < 2 => {
             let g = game(q)?;
             let done = play::with_profile(&g, name.first().copied().unwrap_or(&profiles::names(&g)[0]));
