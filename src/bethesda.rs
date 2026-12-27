@@ -73,6 +73,12 @@ fn my_games(g: &Game, k: Kind) -> Option<PathBuf> {
     docs.iter().flat_map(|d| names.iter().map(|n| d.join(n))).find(|p| p.is_dir())
 }
 
+/// Where the extender's plugins write their logs, the ones about crashes included.
+pub fn extender_logs(g: &Game) -> Option<PathBuf> {
+    let dir = my_games(g, kind(g)?)?;
+    ["SKSE", "F4SE", "SFSE", "NVSE"].iter().map(|d| dir.join(d)).find(|d| d.is_dir())
+}
+
 /// The launchers this game has, spelled as they are in its folder.
 fn launchers(g: &Game, k: Kind) -> Vec<String> {
     // The 4 GB patch makes the game load NVSE by itself, and NVSE's loader refuses that copy.

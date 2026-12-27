@@ -99,6 +99,8 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/curated.rs`, `wabbajack.rs`, `bsa.rs` | What the author of a collection chose; Wabbajack lists; Bethesda archives. |
 | `src/gallery.rs` | The lists of Wabbajack's gallery (one JSON per author, read in parallel, cached). |
 | `src/tools.rs` | Programs run in the game's prefix, and the ones it can download (`offers`). |
+| `src/crash.rs` | Whose file the last crash was in: the reports of Crash Logger, Trainwreck, Buffout and the Unreal Engine. |
+| `src/broken.rs`, `assets/broken.toml` | Mods that don't work on Linux, by version, and programs for Windows in a game's version for Linux. |
 | `src/problems.rs`, `hunt.rs` | What the loader's log says about the last run; finding the mod behind a problem by halves (state in `Records::hunt`). |
 | `src/diagnose.rs`, `nexus_login.rs` | Report for bugs, without personal data; browser sign-in, off until `LINMODS_NEXUS_APP`. |
 | `src/fomod.rs` | FOMOD installers: reads ModuleConfig.xml, keeps the rules of the groups, stages the chosen files; the normal install does the rest. |

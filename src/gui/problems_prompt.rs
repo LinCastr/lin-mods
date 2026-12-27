@@ -2,7 +2,7 @@
 
 use super::{AppWindow, ProblemItem, State, ago, log, open, refresh_mods, set_msg, versions_prompt};
 use crate::games::Game;
-use crate::{health, mods, nexus, problems, witcher};
+use crate::{broken, health, mods, nexus, problems, witcher};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -51,6 +51,15 @@ pub fn check(weak: &slint::Weak<AppWindow>, g: Game, since: Option<SystemTime>) 
         };
         // After a run without a log of it there is nothing new, but for the files.
         let mut page = page.unwrap_or_else(|| Page { items: Vec::new(), link: String::new(), note: String::new(), log: false });
+        let broken = broken::check(&g);
+        if !broken.is_empty() {
+            let link = match broken.len() {
+                1 => tr!("1 mod has a problem", "1 mod tem problema"),
+                n => tr!("{n} mods have problems", "{n} mods têm problemas"),
+            };
+            page.link = if page.link.is_empty() { link } else { format!("{link} · {}", page.link) };
+            page.items = items(&g, &broken).into_iter().chain(page.items).collect();
+        }
         let damage = health::check(&g);
         if !damage.is_empty() {
             let link = match damage.len() {
@@ -80,6 +89,7 @@ fn last_run(weak: &slint::Weak<AppWindow>, g: &Game, since: Option<SystemTime>) 
     let (when, found) = problems::last_run(g)?;
     let failed = found.iter().filter(|p| !p.loaded()).count();
     let link = match (failed, found.len()) {
+        _ if found.iter().any(|p| p.crashed()) => tr!("The game closed by itself", "O jogo fechou sozinho"),
         (_, 0) => String::new(),
         (0, 1) => tr!("1 mod had errors", "1 mod teve erros"),
         (0, n) => tr!("{n} mods had errors", "{n} mods tiveram erros"),

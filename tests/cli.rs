@@ -3555,6 +3555,44 @@ fn archives_are_listed_or_stay_packed() {
     assert_eq!(fs::read(g.join("data/mod_y.zip")).unwrap(), inner);
 }
 
+/// Skyrim: a plugin of the extender without Visual C++, the report of a crash, and a version that doesn't work on Linux.
+#[test]
+fn problems_that_only_happen_with_real_skyrim_mods() {
+    let h = Home::new("crashes");
+    let g = h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/Skyrim.esm"]);
+    let pfx = prefix(&h, 489830);
+    fs::write(pfx.join("drive_c/windows/system32/vcruntime140.dll"), "MZ................................Wine builtin DLL").unwrap();
+    let docs = pfx.join("drive_c/users/steamuser/Documents/My Games/Skyrim Special Edition");
+    fs::create_dir_all(docs.join("SKSE")).unwrap();
+    let install = |n: &str, files: &[(&str, &str)]| h.ok(&["install", "489830", h.zip(&format!("{n}.zip"), files).to_str().unwrap()]);
+    assert!(!install("Looks", &[("textures/a.dds", "t")]).contains("Visual C++"));
+    assert!(install("Combat Music Fix", &[("SKSE/Plugins/CombatMusicFix.dll", "d")]).contains("needs Microsoft's Visual C++"));
+    // Part 2 of SSE Engine Fixes: Wine has a DLL of the same name.
+    install("Preloader", &[("d3dx9_42.dll", "p"), ("tbb.dll", "t")]);
+    assert!(g.join("d3dx9_42.dll").is_file() && g.join("tbb.dll").is_file());
+    h.ok(&["fix", "489830"]);
+    assert!(read(pfx.join("user.reg")).contains("\"d3dx9_42\"=\"native,builtin\""));
+
+    assert!(h.ok(&["problems", "489830"]).contains("all there"));
+    let log = docs.join("SKSE/crash-2026-12-26-20-15-05.log");
+    fs::write(&log, "Skyrim SSE v1.6.1170\n\nUnhandled exception \"EXCEPTION_ACCESS_VIOLATION\" at 0x7FF844102210 CombatMusicFix.dll+0012210\n").unwrap();
+    let out = h.ok(&["problems", "489830"]);
+    assert!(out.contains("Combat Music Fix: The game closed inside CombatMusicFix.dll") && h.ok(&["diagnose", "489830"]).contains("closed inside"), "{out}");
+    // The game opened again after it.
+    let later = std::time::SystemTime::now() + std::time::Duration::from_secs(60);
+    fs::File::create(docs.join("SKSE/skse64.log")).unwrap().set_modified(later).unwrap();
+    assert!(!h.ok(&["problems", "489830"]).contains("closed"));
+
+    let at = h.0.join(".local/share/linmods/489830.json");
+    let mut v: serde_json::Value = serde_json::from_str(&read(at.clone())).unwrap();
+    v["mods"][0]["nexus"] = serde_json::json!({"domain": "skyrimspecialedition", "mod_id": 16495, "file_id": 1, "version": "4.2.9"});
+    fs::write(&at, v.to_string()).unwrap();
+    assert!(h.ok(&["problems", "489830"]).contains("Version 4.2.13.1 fixed it"));
+    v["mods"][0]["nexus"]["version"] = "4.2.13.1".into();
+    fs::write(&at, v.to_string()).unwrap();
+    assert!(!h.ok(&["problems", "489830"]).contains("fixed it"));
+}
+
 /// Persona 5 Royal takes the mods of Reloaded-II, and nothing else.
 #[test]
 fn persona_5_royal_uses_reloaded() {

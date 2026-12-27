@@ -13,6 +13,10 @@
   games themselves.
 - Skyrim and Fallout: installing a mod with a plugin of the script extender says when Visual C++ is missing, and "Install
   Visual C++" only shows in games with a mod that uses it. The preloader of SSE Engine Fixes loads in Proton.
+- "Problems" says why the game closed by itself, first of all which mod the file named in the report is from. It reads Crash
+  Logger and Trainwreck (Skyrim), Buffout (Fallout 4), the Unreal Engine and Reloaded-II.
+- Mods that are known not to work on Linux are pointed out when installed and in "Problems", with the version that fixed them.
+  So are .dll mods in the versions of games made for Linux.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

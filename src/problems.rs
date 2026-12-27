@@ -1,5 +1,5 @@
 //! What the mod loader wrote about the last run: which mods didn't load and why, and which
-//! ones had errors. Reads the logs of SMAPI, BepInEx and MelonLoader.
+//! ones had errors. Reads the logs of SMAPI, BepInEx, MelonLoader and Reloaded-II, and the reports of crashes (`crash`).
 
 use crate::games::{Game, Loader};
 use std::io::Read;
@@ -21,6 +21,16 @@ pub enum Why {
     SameScript(String, String),
     /// The game itself keeps it off.
     OffInGame,
+    /// The game closed inside this file of it.
+    Crashed(String),
+    /// The game closed while it handled something of this plugin.
+    InUse(String),
+    /// The game closed, and nothing points to a mod. What Windows calls it.
+    Unknown(String),
+    /// Its versions before this one close the game on Linux. The page of the mod.
+    Broken(String, String),
+    /// It has programs for Windows, and the game is the version for Linux.
+    ForWindows,
     /// It loaded, and wrote this many errors. The first one.
     Errors(usize, String),
 }
@@ -44,6 +54,11 @@ impl Problem {
             Why::Scripts(what) => tr!("Won't work with the version of the game you have: their scripts don't match in {what}. Look for a newer version, or for a mod that it needs.", "Não funciona na versão do jogo que você tem: os scripts não batem em {what}. Procure uma versão mais nova, ou um mod de que ele precisa."),
             Why::SameScript(file, with) => tr!("Changes the same script as {with} ({file}), and the two aren't joined: the game uses the one higher in the Order tab.", "Muda o mesmo script que {with} ({file}), e os dois não estão juntados: o jogo usa o que está mais acima na aba Ordem."),
             Why::OffInGame => tr!("It is off in the game's own list of mods. The game does that when the scripts don't fit. Turning it off and on here turns it on there too.", "Está desligado na lista de mods do próprio jogo. O jogo faz isso quando os scripts não servem. Desligar e ligar aqui liga ele lá também."),
+            Why::Crashed(file) => tr!("The game closed inside {file}, which is of this mod. Look for a new version of it, or turn it off to see if the game stops closing.", "O jogo fechou dentro de {file}, que é deste mod. Procure uma versão nova dele, ou desligue para ver se o jogo para de fechar."),
+            Why::InUse(file) => tr!("The game was using something of {file} when it closed. It may not be the cause.", "O jogo estava usando algo de {file} quando fechou. Pode não ser a causa."),
+            Why::Unknown(what) => tr!("The game closed by itself, and the report doesn't name a mod: {what}", "O jogo fechou sozinho, e o relatório não cita nenhum mod: {what}"),
+            Why::Broken(works, _) => tr!("This version closes the game on Linux. Version {works} fixed it: update the mod.", "Esta versão fecha o jogo no Linux. A versão {works} corrigiu: atualize o mod."),
+            Why::ForWindows => tr!("It has programs for Windows, which the game's version for Linux can't load. To use it, choose a Proton in the game's properties on Steam (Compatibility).", "Ele tem programas para Windows, que a versão do jogo para Linux não consegue carregar. Para usar, escolha um Proton nas propriedades do jogo na Steam (Compatibilidade)."),
             Why::Errors(1, first) => tr!("1 error: {first}", "1 erro: {first}"),
             Why::Errors(n, first) => tr!("{n} errors. The first: {first}", "{n} erros. O primeiro: {first}"),
         }
@@ -53,9 +68,14 @@ impl Problem {
         matches!(self.why, Why::Errors(..))
     }
 
+    pub fn crashed(&self) -> bool {
+        matches!(self.why, Why::Crashed(_) | Why::InUse(_) | Why::Unknown(_))
+    }
+
     pub fn page(&self) -> Option<&str> {
         match &self.why {
             Why::Missing(l) => l.iter().find_map(|(_, p)| p.as_deref()),
+            Why::Broken(_, page) => Some(page),
             Why::Failed(t) => t.split_whitespace().find(|w| w.starts_with("https://")).map(|w| w.trim_end_matches(['.', ','])),
             _ => None,
         }
@@ -76,12 +96,17 @@ pub fn log_file(g: &Game) -> Option<PathBuf> {
             // The version of the game that is installed says which of the two is of now.
             if g.dir().join("Stardew Valley.exe").is_file() { windows.and_then(inside) } else { inside(native) }
         }
-        Loader::Files => None,
+        Loader::Files => crate::crash::file(g).or_else(|| crate::reloaded::log_file(g)),
     }
 }
 
 /// The problems of the last run and when it was. `None` without a log.
 pub fn last_run(g: &Game) -> Option<(SystemTime, Vec<Problem>)> {
+    if g.loader == Loader::Files
+        && let Some(crash) = crate::crash::last(g)
+    {
+        return Some(crash);
+    }
     let file = log_file(g)?;
     let when = std::fs::metadata(&file).ok()?.modified().ok()?;
     // Mods load at the start; the rest of a huge log is the same error over and over.
@@ -98,7 +123,7 @@ pub fn read(loader: Loader, log: &str) -> Vec<Problem> {
         Loader::Smapi => smapi(log, &mut out),
         Loader::BepInEx => bepinex(log, &mut out),
         Loader::MelonLoader => melon(log, &mut out),
-        Loader::Files => {}
+        Loader::Files => reloaded(log, &mut out),
     }
     // The ones that didn't load first, and those that others wait for before them.
     out.0.sort_by_key(|p| (p.loaded(), p.why == Why::Blocked));
@@ -202,6 +227,45 @@ fn smapi_reason(why: &str) -> Why {
         return Why::Failed(tr!("it has no manifest.json, so it isn't a SMAPI mod or was unpacked in the wrong place", "não tem manifest.json: não é um mod do SMAPI ou foi extraído no lugar errado"));
     }
     Why::Failed(short(why))
+}
+
+/// "[15:29:22] [Reloaded] text".
+fn reloaded_line(l: &str) -> Option<(&str, &str)> {
+    let (time, rest) = l.strip_prefix('[')?.split_once("] [")?;
+    let (source, text) = rest.split_once(']')?;
+    (time.len() == 8 && time.as_bytes()[2] == b':').then_some((source.trim(), text.trim()))
+}
+
+fn reloaded(log: &str, out: &mut Found) {
+    // The mod that is loading, and the ones there are: id → name.
+    let mut loading: Option<&str> = None;
+    let mut ids: Vec<(String, &str)> = Vec::new();
+    let mut lines = log.lines().peekable();
+    while let Some((source, text)) = lines.next().map(|l| reloaded_line(l).unwrap_or(("", ""))) {
+        let mut rest = || {
+            let mut l = Vec::new();
+            while let Some(n) = lines.next_if(|n| reloaded_line(n).is_none()) {
+                l.push(n);
+            }
+            l
+        };
+        if source == "Reloaded" && let Some(name) = text.strip_prefix("Loading: ") {
+            loading = Some(name);
+        } else if let Some((name, id)) = loading.zip(text.strip_prefix("- AppId").and_then(|t| t.trim_start().strip_prefix(':'))) {
+            ids.push((id.trim().to_lowercase(), name));
+        } else if text.starts_with("- LoadTime") {
+            loading = None;
+        } else if source == "Reloaded" && (text.starts_with("Failed to Load Reloaded-II") || text.starts_with("Unhandled Exception: ")) {
+            let more = rest();
+            let why = text.strip_prefix("Unhandled Exception: ").unwrap_or_else(|| more.first().copied().unwrap_or(text));
+            // The code of a mod is named as it is.
+            let of = more.iter().filter_map(|l| l.trim().strip_prefix("at ").or_else(|| l.split_once(" at ").map(|(_, r)| r))).find_map(|l| ids.iter().find(|(id, _)| l.to_lowercase().starts_with(&format!("{id}."))));
+            out.failed(loading.or(of.map(|(_, n)| *n)).unwrap_or(crate::reloaded::NAME), Why::Failed(short(why)));
+        } else if let Some(t) = text.strip_prefix("[ERR]").or_else(|| text.strip_prefix("[FTL]")) {
+            let name = ids.iter().find(|(id, _)| *id == source.to_lowercase()).map_or(source, |(_, n)| n);
+            out.error(name, t);
+        }
+    }
 }
 
 /// "[Error  :  Some Mod] text".
@@ -327,6 +391,15 @@ pub fn of_mod<'a>(p: &Problem, mods: &'a [crate::mods::Mod]) -> Option<&'a crate
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_reloaded() {
+        let log = "[15:29:22] [Reloaded] Loading: Costume Framework\n[15:29:22] [Reloaded] - AppId   : P3R.CostumeFramework\n[15:29:22] [Reloaded] - LoadTime: 11ms\n[15:29:23] [P3R.CostumeFramework] [INF] fine\n[15:29:23] [P3R.CostumeFramework] [ERR] no table\n[15:29:24] [Reloaded] Unhandled Exception: Bad value\nStack Trace:    at P3R.CostumeFramework.Tables.Read()\n   at System.X()\n";
+        let got = read(Loader::Files, log);
+        assert_eq!(got, [Problem { name: "Costume Framework".into(), why: Why::Failed("Bad value".into()) }, Problem { name: "Costume Framework".into(), why: Why::Errors(1, "no table".into()) }]);
+        let got = read(Loader::Files, "[15:29:22] [Reloaded] Loading: Bad One\n[15:29:22] [Reloaded] - AppId   : bad\n[15:29:22] [Reloaded] Failed to Load Reloaded-II.\nCould not load file\n");
+        assert_eq!(got, [Problem { name: "Bad One".into(), why: Why::Failed("Could not load file".into()) }]);
+    }
 
     fn missing(l: &[(&str, Option<&str>)]) -> Why {
         Why::Missing(l.iter().map(|(n, p)| (n.to_string(), p.map(String::from))).collect())

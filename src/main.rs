@@ -6,9 +6,11 @@ mod backups;
 mod bethesda;
 mod bnd;
 mod bsa;
+mod broken;
 mod browse;
 mod collections;
 mod config;
+mod crash;
 mod curated;
 mod darktide;
 mod dcx;
@@ -546,6 +548,10 @@ fn run(args: &[String]) -> Result<()> {
             if !damage.is_empty() {
                 println!("{}", tr!("Install these again to put their files back.", "Instale estes de novo para colocar os arquivos de volta."));
             }
+            let broken = broken::check(&g);
+            for p in &broken {
+                println!("{}: {}", p.name, p.text());
+            }
             if witcher::applies(&g) {
                 let found = witcher::check(&g);
                 for p in &found {
@@ -560,13 +566,18 @@ fn run(args: &[String]) -> Result<()> {
             for (name, what) in &changes {
                 println!("{name}: {what}");
             }
+            let run = problems::last_run(&g);
             if g.loader == games::Loader::Files {
-                if damage.is_empty() && changes.is_empty() {
+                let found = run.map(|(_, f)| f).unwrap_or_default();
+                for p in &found {
+                    println!("{}: {}", p.name, p.text());
+                }
+                if damage.is_empty() && changes.is_empty() && broken.is_empty() && found.is_empty() {
                     println!("{}", tr!("The files of the mods are all there.", "Os arquivos dos mods estão todos lá."));
                 }
                 return Ok(());
             }
-            let Some((_, found)) = problems::last_run(&g) else {
+            let Some((_, found)) = run else {
                 bail!("{}", tr!("{} wrote no log yet: play once with the mods", "o {} ainda não escreveu um log: jogue uma vez com os mods", g.loader.label()));
             };
             for p in &found {

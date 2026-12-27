@@ -699,6 +699,12 @@ pub fn applies(g: &Game) -> bool {
     g.loader == Loader::Files && (there(g) || settings(g).is_some_and(|d| d.join(MARK).is_file()))
 }
 
+/// What it wrote the last time the game opened.
+pub fn log_file(g: &Game) -> Option<PathBuf> {
+    let logs = fs::read_dir(settings(g).filter(|_| there(g))?.join("Logs")).ok()?.flatten().map(|e| e.path());
+    logs.filter(|p| p.extension().is_some_and(|e| e == "txt")).max_by_key(|p| p.metadata().and_then(|m| m.modified()).ok())
+}
+
 fn settings(g: &Game) -> Option<PathBuf> {
     plugins::user_dir(g).map(|u| u.join(SETTINGS))
 }

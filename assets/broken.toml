@@ -1,0 +1,8 @@
+# Mods that don't work on Linux in some versions, and that the app can't mend. `game` and `id` are the ones of the mod's
+# page on the Nexus, `works` is the first version that is fine. Say where it was found out.
+
+# JContainers SE: closes the game. https://github.com/ryobg/JContainers/pull/118
+[[mod]]
+game = "skyrimspecialedition"
+id = 16495
+works = "4.2.13.1"

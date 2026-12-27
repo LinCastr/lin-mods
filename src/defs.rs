@@ -165,6 +165,9 @@ pub struct GameDef {
     /// The game only finds files with their names in lower case.
     #[serde(default)]
     pub lowercase: bool,
+    /// This is what `linux` made of the definition.
+    #[serde(skip)]
+    pub for_linux: bool,
 }
 
 /// The keys that a version of the game for Linux has of its own; the others are the ones of the game.
@@ -186,7 +189,7 @@ pub struct Linux {
 
 impl GameDef {
     fn on_linux(&self, l: &Linux) -> GameDef {
-        let mut n = GameDef { linux: Vec::new(), lowercase: l.lowercase, ..self.clone() };
+        let mut n = GameDef { linux: Vec::new(), lowercase: l.lowercase, for_linux: true, ..self.clone() };
         n.mods = l.mods.clone().unwrap_or(n.mods);
         n.user = l.user.clone().or(n.user);
         n.modsettings = l.modsettings.clone().or(n.modsettings);
