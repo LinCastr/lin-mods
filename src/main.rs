@@ -90,6 +90,7 @@ mod wabbajack;
 mod web;
 mod without;
 mod witcher;
+mod worked;
 
 use anyhow::{Context, Result, bail};
 use std::path::Path;
@@ -150,6 +151,7 @@ Mods
   check <game>                    find the files of the mods that are gone, or changed since
   restore <game>                  send everything the app installed to the trash
   deps <game>                     list missing dependencies (SMAPI, and the Nexus with a key)
+  worked <game> yes|no            print the address of a form to say that mods work in a game, or not
   updates <game>                  check the game's mods for new versions
   news <game> <mod>               what its author says that changed since the installed version
   keep <game> <mod> on|off        leave a mod in the version it is, without notices of new ones
@@ -705,6 +707,10 @@ fn run(args: &[String]) -> Result<()> {
                 hunt::Step::Found(_, name) => println!("{}", tr!("The problem goes away without {name}. The mods are as they were.", "O problema some sem {name}. Os mods estão como antes.")),
                 hunt::Step::NotOne => println!("{}", tr!("No mod alone causes it: it may be two together, or the game itself. The mods are as they were.", "Nenhum mod sozinho causa isso: podem ser dois juntos, ou o próprio jogo. Os mods estão como antes.")),
             }
+        }
+        ("worked", [q, how @ ("yes" | "no")]) => {
+            let g = game(q)?;
+            println!("{}", worked::form(&g, *how == "yes"));
         }
         ("updates", [q]) => updates(&game(q)?)?,
         ("news", [q, id]) => {

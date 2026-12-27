@@ -154,6 +154,9 @@ pub struct GameDef {
     /// Loose files by extension → their folder.
     #[serde(default)]
     pub loose: BTreeMap<String, String>,
+    /// When somebody played it with mods and said that they work ("2026-12").
+    #[serde(default)]
+    pub tried: Option<String>,
     /// DLLs that Proton must load from the game folder, when a mod brings them.
     #[serde(default)]
     pub dlls: Vec<String>,

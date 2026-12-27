@@ -3610,6 +3610,9 @@ export component AppWindow inherits Window {
     callback nexus-mine-changed();
     callback browse-track(string);
     in-out property <bool> browse-tracked;
+    // When somebody said that mods work in the game.
+    in property <string> tried;
+    callback say-worked(bool);
     callback show-news(string);
     callback news-found(string, string, string);
     callback versions-found(int, string, string);
@@ -4478,6 +4481,24 @@ export component AppWindow inherits Window {
                                     text: root.checking-files ? @tr("Checking…") : @tr("Check");
                                     enabled: !root.checking-files;
                                     clicked => { root.check-files(); }
+                                }
+                            }
+                        }
+                        StartRow {
+                            name: @tr("Do mods work in this game?");
+                            what: root.tried != "" ? @tr("Somebody said yes in {}. The buttons open a form on GitHub, which you send or not.", root.tried) : @tr("Nobody said yet. The buttons open a form on GitHub, which you send or not.");
+                            VerticalLayout {
+                                alignment: center;
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    Button {
+                                        text: @tr("It worked");
+                                        clicked => { root.say-worked(true); }
+                                    }
+                                    Button {
+                                        text: @tr("It didn't");
+                                        clicked => { root.say-worked(false); }
+                                    }
                                 }
                             }
                         }

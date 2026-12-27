@@ -1,0 +1,20 @@
+# Games where mods were tried
+
+linmods has definitions for more than 200 games. They were written from what the mods and their pages say, and few were
+tried in the game itself. These were, by somebody who played:
+
+| Game | When | What was tried |
+| --- | --- | --- |
+| The Witcher 3: Wild Hunt | 2026-12 | Mods of graphics |
+| Red Dead Redemption 2 | 2026-12 | Script Hook and mods of several kinds |
+| Persona 3 Reload | 2026-12 | FEMC through Reloaded-II: the start of the game |
+
+A game that isn't here isn't known not to work: nobody said yet.
+
+## Saying how it went
+
+In the game's **Tools** tab, **It worked** opens a form on GitHub with the game filled in, and **It didn't** opens the one
+for bugs. The app sends nothing by itself.
+
+Who adds a game to this table also writes `tried = "2026-12"` in its entry of
+[`assets/games.toml`](../assets/games.toml), so that the app says it.

@@ -2711,3 +2711,6 @@ msgstr "Aval retirado: {}"
 
 msgid "{name} (another version)"
 msgstr "{name} (otra versión)"
+
+msgid "The report is copied, to paste in the form. Look it over before you send it."
+msgstr "El informe está copiado, para pegarlo en el formulario. Échale un vistazo antes de enviarlo."

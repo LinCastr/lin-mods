@@ -782,3 +782,18 @@ msgstr "Mostrar todos los mods"
 
 msgid "Only the ones I track"
 msgstr "Solo los que sigo"
+
+msgid "Do mods work in this game?"
+msgstr "¿Funcionan los mods en este juego?"
+
+msgid "Somebody said yes in {}. The buttons open a form on GitHub, which you send or not."
+msgstr "Alguien dijo que sí en {}. Los botones abren un formulario en GitHub, que envías o no."
+
+msgid "Nobody said yet. The buttons open a form on GitHub, which you send or not."
+msgstr "Nadie lo dijo todavía. Los botones abren un formulario en GitHub, que envías o no."
+
+msgid "It worked"
+msgstr "Funcionó"
+
+msgid "It didn't"
+msgstr "No funcionó"

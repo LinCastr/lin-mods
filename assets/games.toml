@@ -3,7 +3,7 @@
 
 # One more at each change of this file: installed copies read the list of the repository, and
 # leave it out when it is older than the one they came with.
-revision = 6
+revision = 7
 
 [[game]]
 name = "Stardew Valley"
@@ -26,6 +26,7 @@ nexus = "bloonstd6"
 
 [[game]]
 name = "The Witcher 3: Wild Hunt"
+tried = "2026-12"
 steam = [292030]
 loader = "files"
 nexus = "witcher3"
@@ -318,6 +319,7 @@ launch = [
 
 [[game]]
 name = "Red Dead Redemption 2"
+tried = "2026-12"
 steam = [1174180]
 loader = "files"
 nexus = "reddeadredemption2"
@@ -744,6 +746,7 @@ unreal = true
 
 [[game]]
 name = "Persona 3 Reload"
+tried = "2026-12"
 steam = [2161700]
 loader = "files"
 nexus = "persona3reload"

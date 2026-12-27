@@ -31,6 +31,7 @@ thread_local! {
 
 /// The section "When the game starts".
 fn refresh_start(ui: &AppWindow, g: &Game) {
+    ui.set_tried(crate::worked::tried(g).unwrap_or_default().into());
     let now = start::line(g);
     let line = DRAFT.with(|d| {
         let mut d = d.borrow_mut();
@@ -158,6 +159,15 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
         if let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game()) {
             toggle_start(&ui, g, &key, on);
         }
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_say_worked(move |yes| {
+        let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game().cloned()) else { return };
+        // The form of what doesn't work asks for it.
+        if !yes && super::copy_text(&crate::diagnose::report(Some(&g))) {
+            set_msg(&ui, tr!("The report is copied, to paste in the form. Look it over before you send it.", "O relatório foi copiado, para colar no formulário. Dê uma olhada antes de enviar."), false);
+        }
+        super::open(&crate::worked::form(&g, yes));
     });
     let (weak, st) = (ui.as_weak(), state.clone());
     ui.on_copy_start(move || {
