@@ -32,10 +32,8 @@ Nothing here is new code: it is trying what exists. 0.2.5 comes out after this, 
 
 | # | What | Notes | Size | Who |
 | --- | --- | --- | --- | --- |
-| 10 | mod.io for Baldur's Gate 3 | Needs each person's own key (`401` without one); read [the terms](https://mod.io/legal/apiterms) first | M | |
 | 11 | Nexus sign-in in the browser | The code is there, off until `LINMODS_NEXUS_APP`. Waits for 60 | S | |
 | 13 | Create and update Nexus collections | After 11 | L | |
-| 16 | Dragon Age: Inquisition | Its mods need a tool of their own | L | |
 
 After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new Smithbox.
 
@@ -48,7 +46,6 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 | # | What | Where it was seen, and why | Size | Who |
 | --- | --- | --- | --- | --- |
 | 68 | Popular games without a definition | Each of the ones left needs a program for Windows that changes the game's own files, or a step of its own: Diablo II: Resurrected (one mod at a time with `-mod`; most are for D2RMM, which runs their scripts), XCOM: Enemy Unknown (Long War is an installer, the others need UPKUtils), FINAL FANTASY XIII, Assassin's Creed Odyssey and Valhalla (Forger, Anvil), Divinity: Original Sin 2 (the first edition, inside the other one). Textures of the first three Mass Effect need Mass Effect Modder | S each | |
-| 34 | [Archipelago](https://archipelago.gg) (randomizer between games) | [Zephyr](https://github.com/Prismo-Studio/Zephyr) has it built in. **?** Find out what is left for the app when the mod is already on Thunderstore | M | |
 
 ### Nexus, downloads and the rest
 
@@ -62,6 +59,8 @@ No code solves these.
 
 | # | What | Who can |
 | --- | --- | --- |
+| 10 | mod.io for Baldur's Gate 3 | Someone with an account there: nothing answers without a key (`401`), and [the terms](https://mod.io/legal/apiterms) are for who makes the key to accept: one of them is to show their brand. |
+| 16 | Dragon Age: Inquisition (and The Veilguard) | Who has the game. `.daimod` and `.fbmod` files are changes to the archives of the Frostbite engine; today they go in with Frosty, from the Tools tab. Writing those archives without a game to check with can leave it broken |
 | 60 | Register linmods with the Nexus | The owner of the repository. [Their policy](https://help.nexusmods.com/article/114-api-acceptable-use-policy) asks public apps to contact support when there is a version to test. Until then, everyone pastes their own key, which the policy doesn't see as the way for a public app |
 | 61 | Publish to the AUR (`packaging/aur/PKGBUILD`) | Someone with an account there |
 | 62 | Try on the real thing | Anyone with the game: Skyrim, Fallout 4, Baldur's Gate 3, RE Engine, Hades, Balatro, Project Zomboid, Darktide, Owlcat's games, The Sims 4, RimWorld, Helldivers 2; a Nexus collection and a Wabbajack list from start to end; tools; sharing through Thunderstore; protontricks |
@@ -81,6 +80,7 @@ the game per profile, a portable version.
 
 | What | Why |
 | --- | --- |
+| Archipelago (randomizer between games) | Its [launcher](https://github.com/ArchipelagoMW/Archipelago/releases) has an AppImage, and makes and opens the sessions. The mods that connect a game to it are on Thunderstore, the Nexus and GitHub, and install as any other |
 | 4 GB patch (Fallout: New Vegas, Oblivion) | It was on the list. Proton does it by itself: `PROTON_FORCE_LARGE_ADDRESS_AWARE` is on by default in [its README](https://github.com/ValveSoftware/Proton) |
 | CurseForge | Keys are for one approved app and can't be in public code, and authors can refuse other apps |
 | LoversLab and ModDB | They have no API |
