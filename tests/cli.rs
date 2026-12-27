@@ -3698,3 +3698,34 @@ fn a_game_opens_once_without_its_mods() {
     assert!(read(h.0.join("seen")).contains("One.dll") && read(h.0.join("seen")).contains("winhttp.dll"));
     assert!(h.ok(&["mods", "3527290"]) == before && !g.join(".linmods-disabled/.loader").exists());
 }
+
+/// Games like Skyrim write the names of the folders in any case: links with the other spellings spare Wine from reading
+/// whole folders.
+#[test]
+fn skyrims_folders_answer_in_any_case() {
+    let h = Home::new("aliases");
+    let g = h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/Skyrim.esm"]);
+    prefix(&h, 489830);
+    let install = |n: &str, file: &str| h.ok(&["install", "489830", h.zip(&format!("{n}.zip"), &[(file, "t")]).to_str().unwrap()]);
+    let links = || -> Vec<String> {
+        let mut all: Vec<String> = [g.clone(), g.join("Data")].iter().flat_map(|d| fs::read_dir(d).unwrap().flatten()).filter(|e| e.path().is_symlink()).map(|e| e.file_name().to_string_lossy().to_string()).collect();
+        all.sort();
+        all
+    };
+    install("Plugin", "One.esp");
+    assert!(links().is_empty(), "nothing in the folders");
+    install("Looks", "Textures/a.dds");
+    assert_eq!(links(), ["DATA", "TEXTURES", "data", "textures"]);
+    assert_eq!(read(g.join("data/TEXTURES/a.dds")), "t");
+    // The links aren't where the files of the next one go.
+    install("More", "textures/b.dds");
+    assert!(h.records(489830)["mods"].as_array().unwrap().iter().any(|m| m["files"][0] == "Data/Textures/b.dds"), "{}", h.records(489830));
+    assert_eq!(links().len(), 4);
+    h.ok(&["disable", "489830", "Looks"]);
+    h.ok(&["disable", "489830", "More"]);
+    assert!(links().is_empty());
+    h.ok(&["enable", "489830", "Looks"]);
+    assert_eq!(links().len(), 4);
+    h.ok(&["restore", "489830"]);
+    assert!(links().is_empty() && !g.join("Data/Textures").exists() && g.join("Data/Skyrim.esm").is_file());
+}

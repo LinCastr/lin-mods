@@ -186,6 +186,10 @@ pub fn sync(g: &Game) -> Result<()> {
         return list_archives(g);
     }
     let Some(k) = kind(g) else { return Ok(()) };
+    // Only speed: not every disk takes links.
+    if let Err(e) = crate::aliases::sync(g) {
+        crate::log::line(&format!("links in {}: {e:#}", g.steam.name));
+    }
     let mut recs = records::load(g.steam.appid);
     let swap = to_swap(g, &recs);
     let loose = rules(k).is_some() && uses_loose_files(g, &recs);

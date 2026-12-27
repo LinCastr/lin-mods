@@ -55,7 +55,6 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 | # | What | Where it was seen, and why | Size | Who |
 | --- | --- | --- | --- | --- |
 | 20 | **[Hexium](https://hexium.gg)**, a second store that answers like Thunderstore | `/c/<game>/api/v1/package/` has the same format. [Gale](https://github.com/Kesomannen/gale) and Amethyst read it already. Today it matters for **Valheim**: 3138 packages, 1319 of them not on Thunderstore. The others are nearly empty (Risk of Rain 2 has 88, R.E.P.O. 2). A trap: for a game it doesn't have, it answers `200` with the packages of all games, so read its list of games first. Thunderstore's address is written in about six places (`src/thunderstore.rs`, `src/browse.rs`, `src/web.rs`), each package has to keep which store it came from, and the cards need to say it | M | guilhermegonwiemes |
-| 22 | **Letter case for Bethesda games** | With names in another case, Wine reads whole folders to find a file. [Amethyst measured](https://github.com/ChrisDKN/Amethyst-Mod-Manager/wiki/Case-Alias-Symlinks) a big list starting in 1:35 instead of 2:45. We already match folders that exist; the rest is to write files with the case the game asks for. **?** Measure here first | M | guilhermegonwiemes |
 
 ### Games and stores
 

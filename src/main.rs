@@ -1,6 +1,7 @@
 // First, so `tr!` is visible in every module below.
 #[macro_use]
 mod i18n;
+mod aliases;
 mod archive;
 mod backups;
 mod bethesda;

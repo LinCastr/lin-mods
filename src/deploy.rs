@@ -20,6 +20,13 @@ pub fn exists(p: &Path) -> bool {
     fs::symlink_metadata(p).is_ok()
 }
 
+/// The name of the folder beside this link that only differs from its own in letter case (see `aliases`).
+pub fn case_link(p: &Path) -> Option<std::ffi::OsString> {
+    let to = fs::read_link(p).ok()?;
+    let (name, of) = (p.file_name()?, to.file_name()?);
+    (to.components().count() == 1 && name != of && name.to_string_lossy().to_lowercase() == of.to_string_lossy().to_lowercase()).then(|| of.to_owned())
+}
+
 /// Spells paths the way the game folder already does. Windows ignores letter case and Linux
 /// doesn't: without this, `bepinex/Plugins` becomes a second folder beside `BepInEx/plugins`.
 pub struct Names {
@@ -45,10 +52,13 @@ impl Names {
                 continue;
             }
             let dir = self.base.join(&out);
-            let found = if exists(&dir.join(name)) {
+            let found = if let Some(real) = case_link(&dir.join(name)) {
+                Some(real)
+            } else if exists(&dir.join(name)) {
                 None
             } else {
-                fs::read_dir(&dir).ok().and_then(|rd| rd.flatten().map(|e| e.file_name()).find(|n| n.to_string_lossy().to_lowercase() == lower))
+                let same = |n: &std::ffi::OsString| n.to_string_lossy().to_lowercase() == lower && case_link(&dir.join(n)).is_none();
+                fs::read_dir(&dir).ok().and_then(|rd| rd.flatten().map(|e| e.file_name()).find(same))
             };
             out.push(found.as_deref().unwrap_or(name));
             self.seen.insert(key.clone(), out.clone());
