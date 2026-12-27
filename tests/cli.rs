@@ -16,7 +16,10 @@ impl Drop for Home {
 
 impl Home {
     fn new(name: &str) -> Self {
-        let p = std::env::temp_dir().join(format!("linmods-cli-{name}-{}", std::process::id()));
+        // Two tests can choose the same name, and they run at the same time.
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let p = std::env::temp_dir().join(format!("linmods-cli-{name}-{}-{n}", std::process::id()));
         let _ = fs::remove_dir_all(&p);
         fs::create_dir_all(p.join(".local/share/Steam/steamapps/common")).unwrap();
         Home(p)
