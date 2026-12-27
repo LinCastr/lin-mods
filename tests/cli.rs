@@ -2334,6 +2334,9 @@ fn mods_packed_in_odd_ways_find_their_place() {
     assert!(!w.join("content/scripts").exists() && !w.join("Mods/modHUD/content/.DS_Store").exists());
     let z = h.zip("Merger.zip", &[("WitcherScriptMerger.exe", "m"), ("Tools/bin/x64/wcc_lite.exe", "w")]);
     let (ok, out) = h.run(&["install", "292030", z.to_str().unwrap()]);
+    assert!(ok && out.contains("Tools tab") && h.ok(&["tools", "292030"]).contains("WitcherScriptMerger.exe"), "{out}");
+    let z = h.zip("Other.zip", &[("Other.exe", "m"), ("readme.txt", "w")]);
+    let (ok, out) = h.run(&["install", "292030", z.to_str().unwrap()]);
     assert!(!ok && out.contains("is a program, not a mod"), "{out}");
 
     let e = h.game(1245620, "ELDEN RING", &["Game/eldenring.exe"]);
@@ -3029,7 +3032,9 @@ fn programs_run_in_the_games_windows() {
     let game = h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/Skyrim.esm"]);
     let z = h.zip("SSEEdit.zip", &[("Data/Tools/SSEEdit.exe", "a"), ("Data/Tools/SSEEdit64.exe", "b"), ("Data/Tools/readme.dds", "r")]);
     let alone = h.zip("Alone.zip", &[("SSEEdit/SSEEdit64.exe", "b")]);
-    assert!(h.run(&["install", "skyrim", alone.to_str().unwrap()]).1.contains("Tools tab"));
+    assert!(h.ok(&["install", "skyrim", alone.to_str().unwrap()]).contains("Tools tab"));
+    assert!(h.ok(&["tools", "skyrim"]).contains(".local/share/linmods/tools/SSEEdit/SSEEdit64.exe") && h.records(489830)["mods"].as_array().is_none_or(Vec::is_empty));
+    h.ok(&["tools", "skyrim", "remove", "SSEEdit"]);
     h.ok(&["install", "skyrim", z.to_str().unwrap()]);
     let list = h.ok(&["tools", "skyrim"]);
     assert!(list.starts_with("SSEEdit  ") && list.contains("SSEEdit64.exe") && list.matches("SSEEdit  ").count() == 1, "{list}");
@@ -3053,6 +3058,28 @@ fn programs_run_in_the_games_windows() {
     assert!(reg.contains(r"[Software\\Wow6432Node\\Bethesda Softworks\\Skyrim Special Edition]") && reg.contains(r#""Installed Path"="Z:\\"#), "{reg}");
     assert_eq!(record_names(&h.records(489830)), ["SSEEdit", "Output of SSEEdit"]);
 
+    // DynDOLOD comes with folders like the game's, and leaves what it makes beside itself.
+    let z = h.zip("DynDOLOD.zip", &[("DynDOLOD/DynDOLODx64.exe", "a"), ("DynDOLOD/TexGenx64.exe", "b"), ("DynDOLOD/Edit Scripts/DynDOLOD/textures/a.dds", "t")]);
+    h.ok(&["install", "skyrim", z.to_str().unwrap()]);
+    let home = h.0.join(".local/share/linmods/tools/DynDOLOD");
+    let list = h.ok(&["tools", "skyrim"]);
+    assert!(list.contains("DynDOLODx64.exe -sse") && list.contains("TexGenx64.exe -sse"), "{list}");
+    let net = p.join("drive_c/Program Files/dotnet");
+    ["shared/Microsoft.NETCore.App/10.0.1", "shared/Microsoft.WindowsDesktop.App/10.0.1", "host/fxr/10.0.1"].iter().for_each(|d| fs::create_dir_all(net.join(d)).unwrap());
+    let old = home.join("Old_Output/textures");
+    fs::create_dir_all(&old).unwrap();
+    let f = fs::File::create(old.join("old.dds")).unwrap();
+    f.set_modified(std::time::SystemTime::UNIX_EPOCH).unwrap();
+    let normal = read(proton.join("proton"));
+    fs::write(proton.join("proton"), "#!/bin/sh\nmkdir -p TexGen_Output/textures/lod\necho x > TexGen_Output/textures/lod/tree.dds\n").unwrap();
+    assert_eq!(h.ok(&["tools", "skyrim", "run", "TexGen"]), "  → Data/textures/lod/tree.dds\n");
+    assert!(record_names(&h.records(489830)).contains(&"Output of TexGen".to_string()));
+    assert!(!home.join("TexGen_Output").exists() && old.exists(), "only what was made now");
+    fs::write(proton.join("proton"), normal).unwrap();
+    h.ok(&["tools", "skyrim", "remove", "DynDOLOD"]);
+    h.ok(&["tools", "skyrim", "remove", "TexGen"]);
+    h.ok(&["remove", "skyrim", "Output of TexGen"]);
+
     // The same name again, and a program of the user's own.
     let mine = h.0.join("dyndolodx64.exe");
     fs::write(&mine, "").unwrap();
@@ -3061,7 +3088,7 @@ fn programs_run_in_the_games_windows() {
     h.ok(&["tools", "skyrim", "run", "dyndolod"]);
     assert!(read(h.0.join("called")).contains("dyndolodx64.exe -sse"));
     h.ok(&["tools", "skyrim", "remove", "DynDOLOD"]);
-    assert!(mine.exists() && !h.ok(&["tools", "skyrim"]).contains("DynDOLOD"));
+    assert!(mine.exists() && !h.ok(&["tools", "skyrim"]).contains("dyndolodx64"));
     h.ok(&["remove", "skyrim", "Output of SSEEdit"]);
     assert!(!game.join("Data/Patch.txt").exists());
 }

@@ -377,26 +377,40 @@ pub fn install_dotnet(g: &Game, want: &str) -> Result<()> {
     if g.steam.uses_proton() { put_net(g, version(want)) } else { Ok(()) }
 }
 
+/// .NET with what compiles programs, for tools that do ("10.0").
+pub fn install_sdk(g: &Game, want: &str) -> Result<()> {
+    let at = dotnet(g).with_context(|| not_opened(g))?;
+    let want = version(want);
+    if fs::read_dir(at.join("sdk")).into_iter().flatten().flatten().any(|e| version(&e.file_name().to_string_lossy())[0] == want[0]) {
+        return Ok(());
+    }
+    download_net(&at, want, &[("sdk", "dotnet-sdk-win-x64.zip")])
+}
+
 fn put_net(g: &Game, want: Version) -> Result<()> {
     let at = dotnet(g).with_context(|| not_opened(g))?;
     if has_net(&at, want) {
         return Ok(());
     }
+    download_net(&at, want, &[("runtime", "dotnet-runtime-win-x64.zip"), ("windowsdesktop", "windowsdesktop-runtime-win-x64.zip")])
+}
+
+fn download_net(at: &Path, want: Version, files: &[(&str, &str)]) -> Result<()> {
     let base = server("LINMODS_DOTNET", "https://builds.dotnet.microsoft.com/dotnet/release-metadata");
     let r = fetch::agent().get(&format!("{base}/{}.{}/releases.json", want[0], want[1])).call();
     let v: Value = r.map_err(|e| anyhow!(e.kind().to_string())).context(tr!("couldn't reach Microsoft's site for .NET", "falha ao consultar o site da Microsoft para o .NET"))?.into_json()?;
     let tmp = TempDir::new()?;
-    for (kind, file) in [("runtime", "dotnet-runtime-win-x64.zip"), ("windowsdesktop", "windowsdesktop-runtime-win-x64.zip")] {
-        let f = v["releases"][0][kind]["files"].as_array().into_iter().flatten().find(|f| f["name"] == file);
+    for (kind, file) in files {
+        let f = v["releases"][0][kind]["files"].as_array().into_iter().flatten().find(|f| f["name"] == *file);
         let (url, sha512) = f.and_then(|f| Some((f["url"].as_str()?, f["hash"].as_str()?))).with_context(|| tr!("couldn't find .NET on Microsoft's site", "não achei o .NET no site da Microsoft"))?;
         let name = url.rsplit('/').next().unwrap_or(file);
         let want = fetch::Expected { sha512: Some(sha512.into()), ..Default::default() };
         let zip = get(url, &crate::loaders::cache_dir().join(name), &want, ".NET")?;
         install::extract_zip(&zip, &tmp.0)?;
     }
-    let mut tx = Deploy::new(&at);
-    tx.copy_tree(&tmp.0, &at)?;
-    if !has_net(&at, want) {
+    let mut tx = Deploy::new(at);
+    tx.copy_tree(&tmp.0, at)?;
+    if !has_net(at, want) {
         bail!("{}", tr!("the .NET from Microsoft's site is older than the mods need", "o .NET do site da Microsoft é mais antigo do que os mods precisam"));
     }
     tx.commit();

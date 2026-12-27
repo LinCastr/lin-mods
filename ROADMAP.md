@@ -33,7 +33,6 @@ Nothing here is new code: it is trying what exists. 0.2.5 comes out after this, 
 | # | What | Notes | Size | Who |
 | --- | --- | --- | --- | --- |
 | 7 | BAIN packages: choose several of the numbered folders | Today the app asks for one folder. Bethesda games | M | guilhermegonwiemes |
-| 8 | More ready tools: DynDOLOD, BodySlide, Synthesis | `tools::offers` has xEdit and Pandora, both from GitHub. Synthesis fits the same way (`Synthesis.zip`, 316 MB). BodySlide is GPL, but its releases on GitHub have no files, and DynDOLOD isn't there: for both, open the Nexus page | M | guilhermegonwiemes |
 | 9 | ReShade in a few clicks, for any game | See 30 for how others do it | M | guilhermegonwiemes |
 | 10 | mod.io for Baldur's Gate 3 | Needs each person's own key (`401` without one); read [the terms](https://mod.io/legal/apiterms) first | M | |
 | 11 | Nexus sign-in in the browser | The code is there, off until `LINMODS_NEXUS_APP`. Waits for 60 | S | |

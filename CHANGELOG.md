@@ -60,6 +60,8 @@
   answer that, it goes by the page as before. Not tried with a real key.
 - "It worked" and "It didn't", in the Tools tab: a form on GitHub with the game filled in. The games that somebody confirmed are in
   [docs/tested-games.md](docs/tested-games.md).
+- DynDOLOD, BodySlide and Synthesis in the Tools tab: Synthesis is downloaded, with the .NET it needs, and the other two open on their page of
+  the Nexus. What they make becomes a mod. Not tried with the real ones.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

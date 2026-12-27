@@ -984,9 +984,6 @@ msgstr "nombre de carpeta de mod no válido: {name}"
 msgid "nothing to install found (no DLL or {} folder)"
 msgstr "no se encontró nada que instalar (ni una DLL ni una carpeta {})"
 
-msgid "{tool} is a program, not a mod: extract it to a folder of yours and add it in the Tools tab"
-msgstr "{tool} es un programa, no un mod: extráelo en una carpeta tuya y añádelo en la pestaña Herramientas"
-
 msgid "nothing in this archive looks like a mod for {}"
 msgstr "nada en este archivo parece un mod para {}"
 
@@ -2714,3 +2711,18 @@ msgstr "{name} (otra versión)"
 
 msgid "The report is copied, to paste in the form. Look it over before you send it."
 msgstr "El informe está copiado, para pegarlo en el formulario. Échale un vistazo antes de enviarlo."
+
+msgid "Makes what is seen from far away, for the mods you have"
+msgstr "Hace lo que se ve a lo lejos, para los mods que tienes"
+
+msgid "Fits clothes and armor to the body mod you use"
+msgstr "Ajusta la ropa y las armaduras al mod de cuerpo que usas"
+
+msgid "Makes one plugin out of small programs that change the ones you have. Big: 300 MB, and as much for Microsoft's .NET"
+msgstr "Hace un solo plugin con programas pequeños. Grande: 300 MB, y otro tanto para .NET"
+
+msgid "it is a program: open it in the Tools tab"
+msgstr "es un programa: ábrelo en la pestaña Herramientas"
+
+msgid "its author only publishes it on the Nexus: click \"Mod Manager Download\" in {}"
+msgstr "su autor solo lo publica en el Nexus: haz clic en \"Mod Manager Download\" en {}"

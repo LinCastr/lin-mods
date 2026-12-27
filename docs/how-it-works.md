@@ -99,8 +99,9 @@ keeps a record of every file it puts there, and this page says what that record 
 
 ## Tools
 
-- xEdit and Pandora, downloaded from the Tools tab, go to `~/.local/share/linmods/tools/`, one copy for every
-  game.
+- xEdit, Pandora and Synthesis, downloaded from the Tools tab, go to `~/.local/share/linmods/tools/`, one copy for every
+  game. DynDOLOD and BodySlide come from their pages of the Nexus: DynDOLOD goes to the same folder, and BodySlide is a mod.
+- Synthesis and DynDOLOD need Microsoft's .NET, which goes to the prefix the first time they open and stays there.
 - A tool runs in the game's prefix with the game's Proton. In Skyrim, Fallout and Oblivion the app writes in
   the prefix's registry where the game is, because the tools look there. The files it creates in the game folder
   become a mod called "Output of …".

@@ -129,16 +129,21 @@ pub fn find(g: &Game, name: &str) -> Result<Tool> {
     list(g).into_iter().find(|t| t.name.eq_ignore_ascii_case(name)).with_context(|| tr!("program not found: {name}", "programa não encontrado: {name}"))
 }
 
-/// A program that the app can get from its author's page on GitHub.
+/// A program that the app can get.
 pub struct Offer {
     pub name: &'static str,
     /// What it is for, in the window.
     pub what: String,
-    repo: &'static str,
-    /// Start and end of the file's name.
-    file: (&'static str, &'static str),
+    pub from: From,
     /// Start of the program's name (lower case).
     program: &'static str,
+}
+
+pub enum From {
+    /// The author's page on GitHub, and the start and end of the file's name.
+    GitHub(&'static str, (&'static str, &'static str)),
+    /// A page of the Nexus: it comes as a mod does.
+    Nexus(&'static str, u64),
 }
 
 /// The programs to offer for this game: the ones it has a use for and that aren't in the list.
@@ -147,12 +152,30 @@ pub fn offers(g: &Game) -> Vec<Offer> {
     let kind = plugins::kind(g);
     if !args_for(g, "xedit64.exe").is_empty() {
         let what = tr!("Looks inside plugins, finds conflicts and cleans them", "Olha dentro dos plugins, acha conflitos e os limpa");
-        all.push(Offer { name: "xEdit", what, repo: "TES5Edit/TES5Edit", file: ("xEdit", ".7z"), program: "xedit" });
+        all.push(Offer { name: "xEdit", what, from: From::GitHub("TES5Edit/TES5Edit", ("xEdit", ".7z")), program: "xedit" });
     }
     if matches!(kind, Some(Kind::Skyrim | Kind::SkyrimSe | Kind::SkyrimVr | Kind::Enderal | Kind::EnderalSe)) {
         let what = tr!("Makes the animations that mods add work, in the place of Nemesis and FNIS", "Faz funcionar as animações que os mods adicionam, no lugar do Nemesis e do FNIS");
         // The file without a system in its name brings everything it needs.
-        all.push(Offer { name: "Pandora", what, repo: "Monitor221hz/Pandora-Behaviour-Engine-Plus", file: ("Pandora_Behaviour_Engine_v", ".zip"), program: "pandora behaviour engine" });
+        all.push(Offer { name: "Pandora", what, from: From::GitHub("Monitor221hz/Pandora-Behaviour-Engine-Plus", ("Pandora_Behaviour_Engine_v", ".zip")), program: "pandora behaviour engine" });
+    }
+    if matches!(kind, Some(Kind::SkyrimSe | Kind::SkyrimVr | Kind::EnderalSe)) {
+        let what = tr!("Makes what is seen from far away, for the mods you have", "Faz o que se vê de longe, para os mods que você tem");
+        all.push(Offer { name: "DynDOLOD", what, from: From::Nexus("skyrimspecialedition", 68518), program: "dyndolod" });
+    }
+    let body = match kind {
+        Some(Kind::Skyrim) => Some(("skyrim", 49015)),
+        Some(Kind::SkyrimSe) => Some(("skyrimspecialedition", 201)),
+        Some(Kind::Fallout4) => Some(("fallout4", 25)),
+        _ => None,
+    };
+    if let Some((domain, id)) = body {
+        let what = tr!("Fits clothes and armor to the body mod you use", "Ajusta roupas e armaduras ao mod de corpo que você usa");
+        all.push(Offer { name: "BodySlide", what, from: From::Nexus(domain, id), program: "bodyslide" });
+    }
+    if matches!(kind, Some(Kind::Oblivion | Kind::Skyrim | Kind::SkyrimSe | Kind::SkyrimVr | Kind::Enderal | Kind::EnderalSe | Kind::Fallout4 | Kind::Starfield)) {
+        let what = tr!("Makes one plugin out of small programs that change the ones you have. Big: 300 MB, and as much for Microsoft's .NET", "Faz um plugin com programinhas que mudam os que você tem. Grande: 300 MB, e outro tanto para o .NET da Microsoft");
+        all.push(Offer { name: "Synthesis", what, from: From::GitHub("Mutagen-Modding/Synthesis", ("Synthesis", ".zip")), program: "synthesis" });
     }
     let have = list(g);
     let same = |o: &Offer, t: &Tool| t.name == o.name || o.name == "xEdit" && t.name.ends_with("Edit");
@@ -164,14 +187,55 @@ fn home_of(name: &str) -> PathBuf {
     records::data_dir().join("tools").join(name)
 }
 
+/// The page of a program that only the Nexus has, while it isn't here.
+pub fn page(o: &Offer) -> Option<(&'static str, u64)> {
+    match o.from {
+        From::Nexus(domain, id) if program_in(&home_of(o.name), o.program).is_none() => Some((domain, id)),
+        _ => None,
+    }
+}
+
+/// An archive with a program instead of a mod (DynDOLOD's says it can't be among the mods): it goes to a folder of the
+/// app's own, with what else is known in it. The one from before stays under it, with the settings the person made.
+pub fn keep_program(g: &Game, root: &Path) -> Result<Option<Tool>> {
+    let mut files = Vec::new();
+    crate::install::walk(root, &mut files);
+    let top = |f: &&PathBuf| f.strip_prefix(root).is_ok_and(|r| r.components().count() <= 2);
+    let mut names: Vec<&'static str> = files.iter().filter(top).filter_map(|f| known(&f.file_name()?.to_string_lossy())).collect();
+    names.dedup();
+    let Some(first) = KNOWN.iter().map(|(_, n)| *n).find(|n| names.contains(n)) else { return Ok(None) };
+    let dir = home_of(first);
+    // The folder that holds everything has the version in its name: without it, a new one goes over the one from before.
+    let mut tops: Vec<_> = files.iter().filter_map(|f| f.strip_prefix(root).ok()?.components().next()).collect();
+    tops.dedup();
+    let base = if let [one] = tops[..] { root.join(one) } else { root.to_path_buf() };
+    let base = if base.is_dir() { base } else { root.to_path_buf() };
+    for f in &files {
+        let to = dir.join(f.strip_prefix(&base)?);
+        fs::create_dir_all(to.parent().context("tools")?)?;
+        fs::copy(f, &to).with_context(|| to.display().to_string())?;
+    }
+    let mut main = None;
+    for (start, name) in KNOWN.iter().filter(|(_, n)| names.contains(n)) {
+        if let Some(p) = program_in(&dir, start) {
+            let t = add(g, &p, None)?;
+            main = main.or((*name == first).then_some(t));
+        }
+    }
+    Ok(main)
+}
+
 /// Downloads a program, puts it in a folder of the app's own and adds it to the game's list.
 pub fn get(g: &Game, o: &Offer, progress: &mut dyn FnMut(u64, u64)) -> Result<Tool> {
     let dir = home_of(o.name);
     // Another game may have it already.
     if program_in(&dir, o.program).is_none() {
-        let (start, end) = o.file;
+        let (repo, (start, end)) = match o.from {
+            From::GitHub(repo, file) => (repo, file),
+            From::Nexus(domain, id) => bail!("{}", tr!("its author only publishes it on the Nexus: click \"Mod Manager Download\" in {}", "o autor só publica no Nexus: clique em \"Mod Manager Download\" em {}", crate::nexus::mod_page(domain, id))),
+        };
         let one_of_a_system = |n: &str| ["win-", "linux", "osx"].iter().any(|s| n.contains(s));
-        let a = crate::loaders::github_asset(o.repo, None, |n| n.starts_with(start) && n.ends_with(end) && !one_of_a_system(n))?;
+        let a = crate::loaders::github_asset(repo, None, |n| n.starts_with(start) && n.ends_with(end) && !one_of_a_system(n))?;
         if !crate::install::is_plain_name(&a.name) {
             bail!("GitHub: {:?}", a.name);
         }
@@ -334,6 +398,46 @@ pub fn windows(g: &Game, exe: &Path) -> Result<Command> {
     Ok(c)
 }
 
+/// Microsoft's .NET, for the ones that don't open without it.
+fn get_net(g: &Game, t: &Tool) -> Result<()> {
+    match known(&t.path.file_name().unwrap_or_default().to_string_lossy()) {
+        Some("DynDOLOD" | "TexGen") => crate::reloaded::install_dotnet(g, "10.0"),
+        // It compiles what it runs, which takes the whole kit.
+        Some("Synthesis") => {
+            let text = fs::read_to_string(t.path.with_extension("runtimeconfig.json")).unwrap_or_default();
+            let v = crate::mods::lenient_json(&text).unwrap_or_default();
+            let o = &v["runtimeOptions"];
+            let of = [&o["framework"], &o["frameworks"][0], &o["includedFrameworks"][0]].into_iter().find_map(|f| f["version"].as_str());
+            crate::reloaded::install_sdk(g, of.unwrap_or("10.0"))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// DynDOLOD and TexGen leave what they make in folders beside them ("DynDOLOD_Output"): the ones written since then
+/// become mods.
+fn outputs(g: &Game, folder: &Path, since: std::time::SystemTime) -> Result<Vec<String>> {
+    let mut made = Vec::new();
+    let mut dirs: Vec<PathBuf> = fs::read_dir(folder).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+    dirs.sort();
+    for d in dirs {
+        let name = d.file_name().unwrap_or_default().to_string_lossy().to_string();
+        let Some(of) = name.strip_suffix("_Output") else { continue };
+        let mut files = Vec::new();
+        crate::install::walk(&d, &mut files);
+        if !files.iter().any(|f| f.metadata().and_then(|m| m.modified()).is_ok_and(|m| m >= since)) {
+            continue;
+        }
+        let how = crate::install::How { replace: true, fresh: true, ..Default::default() };
+        made.extend(crate::install::install_archive(g, &d, Some(tr!("Output of {}", "Saída do {}", of)), None, &how)?.files);
+        // It can be some GB, and there is a copy now.
+        if folder.starts_with(records::data_dir().join("tools")) {
+            let _ = fs::remove_dir_all(&d);
+        }
+    }
+    Ok(made)
+}
+
 /// Runs a program and waits for it. Returns the files it made that are now a mod.
 pub fn run(g: &Game, t: &Tool) -> Result<Vec<String>> {
     // Wine stays for some seconds after its last program closes.
@@ -353,7 +457,9 @@ pub fn run(g: &Game, t: &Tool) -> Result<Vec<String>> {
         if let Some((key, value)) = plugins::kind(g).and_then(Kind::registry) {
             proton::set_value(&g.steam, "system.reg", &format!(r"Software\\Wow6432Node\\{key}"), value, &windows_path(g.dir()))?;
         }
-        windows(g, &t.path)?
+        let c = windows(g, &t.path)?;
+        get_net(g, t)?;
+        c
     } else {
         Command::new(&t.path)
     };
@@ -361,12 +467,14 @@ pub fn run(g: &Game, t: &Tool) -> Result<Vec<String>> {
     let folder = t.path.parent().unwrap_or(Path::new("/"));
     // What Wine says would fill the log.
     c.args(&t.args).current_dir(folder).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    let since = std::time::SystemTime::now();
     let status = c.status().with_context(|| t.path.display().to_string())?;
-    let made = keep(g, t, &before)?;
+    let mut made = keep(g, t, &before)?;
     if !made.is_empty() {
         plugins::turn_on_new(g, &plugins_before)?;
         crate::bethesda::tidy(g);
     }
+    made.extend(outputs(g, folder, since)?);
     if made.is_empty() && !status.success() {
         bail!("{}", tr!("{} closed with an error ({status})", "{} fechou com erro ({status})", t.name));
     }

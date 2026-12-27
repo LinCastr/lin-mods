@@ -108,8 +108,11 @@ fn missing_of(have: &[Have], rows: &[Row]) -> BTreeMap<String, Vec<(u64, bool)>>
     out
 }
 
+/// What isn't there, by the id in the list, and the files that say that they need something.
+type Found = (HashMap<String, Vec<Missing>>, Vec<u64>);
+
 /// What these files need and isn't there, and which of them say that they need something.
-pub fn missing(domain: &str, have: &[Have], key: &str) -> Result<(HashMap<String, Vec<Missing>>, Vec<u64>)> {
+pub fn missing(domain: &str, have: &[Have], key: &str) -> Result<Found> {
     let Some(first) = have.iter().find(|h| h.file_id != 0) else { return Ok(Default::default()) };
     let game = game_number(domain, first.mod_id)? << 32;
     let mut files: Vec<u64> = have.iter().filter(|h| h.file_id != 0).map(|h| game | h.file_id).collect();

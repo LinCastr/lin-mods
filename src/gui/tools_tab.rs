@@ -80,6 +80,10 @@ fn play_with_log(ui: &AppWindow, g: Game) {
 fn get(ui: &AppWindow, g: &Game, name: &str) {
     let program = tools::offers(g).into_iter().find(|o| o.name == name);
     let effects = reshade::offers(g).into_iter().find(|o| o.name == name);
+    if let Some((domain, mod_id)) = program.as_ref().and_then(tools::page) {
+        let want = super::nexus_get::Want { domain: domain.into(), mod_id, name: name.into(), have: None, with_needs: false };
+        return super::nexus_get::one(ui, g.clone(), want);
+    }
     let Some(name) = program.as_ref().map(|o| o.name).or(effects.map(|o| o.name)) else { return };
     let at = (g.steam.appid, name);
     if getting().contains(&at) {

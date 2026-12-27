@@ -938,9 +938,6 @@ fn nothing_here(def: &GameDef, files: &[PathBuf]) -> anyhow::Error {
     if files.iter().any(|f| name_of(f).eq_ignore_ascii_case("modimporter.exe")) {
         return anyhow::anyhow!("{}", tr!("Mod Importer isn't needed: the app does what it does", "o Mod Importer não é necessário: o app já faz o que ele faz"));
     }
-    if let Some(tool) = files.iter().find_map(|f| crate::tools::known(&f.file_name()?.to_string_lossy())) {
-        return anyhow::anyhow!("{}", tr!("{tool} is a program, not a mod: extract it to a folder of yours and add it in the Tools tab", "{tool} é um programa, não um mod: extraia numa pasta sua e adicione na aba Ferramentas"));
-    }
     if files.iter().any(|f| SAVES.contains(&ext(f).as_str()) || name_of(f).to_lowercase().starts_with("sgta5")) {
         return anyhow::anyhow!("{}", tr!("this is a saved game, not a mod: copy it to the game's folder of saves", "isto é um jogo salvo, não um mod: copie para a pasta de saves do jogo"));
     }
@@ -1350,14 +1347,26 @@ fn install_from(
             game.loader.label()
         )
     });
-    let mut plan = match game.loader {
+    let plan = match game.loader {
         Loader::Smapi => plan_smapi(game, &tmp.0, &stem),
         Loader::MelonLoader | Loader::BepInEx => plan_unity(game, &tmp.0, &stem),
         Loader::Files if game.def.is_some_and(|d| d.zipped.is_some()) => plan_zipped(game.def.context("game definition")?, &tmp.0, &stem),
         Loader::Files if staged => plan_staged(game.def.context("game definition")?, &tmp.0),
         Loader::Files if game.def.is_some_and(|d| d.lml || d.addins.is_some()) => plan_rdr2(game, &tmp.0, &stem),
         Loader::Files => plan_files(game.def.context("game definition")?, &tmp.0, &stem),
-    }?;
+    };
+    let mut plan = match plan {
+        // A program: it isn't in the list of mods, but in the tab of the tools.
+        Err(e) if game.loader == Loader::Files => match crate::tools::keep_program(game, &tmp.0)? {
+            Some(t) => {
+                let archive = archive.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                let warning = Some(tr!("it is a program: open it in the Tools tab", "ele é um programa: abra na aba Ferramentas"));
+                return Ok(Record { name: t.name, archive, nexus, installed_at: records::now(), warning, ..Default::default() });
+            }
+            None => return Err(e),
+        },
+        plan => plan?,
+    };
     let warning = warning.or(crate::bethesda::add_launcher(game, &mut plan.files)).or_else(|| left_out(&plan.left));
     let rec = Record {
         name: name.unwrap_or(stem),
