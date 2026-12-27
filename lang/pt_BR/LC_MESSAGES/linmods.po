@@ -764,3 +764,21 @@ msgstr "Na biblioteca da Steam"
 
 msgid "Mods by {}"
 msgstr "Mods de {}"
+
+msgid "Endorse on the Nexus"
+msgstr "Endossar no Nexus"
+
+msgid "Track on the Nexus"
+msgstr "Seguir no Nexus"
+
+msgid "Track"
+msgstr "Seguir"
+
+msgid "Tracked"
+msgstr "Seguindo"
+
+msgid "Show all mods"
+msgstr "Mostrar todos os mods"
+
+msgid "Only the ones I track"
+msgstr "Só os que eu sigo"

@@ -54,6 +54,7 @@ mod mod_settings;
 mod mods;
 mod news;
 mod nexus;
+mod nexus_account;
 mod nexus_login;
 mod order;
 mod packs;
@@ -151,6 +152,8 @@ Mods
   updates <game>                  check the game's mods for new versions
   news <game> <mod>               what its author says that changed since the installed version
   keep <game> <mod> on|off        leave a mod in the version it is, without notices of new ones
+  endorse <game> <mod> on|off     endorse a mod of the Nexus with your account
+  track <game> <mod> on|off       track a mod of the Nexus with your account
   search <game> <site> [words]    search mods on a site: nexus, ts (Thunderstore), gb (GameBanana) or hexium
   ts install <game> <package>     install a Thunderstore package and its dependencies
                                   (Owner-Name[-1.2.3], a thunderstore.io page or ror2mm:// link;
@@ -717,6 +720,15 @@ fn run(args: &[String]) -> Result<()> {
             let m = mods::list(&g).into_iter().find(|m| m.id == *id || m.name == *id);
             let m = m.with_context(|| tr!("mod not found: {id}", "mod não encontrado: {id}"))?;
             labels::pin(&g, &[m.id], *on == "on")?;
+        }
+        (cmd @ ("endorse" | "track"), [q, id, on @ ("on" | "off")]) => {
+            let m = mods::list(&game(q)?).into_iter().find(|m| m.id == *id || m.name == *id);
+            let m = m.with_context(|| tr!("mod not found: {id}", "mod não encontrado: {id}"))?;
+            let (domain, page) = m.nexus_key.filter(|(d, _)| nexus::is(d)).with_context(|| tr!("this mod isn't from the Nexus", "este mod não é do Nexus"))?;
+            match cmd {
+                "endorse" => nexus_account::endorse(&domain, page, &m.version.unwrap_or_default(), *on == "on")?,
+                _ => nexus_account::track(&domain, page, *on == "on")?,
+            }
         }
         ("search", [q, site, words @ ..]) => {
             let g = game(q)?;

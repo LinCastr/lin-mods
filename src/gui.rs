@@ -20,6 +20,7 @@ mod import_list;
 mod keys;
 mod labels_menu;
 mod nexus_get;
+mod nexus_mine;
 mod order_tab;
 mod plugins_tab;
 mod problems_prompt;
@@ -223,6 +224,7 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
         // The last ones to be turned off first.
         all.sort_by_key(|m| std::cmp::Reverse(labels.off.get(&m.id)));
     }
+    let mine = crate::nexus_account::mine().unwrap_or_default();
     let community = |store| crate::thunderstore::community_cached(store, &g.steam);
     let (on_thunderstore, on_hexium) = (community(Store::Thunderstore), community(Store::Hexium));
     ui.set_updatable(updatable(state, g, all.clone()).len() as i32);
@@ -259,6 +261,7 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
             let deprecated = m.package().map(|p| p.key());
             let gone = m.nexus_key.as_ref().and_then(|(d, id)| state.gone.get(&crate::meta::info_key(d, *id))).cloned().unwrap_or_default();
             let nexus_id = m.nexus_key.as_ref().filter(|(d, _)| nexus::is(d)).map(|(_, id)| id.to_string());
+            let on_nexus = m.nexus_key.clone().filter(|(d, _)| nexus::is(d));
             let since = labels.off.get(&m.id).filter(|_| mode == 2).map(|t| tr!("off since {}", "desligado desde {}", date(*t))).unwrap_or_default();
             ModItem {
                 selected: state.selection.ids.contains(&m.id),
@@ -292,6 +295,8 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
                 gone: gone.into(),
                 deprecated: deprecated.is_some_and(|p| state.deprecated.contains(&p)),
                 note: since.into(),
+                endorsed: on_nexus.as_ref().is_some_and(|(d, id)| mine.has_endorsed(d, *id)),
+                tracked: on_nexus.as_ref().is_some_and(|(d, id)| mine.tracks(d, *id)),
                 enabled: m.enabled,
                 queued: nexus_id.as_ref().is_some_and(|id| browse_tab::is_picked(state, id)),
                 nexus_id: nexus_id.unwrap_or_default().into(),
@@ -1222,6 +1227,7 @@ fn use_key(weak: &slint::Weak<AppWindow>, key: &str) {
         ui.set_nexus_status(txt.into());
         ui.set_nexus_ok(ok);
         nexus_get::learn(&ui);
+        nexus_mine::learn(&ui);
     });
 }
 
@@ -2332,6 +2338,15 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
     }
     {
         let (weak, state) = (ui.as_weak(), state.clone());
+        ui.on_nexus_mine_changed(move || {
+            if let Some(ui) = weak.upgrade() {
+                refresh_mods(&ui, &state.borrow());
+                browse_tab::refresh_items(&ui, &state.borrow());
+            }
+        });
+    }
+    {
+        let (weak, state) = (ui.as_weak(), state.clone());
         ui.on_nexus_account_changed(move || {
             if let Some(ui) = weak.upgrade() {
                 refresh_mods(&ui, &state.borrow());
@@ -2375,6 +2390,8 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
         });
     }
     nexus_get::learn(&ui);
+    nexus_mine::learn(&ui);
+    nexus_mine::connect(&ui, &state);
     downloads_page::connect(&ui, &state);
     versions_prompt::connect(&ui, &state);
     selection::connect(&ui, &state);

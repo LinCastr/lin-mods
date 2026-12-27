@@ -141,7 +141,7 @@ pub fn clear_key() {
 
 // ---- API --------------------------------------------------------------------
 
-fn get_json(path_and_query: &str, key: &str) -> Result<serde_json::Value> {
+pub fn get_json(path_and_query: &str, key: &str) -> Result<serde_json::Value> {
     get(&format!("{}{path_and_query}", api()), key)
 }
 
@@ -160,6 +160,22 @@ fn get(url: &str, key: &str) -> Result<serde_json::Value> {
         }
         Err(ureq::Error::Status(404, _)) => bail!("{}", tr!("mod or file not found on the Nexus", "mod ou arquivo não encontrado no Nexus")),
         Err(ureq::Error::Status(429, _)) => bail!("{}", tr!("Nexus request limit reached; try again later", "limite de pedidos do Nexus atingido; tente mais tarde")),
+        Err(e) => Err(anyhow!(redact(&e.to_string())).context(tr!("couldn't reach the Nexus", "falha ao falar com o Nexus"))),
+    }
+}
+
+/// Changes something of the account. The error has what the site said.
+pub fn send(method: &str, path: &str, key: &str, body: &serde_json::Value) -> Result<()> {
+    let r = crate::fetch::agent().request(method, &format!("{}{path}", api())).set("apikey", key).set("Application-Name", "linmods").set("Application-Version", env!("CARGO_PKG_VERSION")).send_json(body);
+    match r {
+        Ok(_) => Ok(()),
+        // Tracked already.
+        Err(ureq::Error::Status(422, _)) if method == "POST" => Ok(()),
+        Err(ureq::Error::Status(401, _)) => bail!("{}", tr!("the Nexus rejected the API key", "chave da API recusada pelo Nexus")),
+        Err(ureq::Error::Status(_, r)) => {
+            let v: serde_json::Value = r.into_json().unwrap_or_default();
+            bail!("Nexus: {}", v["message"].as_str().unwrap_or("?"))
+        }
         Err(e) => Err(anyhow!(redact(&e.to_string())).context(tr!("couldn't reach the Nexus", "falha ao falar com o Nexus"))),
     }
 }
@@ -192,7 +208,7 @@ pub fn validate(key: &str) -> Result<(String, bool)> {
 }
 
 /// One of the site's own queries, which need no key.
-fn ask(query: &str, variables: serde_json::Value) -> Result<serde_json::Value> {
+pub fn ask(query: &str, variables: serde_json::Value) -> Result<serde_json::Value> {
     let body = serde_json::json!({"query": query, "variables": variables});
     let r = crate::loaders::agent().post(&graphql()).timeout(std::time::Duration::from_secs(30)).send_json(body);
     let mut v: serde_json::Value = r.map_err(|e| anyhow!("{e}")).context(tr!("couldn't reach the Nexus", "falha ao falar com o Nexus"))?.into_json()?;

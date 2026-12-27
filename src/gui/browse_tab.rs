@@ -335,6 +335,7 @@ pub fn search(ui: &AppWindow, state: &mut State) {
     };
     let (adult, deprecated) = (ui.get_browse_adult(), ui.get_browse_deprecated());
     let filter = state.filter.clone();
+    let tracked = ui.get_browse_tracked() && ui.get_nexus_ok();
     ui.set_browse_loading(true);
     ui.set_browse_status(SharedString::new());
     let weak = ui.as_weak();
@@ -346,6 +347,7 @@ pub fn search(ui: &AppWindow, state: &mut State) {
                 crate::thunderstore::community_of(store, &game.steam).and_then(|c| browse::ts_search(store, &c, &query, sort, adult, deprecated))
             }
             3 => gamebanana::search(&game, &query, sort, adult, deprecated),
+            _ if tracked => crate::nexus_account::load().and_then(|mine| browse::nexus_mods(&domain, &mine.of(&domain), &query)),
             _ => browse::nexus_search(&domain, &query, &filter, adult).map(|(list, facets)| {
                 *FACETS.lock().unwrap_or_else(|e| e.into_inner()) = (domain.clone(), facets);
                 list
@@ -402,6 +404,7 @@ pub fn refresh_items(ui: &AppWindow, state: &State) {
     let domain = state.game().map(|g| g.nexus_domain()).unwrap_or_default();
     let hidden = crate::config::load().hidden;
     let all = ui.get_browse_hidden();
+    let mine = crate::nexus_account::mine().unwrap_or_default();
     ui.set_browse_hidden_count(state.browse.iter().filter(|r| hidden.contains(&r.listing.page)).count() as i32);
     let items: Vec<BrowseItem> = state
         .browse
@@ -424,6 +427,7 @@ pub fn refresh_items(ui: &AppWindow, state: &State) {
                 downloads: downloads(l.downloads).into(),
                 state: r.state as i32,
                 note: r.note.clone().into(),
+                tracked: l.source == Some(Source::Nexus) && l.id.parse().is_ok_and(|id| mine.tracks(&domain, id)),
                 can_need: l.source == Some(Source::Nexus),
                 needs: r.needs.join(", ").into(),
                 with_needs: state.with_needs.contains(&l.id),

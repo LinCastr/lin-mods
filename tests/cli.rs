@@ -2908,6 +2908,29 @@ fn online(h: &Home, at: Vec<(String, Vec<u8>)>, args: &[&str]) -> (bool, String)
 }
 
 #[test]
+fn endorses_and_tracks_only_mods_of_the_nexus() {
+    let h = Home::new("endorse");
+    h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/Skyrim.esm"]);
+    for n in ["Sky-5-1-0-1600000000.zip", "Mine.zip"] {
+        let z = h.zip(n, &[(&format!("textures/{n}.dds"), "x")]);
+        h.ok(&["install", "skyrim", z.to_str().unwrap()]);
+    }
+    let at = h.0.join(".local/share/linmods/489830.json");
+    let mut v = h.records(489830);
+    v["mods"][0]["nexus"] = serde_json::json!({"domain": "skyrimspecialedition", "mod_id": 5, "file_id": 50, "version": "1.0"});
+    fs::write(at, v.to_string()).unwrap();
+    let ask = |answer: &str, args: &[&str]| {
+        let of = |p: &str| (p.to_string(), answer.as_bytes().to_vec());
+        online(&h, vec![of("/games/skyrimspecialedition/mods/5/endorse.json"), of("/games/skyrimspecialedition/mods/5/abstain.json"), of("/user/tracked_mods.json")], args)
+    };
+    for args in [["endorse", "skyrim", "Sky", "on"], ["endorse", "skyrim", "Sky", "off"], ["track", "skyrim", "Sky", "on"], ["track", "skyrim", "Sky", "off"]] {
+        assert_eq!(ask("{}", &args), (true, String::new()), "{args:?}");
+        assert!(!ask("404", &args).0, "{args:?}");
+    }
+    assert!(ask("{}", &["endorse", "skyrim", "Mine", "on"]).1.contains("isn't from the Nexus"));
+}
+
+#[test]
 fn a_collection_goes_in_as_its_author_made_it() {
     let h = Home::new("collection");
     let game = h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/Skyrim.esm"]);

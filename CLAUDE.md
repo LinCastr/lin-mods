@@ -147,6 +147,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/gui/keys.rs` | Keyboard, controller (evdev, no udev), size of the interface, game mode. |
 | `src/gui/{downloads_page,versions_prompt,selection,labels_menu,files_prompt,order_tab,settings_tab,tools_tab,problems_prompt,hunt_prompt}.rs` | One part of the window each. |
 | `src/news.rs` | What changed since the installed version: Thunderstore's CHANGELOG, `changelogText` of the Nexus' files. |
+| `src/nexus_account.rs`, `src/gui/nexus_mine.rs` | Endorsing and tracking mods of the Nexus, only on the person's click, and the ones that are tracked. |
 | `src/meta.rs` | Mod icons (64px PNG cache) and cached Nexus mod info (6 h TTL). |
 | `src/loaders.rs` | Installing MelonLoader / BepInEx (5 for Mono, 6 BE for IL2CPP) into Unity games. |
 | `src/desktop.rs` | `.desktop` entry, icon, `x-scheme-handler/nxm` registration. |

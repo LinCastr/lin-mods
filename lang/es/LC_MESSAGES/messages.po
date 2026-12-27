@@ -2678,3 +2678,33 @@ msgstr "la aplicación no sabe dónde guarda este juego las partidas; ábrelo un
 
 msgid "File, with your saves"
 msgstr "Archivo, con tus partidas"
+
+msgid "save your Nexus API key in the Settings first"
+msgstr "guarda antes tu clave de la API de Nexus en los Ajustes"
+
+msgid "the Nexus only takes endorsements from who downloaded the mod there with this account"
+msgstr "Nexus solo acepta el aval de quien descargó el mod allí con esta cuenta"
+
+msgid "the Nexus asks to wait 15 minutes after the download"
+msgstr "Nexus pide esperar 15 minutos después de la descarga"
+
+msgid "this mod is yours"
+msgstr "este mod es tuyo"
+
+msgid "this mod isn't from the Nexus"
+msgstr "este mod no es de Nexus"
+
+msgid "The Nexus didn't change: {e:#}"
+msgstr "Nada cambió en Nexus: {e:#}"
+
+msgid "Tracking {name} on the Nexus"
+msgstr "Siguiendo {name} en Nexus"
+
+msgid "Not tracking {name} any more"
+msgstr "{name} ya no se sigue"
+
+msgid "Endorsed on the Nexus: {}"
+msgstr "Avalado en Nexus: {}"
+
+msgid "No longer endorsed: {}"
+msgstr "Aval retirado: {}"

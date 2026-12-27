@@ -141,7 +141,7 @@ fn nexus_query(domain: &str, query: &str, f: &Filter, adult: bool, now: u64) -> 
 
 pub fn nexus_search(domain: &str, query: &str, f: &Filter, adult: bool) -> Result<(Vec<Listing>, Facets)> {
     let body = serde_json::json!({
-        "query": format!("query($filter: ModsFilter, $post: ModsFilter, $facets: ModsFacet, $sort: [ModsSort!], $count: Int) {{ mods(filter: $filter, postFilter: $post, facets: $facets, sort: $sort, count: $count) {{ facetsData nodes {{ modId name summary version author uploader {{ name }} pictureUrl thumbnailUrl downloads {} }} }} }}", crate::deps::REQUIREMENTS),
+        "query": format!("query($filter: ModsFilter, $post: ModsFilter, $facets: ModsFacet, $sort: [ModsSort!], $count: Int) {{ mods(filter: $filter, postFilter: $post, facets: $facets, sort: $sort, count: $count) {{ facetsData nodes {{ {FIELDS} {} }} }} }}", crate::deps::REQUIREMENTS),
         "variables": nexus_query(domain, query, f, adult, crate::records::now()),
     });
     let v: serde_json::Value = agent()
@@ -153,7 +153,6 @@ pub fn nexus_search(domain: &str, query: &str, f: &Filter, adult: bool) -> Resul
     if let Some(err) = v["errors"][0]["message"].as_str() {
         return Err(anyhow!("Nexus: {err}"));
     }
-    let s = |n: &serde_json::Value, k: &str| n[k].as_str().unwrap_or("").trim().to_string();
     let counted = |k: &str| {
         let all = v["data"]["mods"]["facetsData"][k].as_object();
         let mut all: Vec<(String, u64)> = all.into_iter().flatten().filter_map(|(k, n)| Some((k.clone(), n.as_u64()?))).filter(|(_, n)| *n > 0).collect();
@@ -161,29 +160,47 @@ pub fn nexus_search(domain: &str, query: &str, f: &Filter, adult: bool) -> Resul
         all
     };
     let facets = Facets { categories: counted("categoryName"), languages: counted("languageName"), tags: counted("tag") };
-    let list = v["data"]["mods"]["nodes"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|n| {
-            let id = n["modId"].as_u64()?;
-            Some(Listing {
-                source: Some(Source::Nexus),
-                id: id.to_string(),
-                name: s(n, "name"),
-                author: s(n, "author"),
-                namespace: s(&n["uploader"], "name"),
-                summary: s(n, "summary"),
-                version: s(n, "version"),
-                downloads: n["downloads"].as_u64().unwrap_or(0),
-                icon_url: n["thumbnailUrl"].as_str().or(n["pictureUrl"].as_str()).map(String::from),
-                page: crate::nexus::mod_page(domain, id),
-                needs: crate::deps::requirements(n).into_iter().filter(|(need, _)| *need != id).collect(),
-                ..Default::default()
-            })
+    Ok((listings(domain, &v["data"]["mods"]["nodes"]), facets))
+}
+
+/// What a result needs, in the answers of the Nexus.
+const FIELDS: &str = "modId name summary version author uploader { name } pictureUrl thumbnailUrl downloads";
+
+fn listings(domain: &str, nodes: &serde_json::Value) -> Vec<Listing> {
+    let s = |n: &serde_json::Value, k: &str| n[k].as_str().unwrap_or("").trim().to_string();
+    let one = |n: &serde_json::Value| {
+        let id = n["modId"].as_u64()?;
+        Some(Listing {
+            source: Some(Source::Nexus),
+            id: id.to_string(),
+            name: s(n, "name"),
+            author: s(n, "author"),
+            namespace: s(&n["uploader"], "name"),
+            summary: s(n, "summary"),
+            version: s(n, "version"),
+            downloads: n["downloads"].as_u64().unwrap_or(0),
+            icon_url: n["thumbnailUrl"].as_str().or(n["pictureUrl"].as_str()).map(String::from),
+            page: crate::nexus::mod_page(domain, id),
+            needs: crate::deps::requirements(n).into_iter().filter(|(need, _)| *need != id).collect(),
+            ..Default::default()
         })
-        .collect();
-    Ok((list, facets))
+    };
+    nodes.as_array().into_iter().flatten().filter_map(one).collect()
+}
+
+/// These mods, by name, with only the ones that have this in their names.
+pub fn nexus_mods(domain: &str, ids: &[u64], query: &str) -> Result<Vec<Listing>> {
+    let mut out = Vec::new();
+    for some in ids.chunks(50) {
+        let ids: Vec<_> = some.iter().map(|id| serde_json::json!({"gameDomain": domain, "modId": id})).collect();
+        let query = format!("query($ids: [CompositeDomainWithIdInput!]!, $count: Int) {{ legacyModsByDomain(ids: $ids, count: $count) {{ nodes {{ {FIELDS} {} }} }} }}", crate::deps::REQUIREMENTS);
+        let v = crate::nexus::ask(&query, serde_json::json!({"ids": ids, "count": some.len()}))?;
+        out.extend(listings(domain, &v["legacyModsByDomain"]["nodes"]));
+    }
+    let q = normalize(query);
+    out.retain(|l| q.is_empty() || normalize(&l.name).contains(&q));
+    out.sort_by_key(|l| l.name.to_lowercase());
+    Ok(out)
 }
 
 // ---- Thunderstore ----------------------------------------------------------------

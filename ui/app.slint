@@ -94,6 +94,9 @@ export struct ModItem {
     // Its ID on the Nexus, and whether the update is among the chosen ones.
     nexus-id: string,
     queued: bool,
+    // What the account did with its page.
+    endorsed: bool,
+    tracked: bool,
     // Missing dependencies ("Content Patcher, SpaceCore"), empty when none.
     missing: string,
     // It stays in this version.
@@ -115,6 +118,8 @@ export struct BrowseItem {
     id: string,
     name: string,
     author: string,
+    // The account on the Nexus follows it.
+    tracked: bool,
     // The author's account, to look for the other mods of theirs.
     by: string,
     summary: string,
@@ -1005,6 +1010,10 @@ component ModRow inherits Rectangle {
     callback options();
     callback news();
     callback pin();
+    // The app has an account on the Nexus.
+    in property <bool> account;
+    callback endorse();
+    callback track();
     callback picked(bool, bool);
     callback group();
     callback write-note();
@@ -1139,6 +1148,16 @@ component ModRow inherits Rectangle {
                     text: @tr("Keep this version");
                     checked: root.item.pinned;
                     clicked => { root.pin(); }
+                }
+                if root.account && root.item.nexus-id != "": MenuItem {
+                    text: @tr("Endorse on the Nexus");
+                    checked: root.item.endorsed;
+                    clicked => { root.endorse(); }
+                }
+                if root.account && root.item.nexus-id != "": MenuItem {
+                    text: @tr("Track on the Nexus");
+                    checked: root.item.tracked;
+                    clicked => { root.track(); }
                 }
                 MenuItem {
                     text: @tr("Properties");
@@ -2403,6 +2422,9 @@ component BrowseRow inherits Rectangle {
     callback with-needs();
     callback open-url(string);
     callback by-author(string);
+    // Of the Nexus, with an account that can track it.
+    in property <bool> account;
+    callback track();
     height: 64px;
     border-radius: Theme.radius;
     background: ta.has-hover ? #ffffff06 : transparent;
@@ -2523,6 +2545,13 @@ component BrowseRow inherits Rectangle {
         VerticalLayout {
             width: 90px;
             alignment: center;
+            if root.account: track := LinkText {
+                horizontal-alignment: right;
+                text: item.tracked ? @tr("Tracked") : @tr("Track");
+                color: track.active ? Theme.text : Theme.faint;
+                opacity: ta.has-hover || track.active || item.tracked ? 1 : 0;
+                clicked => { root.track(); }
+            }
             hide := LinkText {
                 horizontal-alignment: right;
                 text: item.hidden ? @tr("Show again") : @tr("Hide");
@@ -3576,6 +3605,11 @@ export component AppWindow inherits Window {
     callback show-versions(string);
     callback show-options(string);
     callback pin-mod(string);
+    callback endorse-mod(string);
+    callback track-mod(string);
+    callback nexus-mine-changed();
+    callback browse-track(string);
+    in-out property <bool> browse-tracked;
     callback show-news(string);
     callback news-found(string, string, string);
     callback versions-found(int, string, string);
@@ -4257,6 +4291,9 @@ export component AppWindow inherits Window {
                             options => { root.show-options(m.id); }
                             news => { root.show-news(m.id); }
                             pin => { root.pin-mod(m.id); }
+                            account: root.nexus-ok;
+                            endorse => { root.endorse-mod(m.id); }
+                            track => { root.track-mod(m.id); }
                             picked(ctrl, shift) => { root.mod-clicked(m.id, ctrl, shift); }
                             update => { root.update-mod(m.id); }
                             get-deps => { root.get-deps(m.id); }
@@ -4693,6 +4730,17 @@ export component AppWindow inherits Window {
                             root.browse-hidden-changed();
                         }
                     }
+                    if root.browse-source == 1 && root.nexus-ok: LinkText {
+                        text: root.browse-tracked ? @tr("Show all mods") : @tr("Only the ones I track");
+                        font-size: 12px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        min-width: 0px;
+                        clicked => {
+                            root.browse-tracked = !root.browse-tracked;
+                            root.browse-search();
+                        }
+                    }
                     // The Nexus doesn't mark mods as deprecated.
                     if root.browse-source != 1: LinkText {
                         text: root.browse-deprecated ? @tr("Hide deprecated mods") : @tr("Show deprecated mods");
@@ -4783,6 +4831,8 @@ export component AppWindow inherits Window {
                             pick => { root.browse-pick(b.id); }
                             hide => { root.browse-hide(b.page); }
                             with-needs => { root.browse-with-needs(b.id); }
+                            account: root.browse-source == 1 && root.nexus-ok;
+                            track => { root.browse-track(b.id); }
                             by-author(a) => {
                                 root.browse-query = "author:" + a;
                                 root.browse-search();
