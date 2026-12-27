@@ -2400,6 +2400,7 @@ fn unreal_settings_go_to_the_prefix() {
 fn program(dlls: &[&str]) -> Vec<u8> {
     let mut b = vec![0; 0x200];
     let mut put = |at: usize, v: &[u8]| b[at..at + v.len()].copy_from_slice(v);
+    put(0, b"MZ");
     put(60, &64u32.to_le_bytes());
     put(64, b"PE\0\0");
     put(68, &0x8664u16.to_le_bytes());

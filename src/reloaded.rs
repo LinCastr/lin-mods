@@ -14,7 +14,6 @@ use anyhow::{Context, Result, anyhow, bail};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 pub const NAME: &str = "Reloaded-II";
@@ -328,36 +327,7 @@ fn program(g: &Game, wanted: &[Config]) -> Result<PathBuf> {
 
 /// The DLLs that a 64-bit Windows program loads as it starts, in lower case. `None`: it isn't one.
 fn imports(exe: &Path) -> Option<Vec<String>> {
-    let mut f = fs::File::open(exe).ok()?;
-    let mut read = |at: u64, n: usize| -> Option<Vec<u8>> {
-        f.seek(SeekFrom::Start(at)).ok()?;
-        let mut b = Vec::new();
-        f.by_ref().take(n as u64).read_to_end(&mut b).ok()?;
-        Some(b)
-    };
-    let u16_at = |b: &[u8], i: usize| Some(u16::from_le_bytes(b.get(i..i + 2)?.try_into().ok()?) as u64);
-    let u32_at = |b: &[u8], i: usize| Some(u32::from_le_bytes(b.get(i..i + 4)?.try_into().ok()?) as u64);
-    let pe = u32_at(&read(0, 64)?, 60)?;
-    let head = read(pe, 24 + 128)?;
-    if !head.starts_with(b"PE\0\0") || u16_at(&head, 4)? != 0x8664 || u16_at(&head, 24)? != 0x20b {
-        return None;
-    }
-    let table = u32_at(&head, 24 + 120)?;
-    let sections = read(pe + 24 + u16_at(&head, 20)?, u16_at(&head, 6)? as usize * 40)?;
-    let place = |rva: u64| {
-        sections.as_chunks::<40>().0.iter().find_map(|s| {
-            let (start, size, raw) = (u32_at(s, 12)?, u32_at(s, 16)?.max(u32_at(s, 8)?), u32_at(s, 20)?);
-            (start..start + size).contains(&rva).then(|| rva - start + raw)
-        })
-    };
-    let mut out = Vec::new();
-    for i in 0..512 {
-        let Some(d) = place(table).and_then(|at| read(at + i * 20, 20)) else { break };
-        let Some(name) = u32_at(&d, 12).filter(|n| *n != 0) else { break };
-        let b = read(place(name)?, 64)?;
-        out.push(String::from_utf8_lossy(b.split(|c| *c == 0).next()?).to_lowercase());
-    }
-    Some(out)
+    crate::pe::Pe::open(exe).filter(|p| p.x64).map(|mut p| p.imports())
 }
 
 /// The DLL whose place the ASI loader takes.

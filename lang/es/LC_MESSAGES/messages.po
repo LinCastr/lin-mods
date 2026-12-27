@@ -2498,3 +2498,9 @@ msgstr "un grupo no puede estar dentro de sí mismo"
 
 msgid "With a \"/\", a group goes inside another: Looks/Hats"
 msgstr "Con una «/», un grupo va dentro de otro: Aspecto/Sombreros"
+
+msgid "It is for version {made} of the game, and {game} is installed: the mods that need it won't load. Get its version for {game}."
+msgstr "Es para la versión {made} del juego, y la instalada es la {game}: los mods que lo necesitan no van a cargar. Consigue su versión para la {game}."
+
+msgid "{file} isn't for version {game} of the game, so it won't load. Look for a newer version of the mod."
+msgstr "{file} no es para la versión {game} del juego, así que no va a cargar. Busca una versión más nueva del mod."

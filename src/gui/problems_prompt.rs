@@ -15,7 +15,7 @@ fn items(g: &Game, found: &[problems::Problem]) -> Vec<ProblemItem> {
         .map(|p| {
             let of = problems::of_mod(p, &mods).filter(|m| m.enabled);
             // A newer version, when there is one, is on its page.
-            let newer = of.filter(|_| matches!(p.why, problems::Why::Scripts(_))).and_then(|m| m.nexus_key.as_ref()).map(|(d, id)| nexus::mod_page(d, *id));
+            let newer = of.filter(|_| matches!(p.why, problems::Why::Scripts(_) | problems::Why::OtherVersion(..))).and_then(|m| m.nexus_key.as_ref()).map(|(d, id)| nexus::mod_page(d, *id));
             ProblemItem { name: p.name.clone().into(), text: p.text().into(), page: p.page().map(String::from).or(newer).unwrap_or_default().into(), id: of.map(|m| m.id.clone()).unwrap_or_default().into(), ..Default::default() }
         })
         .collect()

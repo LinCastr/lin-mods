@@ -29,6 +29,10 @@ pub enum Why {
     Unknown(String),
     /// Its versions before this one close the game on Linux. The page of the mod.
     Broken(String, String),
+    /// The script extender is for one version of the game, and this other one is installed.
+    Extender(String, String),
+    /// This .dll isn't for the installed version of the game.
+    OtherVersion(String, String),
     /// It has programs for Windows, and the game is the version for Linux.
     ForWindows,
     /// It loaded, and wrote this many errors. The first one.
@@ -58,6 +62,8 @@ impl Problem {
             Why::InUse(file) => tr!("The game was using something of {file} when it closed. It may not be the cause.", "O jogo estava usando algo de {file} quando fechou. Pode não ser a causa."),
             Why::Unknown(what) => tr!("The game closed by itself, and the report doesn't name a mod: {what}", "O jogo fechou sozinho, e o relatório não cita nenhum mod: {what}"),
             Why::Broken(works, _) => tr!("This version closes the game on Linux. Version {works} fixed it: update the mod.", "Esta versão fecha o jogo no Linux. A versão {works} corrigiu: atualize o mod."),
+            Why::Extender(made, game) => tr!("It is for version {made} of the game, and {game} is installed: the mods that need it won't load. Get its version for {game}.", "É para a versão {made} do jogo, e a instalada é a {game}: os mods que precisam dele não vão carregar. Pegue a versão dele para a {game}."),
+            Why::OtherVersion(file, game) => tr!("{file} isn't for version {game} of the game, so it won't load. Look for a newer version of the mod.", "{file} não é para a versão {game} do jogo, então não vai carregar. Procure uma versão mais nova do mod."),
             Why::ForWindows => tr!("It has programs for Windows, which the game's version for Linux can't load. To use it, choose a Proton in the game's properties on Steam (Compatibility).", "Ele tem programas para Windows, que a versão do jogo para Linux não consegue carregar. Para usar, escolha um Proton nas propriedades do jogo na Steam (Compatibilidade)."),
             Why::Errors(1, first) => tr!("1 error: {first}", "1 erro: {first}"),
             Why::Errors(n, first) => tr!("{n} errors. The first: {first}", "{n} erros. O primeiro: {first}"),

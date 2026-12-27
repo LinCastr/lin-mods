@@ -38,10 +38,12 @@ fn why(g: &Game, r: &Record) -> Option<Why> {
     crate::nexus::is_newer(&e.works, version).then(|| Why::Broken(e.works.clone(), crate::nexus::mod_page(&e.game, e.id)))
 }
 
-/// The mods that are on and can't work.
+/// The mods that are on and can't work, the ones for another version of the game included.
 pub fn check(g: &Game) -> Vec<Problem> {
     let recs = records::load(g.steam.appid);
-    recs.mods.iter().filter(|r| r.off.is_none()).filter_map(|r| Some(Problem { name: r.name.clone(), why: why(g, r)? })).collect()
+    let mut out = crate::extender::check(g);
+    out.extend(recs.mods.iter().filter(|r| r.off.is_none()).filter_map(|r| Some(Problem { name: r.name.clone(), why: why(g, r)? })));
+    out
 }
 
 /// For the end of an install.

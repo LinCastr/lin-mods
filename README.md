@@ -156,6 +156,7 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
 - **Missing dependencies**, with the pages to get them, or downloaded with the mod. Thunderstore's install by themselves.
 - **Turning off or removing** a mod that others need says which ones stop working, and which mods nobody needs any more.
 - Warns when a mod is installed twice, or was made for a different loader.
+- Warns when an update of Skyrim, Fallout 4 or Starfield left the script extender, or one of its plugins, for another version.
 - Warns when Proton will ignore the mod loader and **fixes it in one click**, in the game's own prefix.
   Installs the Visual C++ runtime through protontricks when it is missing (Steam games).
 - Installs **MelonLoader** or **BepInEx** in Unity games.
