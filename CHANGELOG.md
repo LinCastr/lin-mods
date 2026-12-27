@@ -52,6 +52,8 @@
 - ReShade in the Tools tab, in games without a mod loader, with packs of effects to download. Not tried in a real game.
 - "In the Steam library", in the menu of the profile: a game of its own that opens with that profile, with its pictures. Steam has to
   be closed. Not tried with the real Steam.
+- "Off" in the list of mods shows since when each one is, and filters by it. The settings have a search, "author:" in the Browse tab shows
+  the other mods of an author, and the file of a profile can carry its own saves.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

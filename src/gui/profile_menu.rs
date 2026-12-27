@@ -49,13 +49,20 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
         let mut st = st.borrow_mut();
         let Some(code) = st.game().map(by_code) else { return };
         let mut text = tr!("The list of the mods that are on, for another person to import.", "A lista dos mods ligados, para outra pessoa importar.");
+        let mut options = Vec::new();
         if code {
             text += &tr!(" A code is kept by Thunderstore, and works in r2modman too; whoever has it can see the settings that go along.", " O código fica guardado na Thunderstore e também funciona no r2modman; quem tiver ele consegue ver as configurações que vão junto.");
         }
         browse_tab::confirm(&ui, &mut st, &tr!("Share the profile {}", "Compartilhar o perfil {}", ui.get_profile()), &text, &if code { tr!("Share", "Compartilhar") } else { tr!("Save to a file", "Salvar em arquivo") }, Pending::Share);
         if code {
-            let options = [tr!("Code", "Código"), tr!("Code without settings", "Código sem configurações"), tr!("File", "Arquivo")];
-            ui.set_confirm_options(ModelRc::new(VecModel::from(options.map(SharedString::from).to_vec())));
+            options = vec![tr!("Code", "Código"), tr!("Code without settings", "Código sem configurações")];
+        }
+        options.push(tr!("File", "Arquivo"));
+        if st.game().is_some_and(|g| sets::known(g, What::Saves)) {
+            options.push(tr!("File, with your saves", "Arquivo, com os seus saves"));
+        }
+        if options.len() > 1 {
+            ui.set_confirm_options(ModelRc::new(VecModel::from(options.into_iter().map(SharedString::from).collect::<Vec<_>>())));
         }
     });
     let (weak, st) = (ui.as_weak(), state.clone());
@@ -183,14 +190,14 @@ pub fn own(ui: &AppWindow, state: &State, what: What, on: bool) {
 pub fn share(ui: &AppWindow, state: &State) {
     let Some(g) = state.game().cloned() else { return };
     // Without a Thunderstore community there is only the file.
-    let choice = if by_code(&g) { ui.get_confirm_choice() } else { 2 };
+    let choice = ui.get_confirm_choice().max(0) + if by_code(&g) { 0 } else { 2 };
     ui.set_busy(true);
     set_progress(ui, tr!("Preparing the profile…", "Preparando o perfil…"));
     let weak = ui.as_weak();
     std::thread::spawn(move || {
         let run = || -> Result<String> {
-            let (list, data) = profile_code::export(&g, choice != 1)?;
-            let mut msg = if choice == 2 {
+            let (list, data) = profile_code::export(&g, profile_code::With { settings: choice != 1, saves: choice == 3 })?;
+            let mut msg = if choice >= 2 {
                 let name: String = list.name.chars().map(|c| if c == '/' { '-' } else { c }).collect();
                 let Some(at) = rfd::FileDialog::new().set_title(tr!("Save the profile", "Salvar o perfil")).set_file_name(format!("{name}.r2z")).save_file() else { return Ok(String::new()) };
                 std::fs::write(&at, data)?;

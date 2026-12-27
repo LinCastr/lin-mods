@@ -7,11 +7,13 @@ use crate::deploy::{Deploy, exists};
 use crate::games::{Game, Loader};
 use crate::collections::Item;
 use crate::records;
+use crate::sets::What;
 use crate::thunderstore::{self, PackageRef, Store};
 use anyhow::{Context, Result, bail};
 use base64::Engine;
 use saphyr::{LoadableYamlNode, Yaml};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::io::{Cursor, Read, Write};
 use std::path::{Path, PathBuf};
 
@@ -28,6 +30,8 @@ pub struct Profile {
     pub mods: Vec<Entry>,
     /// Settings, relative to BepInEx/config.
     pub configs: Vec<(PathBuf, Vec<u8>)>,
+    /// Saves, by their names in a set (`sets`).
+    pub saves: Vec<(PathBuf, Vec<u8>)>,
     pub extra: Extra,
 }
 
@@ -42,11 +46,23 @@ pub struct Extra {
     pub hexium: Vec<String>,
     /// Names of the mods whose site the app doesn't know.
     pub others: Vec<String>,
+    /// The saves in the file → when they were written (Unix time): games list them by date.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub saves: BTreeMap<String, u64>,
 }
 
 const EXTRA: &str = "linmods.json";
 /// Settings files that are bigger than this aren't settings.
 const BIG: u64 = 1 << 20;
+/// All the saves of a file together.
+const SAVES: u64 = 256 << 20;
+
+/// What goes along with the list of mods.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct With {
+    pub settings: bool,
+    pub saves: bool,
+}
 
 /// Settings only: a profile must not bring programs that no package has.
 fn is_program(p: &Path) -> bool {
@@ -103,10 +119,22 @@ fn unzip(data: Vec<u8>) -> Result<Profile> {
     let mut zip = zip::ZipArchive::new(Cursor::new(data))?;
     let mut p = Profile::default();
     let mut found = false;
+    let mut room = 0;
     for i in 0..zip.len() {
         let mut f = zip.by_index(i)?;
         let Some(path) = f.enclosed_name().filter(|_| f.is_file()) else { continue };
         let mut bytes = Vec::new();
+        if let Ok(rel) = path.strip_prefix("saves") {
+            if !is_program(rel) {
+                f.by_ref().take((SAVES + 1).saturating_sub(room)).read_to_end(&mut bytes)?;
+                room += bytes.len() as u64;
+                if room > SAVES {
+                    bail!("{}", too_big());
+                }
+                p.saves.push((rel.to_path_buf(), bytes));
+            }
+            continue;
+        }
         f.by_ref().take(16 << 20).read_to_end(&mut bytes)?;
         if path == Path::new("export.r2x") {
             read_list(&String::from_utf8_lossy(&bytes), &mut p)?;
@@ -133,8 +161,38 @@ fn unzip(data: Vec<u8>) -> Result<Profile> {
     Ok(p)
 }
 
-/// The profile in use, to send to somebody: the mods that are on and, if asked, their settings.
-pub fn export(game: &Game, settings: bool) -> Result<(Extra, Vec<u8>)> {
+fn too_big() -> String {
+    tr!("the saves are too big to go in a profile (more than {} MB)", "os saves são grandes demais para ir num perfil (mais de {} MB)", SAVES >> 20)
+}
+
+/// The files of the saves in use, by their names in a set.
+fn saves_of(game: &Game) -> Result<Vec<(String, PathBuf)>> {
+    let mut out = Vec::new();
+    let mut size = 0;
+    for p in crate::sets::places(game, What::Saves, None) {
+        let mut files = Vec::new();
+        if p.at.is_dir() {
+            crate::install::walk(&p.at, &mut files);
+        } else if p.at.is_file() {
+            files.push(p.at.clone());
+        }
+        for f in files.into_iter().filter(|f| !is_program(f)) {
+            size += std::fs::metadata(&f).map_or(0, |m| m.len());
+            let rel = f.strip_prefix(&p.at)?.to_string_lossy().to_string();
+            out.push((if rel.is_empty() { p.name.clone() } else { format!("{}/{rel}", p.name) }, f));
+        }
+    }
+    if out.is_empty() {
+        bail!("{}", tr!("the app found no saves of this game", "o app não achou saves deste jogo"));
+    }
+    if size > SAVES {
+        bail!("{}", too_big());
+    }
+    Ok(out)
+}
+
+/// The profile in use, to send to somebody: the mods that are on and, if asked, their settings and the saves.
+pub fn export(game: &Game, with: With) -> Result<(Extra, Vec<u8>)> {
     let recs = records::load(game.steam.appid);
     let mut extra = Extra { game: game.nexus_domain(), name: crate::profiles::names(game).remove(0), ..Default::default() };
     let mut packages: Vec<PackageRef> = Vec::new();
@@ -153,7 +211,7 @@ pub fn export(game: &Game, settings: bool) -> Result<(Extra, Vec<u8>)> {
             extra.nexus.push(Item { domain: n.1.domain.clone(), mod_id: n.1.mod_id, file_id: n.1.file_id, name: n.0.name.clone(), optional: false });
         }
     }
-    if packages.is_empty() && extra.nexus.is_empty() && extra.hexium.is_empty() {
+    if packages.is_empty() && extra.nexus.is_empty() && extra.hexium.is_empty() && !with.saves {
         bail!("{}", tr!("no mod that is on came from the Nexus or Thunderstore", "nenhum mod ligado veio do Nexus ou da Thunderstore"));
     }
     // r2modman doesn't start the game without the loader's package, which the mods ask for.
@@ -167,9 +225,17 @@ pub fn export(game: &Game, settings: bool) -> Result<(Extra, Vec<u8>)> {
         zip.start_file("export.r2x", opts)?;
         zip.write_all(list_text(&extra.name, thunderstore::community_cached(Store::Thunderstore, &game.steam), &packages).as_bytes())?;
     }
+    if with.saves {
+        for (name, f) in saves_of(game)? {
+            let time = std::fs::metadata(&f).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
+            zip.start_file(format!("saves/{name}"), opts)?;
+            zip.write_all(&std::fs::read(&f)?)?;
+            extra.saves.insert(name, time.map_or(0, |t| t.as_secs()));
+        }
+    }
     zip.start_file(EXTRA, opts)?;
     zip.write_all(&serde_json::to_vec_pretty(&extra)?)?;
-    if settings && game.loader == Loader::BepInEx {
+    if with.settings && game.loader == Loader::BepInEx {
         let root = game.dir().join("BepInEx/config");
         let mut files = Vec::new();
         crate::install::walk(&root, &mut files);
@@ -224,12 +290,27 @@ fn read_list(yaml: &str, p: &mut Profile) -> Result<()> {
     Ok(())
 }
 
-/// Starts a profile for the list, with nothing on and settings of its own.
+/// Starts a profile for the list, with nothing on, and settings and saves of its own when they came along.
 pub fn start(game: &Game, p: &Profile) -> Result<()> {
+    let tmp = crate::install::TempDir::new()?;
+    for (rel, bytes) in &p.saves {
+        let at = tmp.0.join(rel);
+        std::fs::create_dir_all(at.parent().unwrap_or(&tmp.0))?;
+        std::fs::write(&at, bytes)?;
+        if let Some(t) = p.extra.saves.get(&*rel.to_string_lossy()) {
+            std::fs::File::options().write(true).open(&at)?.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(*t))?;
+        }
+    }
+    if !p.saves.is_empty() && crate::sets::places(game, What::Saves, Some(&tmp.0)).is_empty() {
+        bail!("{}", tr!("the app doesn't know where this game keeps its saves; start it once and try again", "o app não sabe onde este jogo guarda os saves; abra ele uma vez e tente de novo"));
+    }
     let name = crate::profiles::free_name(game, &p.name);
     crate::profiles::create(game, &name, true)?;
     if !p.configs.is_empty() && game.loader == Loader::BepInEx {
-        crate::sets::set_own(game, crate::sets::What::Settings, true)?;
+        crate::sets::set_own(game, What::Settings, true)?;
+    }
+    if !p.saves.is_empty() {
+        crate::sets::bring(game, What::Saves, &tmp.0)?;
     }
     Ok(())
 }

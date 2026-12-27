@@ -418,6 +418,7 @@ pub fn refresh_items(ui: &AppWindow, state: &State) {
                 id: l.id.clone().into(),
                 name: l.name.clone().into(),
                 author: l.author.clone().into(),
+                by: l.namespace.clone().into(),
                 summary: l.summary.lines().next().unwrap_or("").into(),
                 version: l.version.clone().into(),
                 downloads: downloads(l.downloads).into(),

@@ -284,6 +284,32 @@ pub fn replace(g: &Game, files: &std::collections::BTreeMap<String, String>) -> 
     Ok(())
 }
 
+/// Gives the profile in use a set of its own, with the files of a folder (by their names in a set) in place of the
+/// ones there are.
+pub fn bring(g: &Game, w: What, from: &Path) -> Result<()> {
+    if places(g, w, None).iter().any(|p| exists(&p.at)) {
+        set_own(g, w, true)?;
+    }
+    let _lock = records::lock(g.steam.appid)?;
+    let mut recs = records::load(g.steam.appid);
+    if recs.own.of(w) == 0 {
+        // There were none here: nothing to keep apart.
+        recs.kept += 1;
+        let n = recs.kept;
+        recs.own.put(w, n);
+        records::save(g.steam.appid, &recs)?;
+    }
+    let mut tx = Deploy::new(g.dir());
+    for p in places(g, w, None).iter().filter(|p| exists(&p.at)) {
+        tx.set_aside(&p.at)?;
+    }
+    for p in places(g, w, Some(from)).iter().filter(|p| exists(&from.join(&p.name))) {
+        copy_all(&mut tx, &from.join(&p.name), &p.at)?;
+    }
+    tx.commit();
+    Ok(())
+}
+
 pub fn copy_all(tx: &mut Deploy, from: &Path, to: &Path) -> Result<()> {
     tx.copy_tree(from, to)?;
     // Games list the saves by date.

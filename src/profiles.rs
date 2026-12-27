@@ -142,6 +142,7 @@ fn enter(g: &Game, mut recs: Records, to: String, keep: bool) -> Result<Option<S
                 None if on && left.on.contains(&u.key) => continue,
                 None => mods::move_unit(g, &mut tx, &u.id, on)?,
             }
+            recs.labels.turned(&u.id, on);
             moved.push(u);
         }
     }

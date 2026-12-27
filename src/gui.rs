@@ -214,8 +214,15 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
     hunt_prompt::refresh(ui, g);
     ui.set_mods_aside(crate::without::is_aside(g));
     ui.set_vcrun_missing(crate::proton::wants_vcrun(g));
+    let recs = crate::records::load(g.steam.appid);
+    let labels = recs.labels;
+    let mode = ui.get_filter_mode();
     let mut all = mods::list(g);
     saves_menu::watch(g, &all);
+    if mode == 2 {
+        // The last ones to be turned off first.
+        all.sort_by_key(|m| std::cmp::Reverse(labels.off.get(&m.id)));
+    }
     let community = |store| crate::thunderstore::community_cached(store, &g.steam);
     let (on_thunderstore, on_hexium) = (community(Store::Thunderstore), community(Store::Hexium));
     ui.set_updatable(updatable(state, g, all.clone()).len() as i32);
@@ -229,9 +236,6 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
     ui.set_mods_on(on as i32);
     ui.set_show_author(all.iter().any(|m| m.author.is_some()));
     let q = ui.get_filter().to_lowercase();
-    let mode = ui.get_filter_mode();
-    let recs = crate::records::load(g.steam.appid);
-    let labels = recs.labels;
     let with_options: std::collections::HashSet<String> = recs.mods.iter().filter(|r| !r.options.is_empty() && !r.several && r.nexus.is_some()).map(mods::id_of).collect();
     let items: Vec<ModItem> = all
         .into_iter()
@@ -255,6 +259,7 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
             let deprecated = m.package().map(|p| p.key());
             let gone = m.nexus_key.as_ref().and_then(|(d, id)| state.gone.get(&crate::meta::info_key(d, *id))).cloned().unwrap_or_default();
             let nexus_id = m.nexus_key.as_ref().filter(|(d, _)| nexus::is(d)).map(|(_, id)| id.to_string());
+            let since = labels.off.get(&m.id).filter(|_| mode == 2).map(|t| tr!("off since {}", "desligado desde {}", date(*t))).unwrap_or_default();
             ModItem {
                 selected: state.selection.ids.contains(&m.id),
                 has_icon: icon.size().width > 0,
@@ -286,6 +291,7 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
                 pinned,
                 gone: gone.into(),
                 deprecated: deprecated.is_some_and(|p| state.deprecated.contains(&p)),
+                note: since.into(),
                 enabled: m.enabled,
                 queued: nexus_id.as_ref().is_some_and(|id| browse_tab::is_picked(state, id)),
                 nexus_id: nexus_id.unwrap_or_default().into(),

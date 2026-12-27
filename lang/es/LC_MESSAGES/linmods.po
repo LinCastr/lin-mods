@@ -761,3 +761,6 @@ msgstr "Comprobar"
 
 msgid "In the Steam library"
 msgstr "En la biblioteca de Steam"
+
+msgid "Mods by {}"
+msgstr "Mods de {}"

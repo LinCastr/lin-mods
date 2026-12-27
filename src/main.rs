@@ -165,7 +165,9 @@ Mods
   lists <game> [<name> get]       lists of Wabbajack's gallery for this game, or download one
   wabbajack <game> <file.wabbajack> [install]
                                   say what a list of Wabbajack has, or install it in a new profile
-  share <game> <file.r2z>         save the profile in use to a file for somebody else
+  share <game> <file.r2z> [--saves]
+                                  save the profile in use to a file, for somebody else or, with
+                                  your saves, for another computer
   profile <game> <code> [--new]   install the mods of a profile code or file (.r2z), here or in a
                                   new profile
   r2modman                        list r2modman profiles of installed games
@@ -821,8 +823,8 @@ fn run(args: &[String]) -> Result<()> {
             defs::add_unreal(&g)?;
             println!("{}", tr!("{} is in the list now.", "{} já está na lista.", g.name));
         }
-        ("share", [q, file]) => {
-            let (list, data) = profile_code::export(&game(q)?, true)?;
+        ("share", [q, file, rest @ ..]) if rest.is_empty() || *rest == ["--saves"] => {
+            let (list, data) = profile_code::export(&game(q)?, profile_code::With { settings: true, saves: !rest.is_empty() })?;
             std::fs::write(file, data).with_context(|| file.to_string())?;
             if !list.others.is_empty() {
                 println!("{}", tr!("Left out, no site known: {}", "Ficaram de fora, sem site conhecido: {}", list.others.join(", ")));

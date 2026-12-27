@@ -761,3 +761,6 @@ msgstr "Conferir"
 
 msgid "In the Steam library"
 msgstr "Na biblioteca da Steam"
+
+msgid "Mods by {}"
+msgstr "Mods de {}"

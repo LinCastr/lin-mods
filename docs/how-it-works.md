@@ -78,7 +78,9 @@ keeps a record of every file it puts there, and this page says what that record 
   and `~/.local/share/linmods/saves/` while another profile is in use. Turn off the Steam Cloud for a
   game whose profiles have their own saves: it would mix them.
 - Sharing a profile sends the list of mods and, if you leave it on, their settings. Thunderstore keeps
-  the codes, and whoever has one can read it.
+  the codes, and whoever has one can read it. Your saves only go in a file, when you choose it, and the profile
+  that is made from that file has them as its own. Some games keep the saves in a folder with your Steam number:
+  those only work with the same account.
 - "In the applications menu" writes `linmods-<game>-<number>.desktop` in `~/.local/share/applications/`. It changes
   when the profile gets another name, and goes away with the profile.
 - "In the Steam library" adds an entry to `userdata/<user>/config/shortcuts.vdf`, with the pictures of the game in `grid/`, for

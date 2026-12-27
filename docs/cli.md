@@ -51,7 +51,9 @@ collection <game> <address> [install]
 lists <game> [<name> get]       lists of Wabbajack's gallery for this game, or download one
 wabbajack <game> <file.wabbajack> [install]
                                 say what a list of Wabbajack has, or install it in a new profile
-share <game> <file.r2z>         save the profile in use to a file for somebody else
+share <game> <file.r2z> [--saves]
+                                save the profile in use to a file, for somebody else or, with
+                                your saves, for another computer
 profile <game> <code> [--new]   install the mods of a profile code or file (.r2z), here or in a
                                 new profile
 r2modman                        list r2modman profiles of installed games

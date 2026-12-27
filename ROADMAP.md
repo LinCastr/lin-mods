@@ -87,7 +87,6 @@ After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new
 | 56 | "It worked" and "it didn't", by game | The app has definitions for 223 games, and few were tried with real mods. A button that opens a ready issue, and a page with the ones confirmed, as ProtonDB does. Nothing is sent by itself | M | guilhermegonwiemes |
 | 57 | Run the game in a sandbox | A mod is a program with access to all your files. [Mortar](https://github.com/Rethunk-Tech/mortar) has it with bubblewrap, off by default, and says it isn't proven with real games. **?** See how it gets along with Proton's own container | L | |
 | 58 | Other ways to install | CachyOS' repository (Amethyst [asked for a place there](https://github.com/CachyOS/CachyOS-PKGBUILDS/issues/1687)), Nix, and AppImage updates that Gear Lever understands | S each | |
-| 59 | Smaller ones | Filter by "turned off", with the date ([Vortex](https://github.com/Nexus-Mods/Vortex/issues/18379)); search in the settings; pictures of the mod and others by its author; separate saves in the profile's export | S each | guilhermegonwiemes |
 
 ## 4. Needs a person
 

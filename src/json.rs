@@ -54,6 +54,7 @@ fn list_of(g: &Game) -> Value {
                 "group": labels.group_of(&m.id).map(|i| &labels.groups[i].name),
                 "note": labels.notes.get(&m.id),
                 "kept": labels.pinned.contains(&m.id),
+                "off_since": labels.off.get(&m.id).filter(|_| !m.enabled),
                 "package": m.package().map(|p| p.key()),
                 "nexus": m.nexus_key.as_ref().filter(|_| m.source == mods::Source::Nexus).map(|(d, id)| json!({ "game": d, "mod": id, "file": m.nexus.as_ref().map(|n| n.file_id) })),
             })

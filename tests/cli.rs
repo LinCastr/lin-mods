@@ -2003,6 +2003,38 @@ fn red_dead_mods_go_by_their_kind() {
     assert!(!g.join("Camp.asi").exists() && !g.join("lml/stream").exists() && g.join("lml/Brawl/a.meta").is_file());
 }
 
+/// A profile in a file with the saves, for another computer.
+#[test]
+fn a_profile_file_brings_its_saves() {
+    let h = Home::new("share-saves");
+    h.game(413150, "Stardew Valley", &["StardewModdingAPI.dll", "Mods/"]);
+    let farm = h.0.join(".config/StardewValley/Saves/Farm_1/Farm_1");
+    let z = h.zip("A.zip", &[("A/manifest.json", r#"{"Name":"A","Version":"1.0","UniqueID":"x.A"}"#)]);
+    h.ok(&["install", "413150", z.to_str().unwrap()]);
+    let out = h.0.join("mine.r2z");
+    let share = ["share", "413150", out.to_str().unwrap(), "--saves"];
+    assert!(!h.run(&share).0, "there are none");
+    fs::create_dir_all(farm.parent().unwrap()).unwrap();
+    fs::write(&farm, "mine").unwrap();
+    let old = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_600_000_000);
+    fs::File::options().write(true).open(&farm).unwrap().set_modified(old).unwrap();
+    h.ok(&share);
+    fs::write(&farm, "later").unwrap();
+    // Next to the saves of here, in a profile of its own.
+    h.ok(&["profile", "413150", out.to_str().unwrap(), "--new"]);
+    assert_eq!((read(farm.clone()).as_str(), fs::metadata(&farm).unwrap().modified().unwrap()), ("mine", old));
+    h.ok(&["profiles", "413150", "use", "Default"]);
+    assert_eq!(read(farm.clone()), "later");
+    // In a computer where the game was never played.
+    let other = Home::new("share-saves-to");
+    other.game(413150, "Stardew Valley", &["StardewModdingAPI.dll", "Mods/"]);
+    other.ok(&["profile", "413150", out.to_str().unwrap(), "--new"]);
+    let there = other.0.join(".config/StardewValley/Saves/Farm_1/Farm_1");
+    assert_eq!(read(there.clone()), "mine");
+    other.ok(&["profiles", "413150", "use", "Default"]);
+    assert!(!there.exists());
+}
+
 /// The saves are copied when the mods change, only if they changed too, and can come back.
 #[test]
 fn the_saves_are_copied_when_the_mods_change() {

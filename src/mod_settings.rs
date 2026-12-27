@@ -110,6 +110,19 @@ pub fn files(g: &Game) -> Vec<File> {
     out
 }
 
+impl Entry {
+    /// `q` in lower case.
+    pub fn is_about(&self, q: &str) -> bool {
+        [&self.key, &self.section, &self.help].iter().any(|t| t.to_lowercase().contains(q))
+    }
+}
+
+/// The files with this in their names or in one of their settings. `q` in lower case.
+pub fn find(g: &Game, q: &str) -> Vec<File> {
+    let has = |f: &File| fs::read_to_string(g.dir().join(&f.path)).is_ok_and(|t| t.to_lowercase().contains(q) && parse(&t, &ext(&f.path)).iter().any(|e| e.is_about(q)));
+    files(g).into_iter().filter(|f| q.is_empty() || f.name.to_lowercase().contains(q) || f.path.to_lowercase().contains(q) || has(f)).collect()
+}
+
 fn text_of(g: &Game, path: &str) -> Result<String> {
     if !records::is_safe(path) || !files(g).iter().any(|f| f.path == path) {
         bail!("{}", tr!("not a settings file: {path}", "não é um arquivo de ajustes: {path}"));

@@ -115,6 +115,8 @@ export struct BrowseItem {
     id: string,
     name: string,
     author: string,
+    // The author's account, to look for the other mods of theirs.
+    by: string,
     summary: string,
     version: string,
     downloads: string,
@@ -2400,6 +2402,7 @@ component BrowseRow inherits Rectangle {
     callback hide();
     callback with-needs();
     callback open-url(string);
+    callback by-author(string);
     height: 64px;
     border-radius: Theme.radius;
     background: ta.has-hover ? #ffffff06 : transparent;
@@ -2484,10 +2487,19 @@ component BrowseRow inherits Rectangle {
                 }
                 Text {
                     text: item.author != "" ? @tr("by {}", item.author) : "";
-                    color: Theme.faint;
+                    color: by-ta.has-hover ? Theme.accent : Theme.faint;
                     font-size: 12px;
                     overflow: elide;
+                    horizontal-stretch: 0;
+                    max-width: self.preferred-width;
+                    by-ta := Press {
+                        enabled: item.by != "";
+                        room: 6px;
+                        label: @tr("Mods by {}", item.author);
+                        clicked => { root.by-author(item.by); }
+                    }
                 }
+                Rectangle { }
             }
             Text {
                 text: item.summary;
@@ -4771,6 +4783,10 @@ export component AppWindow inherits Window {
                             pick => { root.browse-pick(b.id); }
                             hide => { root.browse-hide(b.page); }
                             with-needs => { root.browse-with-needs(b.id); }
+                            by-author(a) => {
+                                root.browse-query = "author:" + a;
+                                root.browse-search();
+                            }
                             open-url(u) => { root.open-url(u); }
                         }
                     }

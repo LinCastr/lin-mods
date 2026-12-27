@@ -17,18 +17,22 @@ pub fn refresh(ui: &AppWindow, g: &Game) {
 }
 
 fn fill_files(ui: &AppWindow, g: &Game) {
-    let files = settings::files(g);
+    let q = ui.get_setting_query().trim().to_lowercase();
+    let files = settings::find(g, &q);
     let now = ui.get_setting_file().to_string();
     if !files.iter().any(|f| f.path == now) {
         ui.set_setting_file(files.first().map(|f| f.path.clone()).unwrap_or_default().into());
     }
-    let q = ui.get_setting_query().to_lowercase();
-    let shown = files.into_iter().filter(|f| q.is_empty() || f.name.to_lowercase().contains(&q) || f.path.to_lowercase().contains(&q));
-    let items: Vec<SettingFile> = shown.map(|f| SettingFile { path: f.path.into(), name: f.name.into() }).collect();
+    let items: Vec<SettingFile> = files.into_iter().map(|f| SettingFile { path: f.path.into(), name: f.name.into() }).collect();
     ui.set_setting_files(ModelRc::new(VecModel::from(items)));
     if ui.get_setting_file() != now.as_str() || ui.get_settings().row_count() == 0 {
         fill(ui, g);
     }
+}
+
+fn search(ui: &AppWindow, g: &Game) {
+    fill_files(ui, g);
+    fill(ui, g);
 }
 
 fn item(i: usize, e: &Entry, first: bool) -> SettingItem {
@@ -63,9 +67,13 @@ fn fill(ui: &AppWindow, g: &Game) {
         Err(e) => (Vec::new(), format!("{e:#}")),
     };
     let mut section = None;
+    let q = ui.get_setting_query().trim().to_lowercase();
+    // Without any, the file itself is what was looked for.
+    let whole = !all.iter().any(|e| e.is_about(&q));
     let items: Vec<SettingItem> = all
         .iter()
         .enumerate()
+        .filter(|(_, e)| whole || e.is_about(&q))
         .map(|(i, e)| {
             let first = section.replace(&e.section) != Some(&e.section);
             item(i, e, first)
@@ -87,9 +95,11 @@ fn put(ui: &AppWindow, g: &Game, i: usize, value: &str) {
         set_msg(ui, format!("{e:#}"), true);
     }
     let rows = ui.get_settings();
-    match (settings::read(g, &path), rows.row_data(i)) {
-        (Ok(all), Some(old)) if all.len() == rows.row_count() => {
-            rows.set_row_data(i, item(i, &all[i], !old.section.is_empty()));
+    // A search may have left only some of them there.
+    let row = rows.iter().position(|r| r.index == i as i32);
+    match (settings::read(g, &path), row.and_then(|r| Some((r, rows.row_data(r)?)))) {
+        (Ok(all), Some((row, old))) if all.get(i).is_some_and(|e| e.key == old.key.as_str()) => {
+            rows.set_row_data(row, item(i, &all[i], !old.section.is_empty()));
         }
         _ => fill(ui, g),
     }
@@ -115,7 +125,7 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
         ui.set_settings(ModelRc::default());
         fill_files(ui, g);
     }));
-    ui.on_setting_search(on(fill_files));
+    ui.on_setting_search(on(search));
     ui.on_show_setting_file(on(fill));
     ui.on_open_setting_file(on(|ui, g| open(&g.dir().join(ui.get_setting_file().as_str()).to_string_lossy())));
     let (weak, st) = (ui.as_weak(), state.clone());

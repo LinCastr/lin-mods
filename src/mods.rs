@@ -413,6 +413,7 @@ pub fn set_enabled(game: &Game, id: &str, enable: bool) -> Result<Option<String>
             let before = crate::plugins::present(game);
             let mut tx = Deploy::new(game.dir());
             switch(game.dir(), &mut recs, &mut tx, i, enable)?;
+            recs.labels.turned(id, enable);
             if enable {
                 crate::order::arrange(game, &mut recs, &mut tx, i)?;
                 crate::folders::turn_on(game, &recs.mods[i].files);
@@ -430,7 +431,13 @@ pub fn set_enabled(game: &Game, id: &str, enable: bool) -> Result<Option<String>
         return Ok(None);
     }
     let mut tx = Deploy::new(game.dir());
+    let was = game.mods_dir().join(id).exists();
     move_unit(game, &mut tx, id, enable)?;
+    if was != enable {
+        let mut recs = records::load(game.steam.appid);
+        recs.labels.turned(id, enable);
+        records::save(game.steam.appid, &recs)?;
+    }
     tx.commit();
     Ok(None)
 }

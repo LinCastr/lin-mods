@@ -16,7 +16,9 @@ pub fn arrange(items: Vec<ModItem>, labels: &Labels, filtered: bool) -> Vec<ModI
     let mut groups: Vec<(String, Vec<ModItem>)> = labels.tree().into_iter().map(|n| (n, Vec::new())).collect();
     let mut out = Vec::new();
     for mut m in items {
-        m.note = labels.notes.get(m.id.as_str()).cloned().unwrap_or_default().into();
+        // What the user wrote, after what the list says by itself.
+        let note = labels.notes.get(m.id.as_str()).map(String::as_str).unwrap_or_default();
+        m.note = [m.note.as_str(), note].into_iter().filter(|n| !n.is_empty()).collect::<Vec<_>>().join(" · ").into();
         let name = labels.group_of(&m.id).map(|g| labels.groups[g].name.to_lowercase());
         match name.and_then(|n| groups.iter_mut().find(|(g, _)| g.to_lowercase() == n)) {
             Some((_, inside)) => inside.push(m),

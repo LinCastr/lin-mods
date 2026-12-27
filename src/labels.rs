@@ -18,6 +18,9 @@ pub struct Labels {
     /// Mods that stay in the version they are: no notice of a new one, and "Update all" skips them.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub pinned: BTreeSet<String>,
+    /// Mods that are off → when they were turned off (Unix time).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub off: BTreeMap<String, u64>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
@@ -74,10 +77,20 @@ impl Labels {
         &mut self.groups[at]
     }
 
+    /// A mod was turned on or off.
+    pub fn turned(&mut self, id: &str, on: bool) {
+        if on {
+            self.off.remove(id);
+        } else {
+            self.off.insert(id.into(), records::now());
+        }
+    }
+
     /// Mods that are gone lose their labels; their groups stay.
     pub fn keep_only(&mut self, there: &BTreeSet<String>) {
         self.notes.retain(|id, _| there.contains(id));
         self.pinned.retain(|id| there.contains(id));
+        self.off.retain(|id, _| there.contains(id));
         self.groups.iter_mut().for_each(|g| g.mods.retain(|id| there.contains(id)));
     }
 }

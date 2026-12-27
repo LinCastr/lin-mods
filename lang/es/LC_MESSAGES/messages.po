@@ -2666,3 +2666,15 @@ msgstr "Quitado de la biblioteca de Steam."
 
 msgid "{} is installed."
 msgstr "{} está instalado."
+
+msgid "off since {}"
+msgstr "desactivado desde el {}"
+
+msgid "the saves are too big to go in a profile (more than {} MB)"
+msgstr "las partidas son demasiado grandes para ir en un perfil (más de {} MB)"
+
+msgid "the app doesn't know where this game keeps its saves; start it once and try again"
+msgstr "la aplicación no sabe dónde guarda este juego las partidas; ábrelo una vez y vuelve a intentarlo"
+
+msgid "File, with your saves"
+msgstr "Archivo, con tus partidas"
