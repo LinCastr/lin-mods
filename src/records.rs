@@ -16,12 +16,14 @@ pub struct NexusSource {
     pub version: Option<String>,
 }
 
-/// Package installed from Thunderstore.
+/// Package installed from Thunderstore, or from Hexium.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct TsSource {
     pub namespace: String,
     pub name: String,
     pub version: String,
+    #[serde(default)]
+    pub store: crate::thunderstore::Store,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -299,7 +301,7 @@ mod tests {
         let mut other = rec("Better UI", &["Mods/B.dll"]);
         other.nexus = Some(NexusSource { domain: "g".into(), mod_id: 2, file_id: 1, version: None });
         let mut ts = rec("Better UI", &["Mods/C.dll"]);
-        ts.thunderstore = Some(TsSource { namespace: "o".into(), name: "Better_UI".into(), version: "1".into() });
+        ts.thunderstore = Some(TsSource { namespace: "o".into(), name: "Better_UI".into(), version: "1".into(), store: Default::default() });
         let mut r = Records::default();
         for m in [nexus.clone(), other, ts] {
             r.put(m);

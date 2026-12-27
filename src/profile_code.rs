@@ -7,7 +7,7 @@ use crate::deploy::{Deploy, exists};
 use crate::games::{Game, Loader};
 use crate::collections::Item;
 use crate::records;
-use crate::thunderstore::{self, PackageRef};
+use crate::thunderstore::{self, PackageRef, Store};
 use anyhow::{Context, Result, bail};
 use base64::Engine;
 use saphyr::{LoadableYamlNode, Yaml};
@@ -38,6 +38,8 @@ pub struct Extra {
     pub game: String,
     pub name: String,
     pub nexus: Vec<Item>,
+    /// Packages of Hexium: the list for r2modman only has the ones of Thunderstore.
+    pub hexium: Vec<String>,
     /// Names of the mods whose site the app doesn't know.
     pub others: Vec<String>,
 }
@@ -52,7 +54,7 @@ fn is_program(p: &Path) -> bool {
 }
 
 fn api() -> String {
-    thunderstore::site() + "/api/experimental/legacyprofile"
+    Store::Thunderstore.site() + "/api/experimental/legacyprofile"
 }
 
 #[derive(Debug, Default)]
@@ -126,6 +128,8 @@ fn unzip(data: Vec<u8>) -> Result<Profile> {
     if p.name.is_empty() {
         p.name = p.extra.name.clone();
     }
+    let hexium = p.extra.hexium.iter().filter_map(|s| PackageRef::parse(s).ok()).filter(|r| r.store == Store::Hexium);
+    p.mods.extend(hexium.map(|package| Entry { package, enabled: true }));
     Ok(p)
 }
 
@@ -136,8 +140,9 @@ pub fn export(game: &Game, settings: bool) -> Result<(Extra, Vec<u8>)> {
     let mut packages: Vec<PackageRef> = Vec::new();
     for m in crate::mods::list(game).into_iter().filter(|m| m.enabled) {
         let version = m.version.clone().filter(|v| v.split('.').count() == 3 && v.split('.').all(|n| n.parse::<u32>().is_ok()));
-        match (&m.ts_key, &m.nexus, version) {
-            (Some((namespace, name)), _, Some(v)) => packages.push(PackageRef { namespace: namespace.clone(), name: name.clone(), version: Some(v) }),
+        match (m.package().map(|p| PackageRef { version: version.clone(), ..p }), &m.nexus, version) {
+            (Some(p), _, Some(_)) if p.store == Store::Hexium => extra.hexium.push(p.versioned()),
+            (Some(p), _, Some(_)) => packages.push(p),
             (_, Some(n), _) => extra.nexus.push(Item { domain: n.domain.clone(), mod_id: n.mod_id, file_id: n.file_id, name: m.name, optional: false }),
             _ => extra.others.push(m.name),
         }
@@ -148,7 +153,7 @@ pub fn export(game: &Game, settings: bool) -> Result<(Extra, Vec<u8>)> {
             extra.nexus.push(Item { domain: n.1.domain.clone(), mod_id: n.1.mod_id, file_id: n.1.file_id, name: n.0.name.clone(), optional: false });
         }
     }
-    if packages.is_empty() && extra.nexus.is_empty() {
+    if packages.is_empty() && extra.nexus.is_empty() && extra.hexium.is_empty() {
         bail!("{}", tr!("no mod that is on came from the Nexus or Thunderstore", "nenhum mod ligado veio do Nexus ou da Thunderstore"));
     }
     // r2modman doesn't start the game without the loader's package, which the mods ask for.
@@ -160,7 +165,7 @@ pub fn export(game: &Game, settings: bool) -> Result<(Extra, Vec<u8>)> {
     let opts = zip::write::SimpleFileOptions::default();
     if !packages.is_empty() {
         zip.start_file("export.r2x", opts)?;
-        zip.write_all(list_text(&extra.name, thunderstore::community_cached(&game.steam), &packages).as_bytes())?;
+        zip.write_all(list_text(&extra.name, thunderstore::community_cached(Store::Thunderstore, &game.steam), &packages).as_bytes())?;
     }
     zip.start_file(EXTRA, opts)?;
     zip.write_all(&serde_json::to_vec_pretty(&extra)?)?;
@@ -238,7 +243,7 @@ pub fn install(game: &Game, p: &Profile, over: bool, mut on_step: impl FnMut(&st
     if !p.mods.is_empty() && !matches!(game.loader, Loader::BepInEx | Loader::MelonLoader) {
         bail!("{}", tr!("Thunderstore packages are for BepInEx and MelonLoader games", "pacotes da Thunderstore são para jogos com BepInEx ou MelonLoader"));
     }
-    if let (Some(theirs), Some(ours)) = (&p.community, thunderstore::community_for(&game.steam))
+    if let (Some(theirs), Some(ours)) = (&p.community, thunderstore::community_for(Store::Thunderstore, &game.steam))
         && *theirs != ours
     {
         bail!("{}", tr!("this profile is for another game ({theirs})", "este perfil é de outro jogo ({theirs})"));
@@ -264,7 +269,7 @@ pub fn install(game: &Game, p: &Profile, over: bool, mut on_step: impl FnMut(&st
 
 fn one(game: &Game, m: &Entry) -> Result<bool> {
     let r = &m.package;
-    let same = |s: &records::TsSource| s.namespace.eq_ignore_ascii_case(&r.namespace) && s.name.eq_ignore_ascii_case(&r.name) && r.version.as_ref().is_none_or(|v| *v == s.version);
+    let same = |s: &records::TsSource| s.store == r.store && s.namespace.eq_ignore_ascii_case(&r.namespace) && s.name.eq_ignore_ascii_case(&r.name) && r.version.as_ref().is_none_or(|v| *v == s.version);
     let has = |g: &Game| records::load(g.steam.appid).mods.iter().any(|x| x.thunderstore.as_ref().is_some_and(same));
     // It may be there but off, in this profile or in all of them.
     let key = (r.namespace.to_lowercase(), r.name.to_lowercase());

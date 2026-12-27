@@ -128,9 +128,10 @@ Mods
   updates <game>                  check the game's mods for new versions
   news <game> <mod>               what its author says that changed since the installed version
   keep <game> <mod> on|off        leave a mod in the version it is, without notices of new ones
-  search <game> <site> [words]    search mods on a site: nexus, ts (Thunderstore) or gb (GameBanana)
+  search <game> <site> [words]    search mods on a site: nexus, ts (Thunderstore), gb (GameBanana) or hexium
   ts install <game> <package>     install a Thunderstore package and its dependencies
-                                  (Owner-Name[-1.2.3], a thunderstore.io page or ror2mm:// link)
+                                  (Owner-Name[-1.2.3], a thunderstore.io page or ror2mm:// link;
+                                  hexium:Owner-Name or its page for the ones of Hexium)
   gb install <game> <mod> [file]  install a mod from GameBanana (its address or number)
   tools <game> [get <name> | add <file> [options] | run <name> | remove <name>]
                                   programs that run in the game's Windows (xEdit, DynDOLOD...)
@@ -638,12 +639,12 @@ fn run(args: &[String]) -> Result<()> {
             let installed = mods::list(&g);
             let list = match *site {
                 "nexus" => browse::nexus_search(&g.nexus_domain(), &query, &Default::default(), false)?.0,
-                "ts" | "thunderstore" => {
-                    let c = thunderstore::community_for(&g.steam).context(tr!("this game is not on Thunderstore", "este jogo não está na Thunderstore"))?;
-                    browse::ts_search(&c, &query, browse::Sort::Popular, false, false)?
+                "ts" | "thunderstore" | "hexium" => {
+                    let store = if *site == "hexium" { thunderstore::Store::Hexium } else { thunderstore::Store::Thunderstore };
+                    browse::ts_search(store, &thunderstore::community_of(store, &g.steam)?, &query, browse::Sort::Popular, false, false)?
                 }
                 "gb" | "gamebanana" => gamebanana::search(&g, &query, browse::Sort::Popular, false, false)?,
-                _ => bail!("search: nexus, ts or gb"),
+                _ => bail!("search: nexus, ts, gb or hexium"),
             };
             for l in list.iter().take(15) {
                 let state = match browse::match_installed(l, &installed) {

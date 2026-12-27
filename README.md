@@ -48,7 +48,7 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
 
 <img src="docs/screenshots/browse.png" alt="The Browse tab, with mods of the Nexus filtered by category" width="860">
 
-- **Find mods inside the app.** The Nexus, Thunderstore and GameBanana, with the filters of the Nexus (date,
+- **Find mods inside the app.** The Nexus, Thunderstore, GameBanana and Hexium, with the filters of the Nexus (date,
   category, language, tags). Results show what you already have and what has a new version.
 - **Undo anything.** Every file is recorded. Removing a mod brings back what it had replaced, and **Restore to
   vanilla** takes out everything the app installed.
@@ -64,7 +64,7 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
 <details>
 <summary><b>Finding and updating mods</b></summary>
 
-- **Browse** tab in every game: search the **Nexus**, **Thunderstore** or **GameBanana** without
+- **Browse** tab in every game: search the **Nexus**, **Thunderstore**, **GameBanana** or **[Hexium](https://hexium.gg)** without
   leaving the app. Results show what you already have, what has a newer version, and the same mod installed
   from another site. The Nexus can be filtered by date, category, language and tags.
 - The website buttons, Nexus **"Mod Manager Download"** and Thunderstore **"Install with Mod
@@ -146,7 +146,7 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
 <summary><b>Problems, loaders and dependencies</b></summary>
 
 - Icons, names, versions and authors, and a mark for where each mod came from.
-- **Update check** for the mods of the Nexus, Thunderstore and GameBanana. On the Nexus it goes by the file you have, so a
+- **Update check** for the mods of the Nexus, Thunderstore, GameBanana and Hexium. On the Nexus it goes by the file you have, so a
   change of number on the page alone is not an update.
 - **Missing dependencies**, with the pages to get them, or downloaded with the mod. Thunderstore's install by themselves.
 - **Turning off or removing** a mod that others need says which ones stop working, and which mods nobody needs any more.
@@ -191,7 +191,7 @@ the pages come one after the other, already on the right file.
 | Search, filters, update check | yes | yes |
 | Download and update mods | one click on each page | in one go |
 | Nexus collections | one click on each page | in one go |
-| Thunderstore and GameBanana | in one go | in one go |
+| Thunderstore, GameBanana and Hexium | in one go | in one go |
 
 ## Supported games
 

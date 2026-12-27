@@ -116,7 +116,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/deploy.rs` | Every write to a game folder: undo log, letter case of existing folders. |
 | `src/records.rs` | `~/.local/share/linmods/<appid>.json`: which files each mod and the loader installed, and the copies kept in `.linmods-replaced/`. |
 | `src/nexus.rs` | Nexus API v1, `nxm://` links, API key in the keyring (file fallback, 0600). |
-| `src/thunderstore.rs` | Thunderstore API: package refs, dependency resolution, download, install (CLI `ts install`). |
+| `src/thunderstore.rs` | Thunderstore's API, which Hexium answers too (`Store`; a package written `hexium:Owner-Name` is of the second): package refs, dependency resolution, download, install (CLI `ts install`). |
 | `src/launchers.rs` | Heroic, Lutris, Bottles and Faugus games as `SteamGame`s: an AppID of the app's own (0x4000_0000 up), how to start them, their prefix. |
 | `src/proton.rs` | DLL overrides in the prefix's `user.reg`, Visual C++ through protontricks. |
 | `src/browse.rs` | Search: Nexus GraphQL (`api.nexusmods.com/v2/graphql`, no key) and Thunderstore lists; "already installed / similar" matching. |
@@ -194,7 +194,7 @@ Env vars read by `gui.rs` for headless screenshots (needs a display):
 `LINMODS_PAGE=1|2|3` (settings / add game / downloads), `LINMODS_MESSAGE="a|b|c"`, `LINMODS_PANEL=1`,
 `LINMODS_PROPS=<mod id>`, `LINMODS_DROP=<archive>` (as if dropped on the window),
 `LINMODS_IMPORT=<code>` (import dialog), `LINMODS_TAB=<n>` (tab of the game page), `LINMODS_RESTORE=1`, `LINMODS_PROBLEMS=1`, `LINMODS_HUNT=1`, `LINMODS_SETUP=0|1|2` (step of the first-time help, which snapshots skip otherwise), `LINMODS_ACCEPT=1` (answers the dialog), `LINMODS_SORT_DESC=1`, `LINMODS_SNAPSHOT_DELAY=<ms>`, `LINMODS_APP_ID`.
-Debug builds also read `LINMODS_DOTNET`, `LINMODS_RELOADED_PACKAGES`, `LINMODS_NEXUS_API`, `LINMODS_NEXUS_SITE`, `LINMODS_GAMEBANANA`, `LINMODS_WABBAJACK`, `LINMODS_GITHUB`, `LINMODS_NEXUS_SSO`, `LINMODS_THUNDERSTORE` and
+Debug builds also read `LINMODS_DOTNET`, `LINMODS_RELOADED_PACKAGES`, `LINMODS_NEXUS_API`, `LINMODS_NEXUS_SITE`, `LINMODS_GAMEBANANA`, `LINMODS_WABBAJACK`, `LINMODS_GITHUB`, `LINMODS_NEXUS_SSO`, `LINMODS_THUNDERSTORE`, `LINMODS_HEXIUM` and
 `LINMODS_UPDATE_SERVER` (servers of the test's own) and `LINMODS_CONTROLLER` (a pipe with evdev events).
 A fake Steam library (fake `HOME` with `.local/share/Steam/steamapps/...`) works for
 CLI tests. In a cloud session there is no display and no Steam: limit yourself to

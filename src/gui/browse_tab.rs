@@ -4,6 +4,7 @@ use super::nexus_get::{self, Want};
 use super::versions_prompt::{self, Pick};
 use super::{AppWindow, BrowseItem, FilterItem, PickItem, State, install_package};
 use crate::browse::{self, Facets, Filter, Listing, Match, Sort};
+use crate::thunderstore::Store;
 use crate::gamebanana;
 use crate::mods::{self, Source};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
@@ -82,6 +83,7 @@ fn similar_note(name: &str, from: Source) -> String {
         Source::Nexus => tr!("Similar to \"{name}\", installed from the Nexus", "Parecido com \"{name}\", instalado pelo Nexus"),
         Source::Thunderstore => tr!("Similar to \"{name}\", installed from Thunderstore", "Parecido com \"{name}\", instalado pela Thunderstore"),
         Source::GameBanana => tr!("Similar to \"{name}\", installed from GameBanana", "Parecido com \"{name}\", instalado pelo GameBanana"),
+        Source::Hexium => tr!("Similar to \"{name}\", installed from Hexium", "Parecido com \"{name}\", instalado pela Hexium"),
         Source::Unknown => tr!("Similar to \"{name}\", already installed", "Parecido com \"{name}\", já instalado"),
     }
 }
@@ -158,10 +160,11 @@ pub fn query_edited(ui: &AppWindow) {
 /// Sites available for the game, set when it is selected.
 pub fn on_select(ui: &AppWindow, state: &mut State) {
     let Some(g) = state.game() else { return };
-    let ts = crate::thunderstore::community_cached(&g.steam).is_some();
+    let ts = crate::thunderstore::community_cached(Store::Thunderstore, &g.steam).is_some();
     ui.set_has_nexus(true);
     ui.set_has_thunderstore(ts);
     find_on_gamebanana(ui, g);
+    find_on_hexium(ui, g);
     // BepInEx games live on Thunderstore more than on the Nexus.
     ui.set_browse_source(if ts && g.loader == crate::games::Loader::BepInEx { 2 } else { 1 });
     ui.set_browse_query(SharedString::new());
@@ -185,6 +188,20 @@ pub fn on_select(ui: &AppWindow, state: &mut State) {
 }
 
 /// Shows GameBanana when the game has mods there. The site is asked once per game.
+/// As above, in the games where the app knows what to do with a package.
+fn find_on_hexium(ui: &AppWindow, g: &crate::games::Game) {
+    let takes = crate::thunderstore::takes_packages(g);
+    ui.set_has_hexium(takes && crate::thunderstore::community_cached(Store::Hexium, &g.steam).is_some());
+    if !takes {
+        return;
+    }
+    let (weak, steam) = (ui.as_weak(), g.steam.clone());
+    std::thread::spawn(move || {
+        let there = crate::thunderstore::community_for(Store::Hexium, &steam).is_some();
+        let _ = weak.upgrade_in_event_loop(move |ui| ui.invoke_hexium_found(steam.appid as i32, there));
+    });
+}
+
 fn find_on_gamebanana(ui: &AppWindow, g: &crate::games::Game) {
     ui.set_has_gamebanana(gamebanana::there(g));
     let (weak, g) = (ui.as_weak(), g.clone());
@@ -321,10 +338,10 @@ pub fn search(ui: &AppWindow, state: &mut State) {
     std::thread::spawn(move || {
         let domain = game.nexus_domain();
         let found = match source {
-            2 => match crate::thunderstore::community_for(&game.steam) {
-                Some(c) => browse::ts_search(&c, &query, sort, adult, deprecated),
-                None => Err(anyhow::anyhow!("{}", tr!("This game is not on Thunderstore.", "Este jogo não está na Thunderstore."))),
-            },
+            2 | 4 => {
+                let store = if source == 4 { Store::Hexium } else { Store::Thunderstore };
+                crate::thunderstore::community_of(store, &game.steam).and_then(|c| browse::ts_search(store, &c, &query, sort, adult, deprecated))
+            }
             3 => gamebanana::search(&game, &query, sort, adult, deprecated),
             _ => browse::nexus_search(&domain, &query, &filter, adult).map(|(list, facets)| {
                 *FACETS.lock().unwrap_or_else(|e| e.into_inner()) = (domain.clone(), facets);

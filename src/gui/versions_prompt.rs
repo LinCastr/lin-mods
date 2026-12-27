@@ -95,8 +95,8 @@ fn ask_news(ui: &AppWindow, state: &State, id: &str) {
 pub fn again(ui: &AppWindow, state: &State, id: &str) {
     let Some(game) = state.game().cloned() else { return };
     let Some(m) = mods::list(&game).into_iter().find(|m| m.id == id) else { return };
-    let from = match (&m.ts_key, &m.nexus) {
-        (Some((ns, n)), _) => From::Package(PackageRef { namespace: ns.clone(), name: n.clone(), version: m.version.clone() }),
+    let from = match (m.package(), &m.nexus) {
+        (Some(p), _) => From::Package(PackageRef { version: m.version.clone(), ..p }),
         (_, Some(s)) => From::Nexus { source: s.clone(), whole: false },
         _ => return set_msg(ui, tr!("The app doesn't know where {} came from: install its file again.", "O app não sabe de onde veio {}: instale o arquivo dele de novo.", m.name), true),
     };

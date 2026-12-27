@@ -33,17 +33,15 @@ pub struct Version {
 
 /// Newest first.
 pub fn list(game: &Game, m: &Mod) -> Result<Vec<Version>> {
-    if let Some((ns, name)) = &m.ts_key {
-        let Some(community) = thunderstore::community_for(&game.steam) else {
-            bail!("{}", tr!("this game is not on Thunderstore", "este jogo não está na Thunderstore"));
-        };
-        return Ok(browse::ts_versions(&community, ns, name)?
+    if let Some(p) = m.package() {
+        let community = thunderstore::community_of(p.store, &game.steam)?;
+        return Ok(browse::ts_versions(&community, &p)?
             .into_iter()
             .map(|(number, date)| Version {
                 installed: m.version.as_deref() == Some(number.as_str()),
                 name: String::new(),
                 date,
-                from: From::Package(PackageRef { namespace: ns.clone(), name: name.clone(), version: Some(number.clone()) }),
+                from: From::Package(PackageRef { version: Some(number.clone()), ..p.clone() }),
                 kept: None,
                 number,
             })

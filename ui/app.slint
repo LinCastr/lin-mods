@@ -19,6 +19,7 @@ export global Theme {
     out property <color> nexus: #da8e35;
     out property <color> thunderstore: #23ffb0;
     out property <color> gamebanana: #f2d13c;
+    out property <color> hexium: #a26bf0;
     out property <length> radius: 6px;
 }
 
@@ -1185,10 +1186,10 @@ component ModRow inherits Rectangle {
                 max-width: self.preferred-width;
             }
             Image {
-                source: item.source == 1 ? @image-url("icons/nexus.svg") : item.source == 2 ? @image-url("icons/thunderstore.svg") : item.source == 3 ? @image-url("icons/gamebanana.svg") : @image-url("icons/unknown.svg");
+                source: item.source == 1 ? @image-url("icons/nexus.svg") : item.source == 2 ? @image-url("icons/thunderstore.svg") : item.source == 3 ? @image-url("icons/gamebanana.svg") : item.source == 4 ? @image-url("icons/hexium.svg") : @image-url("icons/unknown.svg");
                 width: 13px;
                 y: (parent.height - self.height) / 2;
-                colorize: item.source == 1 ? Theme.nexus : item.source == 2 ? Theme.thunderstore : item.source == 3 ? Theme.gamebanana : Theme.faint;
+                colorize: item.source == 1 ? Theme.nexus : item.source == 2 ? Theme.thunderstore : item.source == 3 ? Theme.gamebanana : item.source == 4 ? Theme.hexium : Theme.faint;
                 opacity: item.enabled ? (item.source == 0 ? 0.7 : 0.85) : 0.4;
             }
             if item.missing != "": Text {
@@ -3296,6 +3297,8 @@ export component AppWindow inherits Window {
     in-out property <int> game-tab;
     in property <bool> has-nexus;
     in property <bool> has-thunderstore;
+    in property <bool> has-hexium;
+    callback hexium-found(int, bool);
     in property <bool> has-gamebanana;
     callback gamebanana-found(int, bool);
     // 1 Nexus, 2 Thunderstore.
@@ -4397,6 +4400,16 @@ export component AppWindow inherits Window {
                         selected: root.browse-source == 2;
                         clicked => {
                             root.browse-source = 2;
+                            root.browse-search();
+                        }
+                    }
+                    if root.has-hexium: SourceButton {
+                        text: "Hexium";
+                        icon: @image-url("icons/hexium.svg");
+                        mark: Theme.hexium;
+                        selected: root.browse-source == 4;
+                        clicked => {
+                            root.browse-source = 4;
                             root.browse-search();
                         }
                     }

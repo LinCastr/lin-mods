@@ -197,7 +197,7 @@ pub fn merge(ui: &AppWindow, state: &State, name: String) {
 }
 
 fn by_code(g: &Game) -> bool {
-    crate::thunderstore::community_cached(&g.steam).is_some() && g.loader != crate::games::Loader::Files
+    crate::thunderstore::community_cached(crate::thunderstore::Store::Thunderstore, &g.steam).is_some() && g.loader != crate::games::Loader::Files
 }
 
 pub fn ask_name(ui: &AppWindow, name: &str) {

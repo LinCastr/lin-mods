@@ -1,5 +1,6 @@
 //! Main window.
 
+use crate::thunderstore::Store;
 use crate::games::{self, Game};
 use crate::{config, desktop, downloads, gamebanana, install, ipc, loaders, log, mods, nexus, steam, theme};
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
@@ -204,7 +205,8 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
     ui.set_vcrun_missing(crate::proton::wants_vcrun(g));
     let mut all = mods::list(g);
     saves_menu::watch(g, &all);
-    let community = crate::thunderstore::community_cached(&g.steam);
+    let community = |store| crate::thunderstore::community_cached(store, &g.steam);
+    let (on_thunderstore, on_hexium) = (community(Store::Thunderstore), community(Store::Hexium));
     ui.set_updatable(updatable(state, g, all.clone()).len() as i32);
     ui.set_pages_left(import_list::left(g.steam.appid) as i32);
     if ui.get_sort_desc() {
@@ -237,14 +239,18 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
                 .filter(|p| p.is_file())
                 .or_else(|| m.nexus_key.as_ref().map(|(d, id)| crate::meta::nexus_icon(d, *id)).filter(|p| p.is_file()));
             let icon = icon_path.map(|p| state.icon(&p)).unwrap_or_default();
+            let deprecated = m.package().map(|p| p.key());
             let nexus_id = m.nexus_key.as_ref().filter(|(d, _)| !gamebanana::is(d)).map(|(_, id)| id.to_string());
             ModItem {
                 selected: state.selection.ids.contains(&m.id),
                 has_icon: icon.size().width > 0,
                 icon,
-                page: match (&m.ts_key, &m.nexus_key, &community) {
-                    (Some((ns, n)), _, Some(c)) => crate::thunderstore::package_page(c, ns, n),
-                    (_, Some((d, id)), _) => nexus::mod_page(d, *id),
+                page: match (m.package(), &m.nexus_key) {
+                    (Some(p), _) => {
+                        let community = if p.store == Store::Hexium { &on_hexium } else { &on_thunderstore };
+                        community.as_ref().map(|c| crate::thunderstore::package_page(c, &p)).unwrap_or_default()
+                    }
+                    (_, Some((d, id))) => nexus::mod_page(d, *id),
                     _ => String::new(),
                 }
                 .into(),
@@ -257,11 +263,12 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
                     mods::Source::Nexus => 1,
                     mods::Source::Thunderstore => 2,
                     mods::Source::GameBanana => 3,
+                    mods::Source::Hexium => 4,
                 },
                 update: update.into(),
                 missing: missing.into(),
                 pinned,
-                deprecated: m.ts_key.as_ref().is_some_and(|(ns, n)| state.deprecated.contains(&format!("{ns}-{n}").to_lowercase())),
+                deprecated: deprecated.is_some_and(|p| state.deprecated.contains(&p)),
                 enabled: m.enabled,
                 queued: nexus_id.as_ref().is_some_and(|id| browse_tab::is_picked(state, id)),
                 nexus_id: nexus_id.unwrap_or_default().into(),
@@ -344,8 +351,8 @@ fn select(ui: &AppWindow, state: &mut State, i: usize) {
 
 /// Key of a mod in `State::updates`: its Thunderstore package or its Nexus ID.
 fn update_key(m: &mods::Mod) -> Option<String> {
-    match (&m.ts_key, &m.nexus_key) {
-        (Some((ns, n)), _) => Some(format!("ts:{}-{}", ns, n).to_lowercase()),
+    match (m.package(), &m.nexus_key) {
+        (Some(p), _) => Some(format!("ts:{}", p.key())),
         (_, Some((d, id))) if gamebanana::is(d) => Some(format!("gb:{id}")),
         // By its file: a page can have several, and only one of them a new version.
         (_, Some((_, id))) => Some(format!("nexus:{id}:{}", m.nexus.as_ref().map_or(0, |n| n.file_id))),
@@ -381,10 +388,7 @@ fn check_updates(ui: &AppWindow, state: &mut State, appid: u32, force: bool) {
     let steam = g.steam.clone();
     let list = mods::list(&g);
     let locals: Vec<PathBuf> = list.iter().filter_map(|m| m.icon_src.clone()).collect();
-    let packages: Vec<(String, Option<String>)> = list
-        .iter()
-        .filter_map(|m| m.ts_key.as_ref().map(|(ns, n)| (format!("{ns}-{n}").to_lowercase(), m.version.clone())))
-        .collect();
+    let packages: Vec<(crate::thunderstore::PackageRef, Option<String>)> = list.iter().filter_map(|m| Some((m.package()?, m.version.clone()))).collect();
     let bananas: Vec<(u64, Option<String>, Option<u64>)> = list
         .iter()
         .filter(|m| m.source == mods::Source::GameBanana)
@@ -400,15 +404,15 @@ fn check_updates(ui: &AppWindow, state: &mut State, appid: u32, force: bool) {
             ping(&weak, "{}".into());
         }
         let mut found = serde_json::Map::new();
-        if !packages.is_empty()
-            && let Some(c) = crate::thunderstore::community_for(&steam)
-        {
-            for full in crate::browse::ts_deprecated(&c).unwrap_or_default().into_iter().filter(|p| packages.iter().any(|(full, _)| full == p)) {
+        for store in [Store::Thunderstore, Store::Hexium] {
+            let here: Vec<_> = packages.iter().filter(|(p, _)| p.store == store).map(|(p, local)| (p.key(), local)).collect();
+            let Some(c) = Some(()).filter(|()| !here.is_empty()).and_then(|()| crate::thunderstore::community_for(store, &steam)) else { continue };
+            for full in crate::browse::ts_deprecated(store, &c).unwrap_or_default().into_iter().filter(|p| here.iter().any(|(full, _)| full == p)) {
                 found.insert(format!("old:{full}"), "".into());
             }
-            match crate::browse::ts_latest(&c) {
+            match crate::browse::ts_latest(store, &c) {
                 Ok(latest) => {
-                    for (full, local) in &packages {
+                    for (full, local) in &here {
                         if let (Some(remote), Some(local)) = (latest.get(full), local)
                             && nexus::is_newer(remote, local)
                         {
@@ -416,7 +420,7 @@ fn check_updates(ui: &AppWindow, state: &mut State, appid: u32, force: bool) {
                         }
                     }
                 }
-                Err(e) => log::line(&format!("thunderstore {c}: {e:#}")),
+                Err(e) => log::line(&format!("{} {c}: {e:#}", store.label())),
             }
         }
         if !bananas.is_empty() {
@@ -967,12 +971,12 @@ fn handle_thunderstore(ui: &AppWindow, state: &State, url: &str) {
         Ok(r) => r,
         Err(e) => return set_msg(ui, tr!("Thunderstore link: {e:#}", "Link da Thunderstore: {e:#}"), true),
     };
-    log::line(&format!("received thunderstore {}", r.full_name()));
+    log::line(&format!("received package {}", r.versioned()));
     let mut games = state.games.clone();
     if let Some(i) = state.current {
         games.swap(0, i);
     }
-    set_progress(ui, tr!("Looking up {} on Thunderstore…", "Procurando {} na Thunderstore…", r.full_name()));
+    set_progress(ui, tr!("Looking up {} on {}…", "Procurando {} no site {}…", r.full_name(), r.store.label()));
     install_package(ui, r, None, games, false);
 }
 
@@ -1010,7 +1014,7 @@ fn install_package(ui: &AppWindow, r: crate::thunderstore::PackageRef, known: Op
                     } else {
                         tr!("Installed in {game_name}: {}", "Instalado em {game_name}: {}", rec.name)
                     };
-                    let twin = twin_warning(game, &rec.name, mods::Source::Thunderstore);
+                    let twin = twin_warning(game, &rec.name, r.store.source());
                     match recs.iter().find_map(|r| r.warning.clone()).or(twin) {
                         Some(w) => finish(&weak, appid, tr!("{msg}, but {w}", "{msg}, mas {w}"), true),
                         None => finish(&weak, appid, msg, false),
@@ -1117,6 +1121,7 @@ fn twin_warning(game: &Game, installed_name: &str, from: mods::Source) -> Option
         mods::Source::Nexus => tr!("\"{name}\" from the Nexus is also installed: keep only one", "o \"{name}\" do Nexus também está instalado: deixe só um"),
         mods::Source::Thunderstore => tr!("\"{name}\" from Thunderstore is also installed: keep only one", "o \"{name}\" da Thunderstore também está instalado: deixe só um"),
         mods::Source::GameBanana => tr!("\"{name}\" from GameBanana is also installed: keep only one", "o \"{name}\" do GameBanana também está instalado: deixe só um"),
+        mods::Source::Hexium => tr!("\"{name}\" from Hexium is also installed: keep only one", "o \"{name}\" da Hexium também está instalado: deixe só um"),
         mods::Source::Unknown => tr!("\"{name}\" is also installed: keep only one", "o \"{name}\" também está instalado: deixe só um"),
     })
 }
@@ -2112,11 +2117,8 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
             let Some(ui) = weak.upgrade() else { return };
             let Some(g) = state.borrow().game().cloned() else { return };
             let Some(m) = mods::list(&g).into_iter().find(|m| m.id == id.as_str()) else { return };
-            match (&m.ts_key, &m.nexus_key) {
-                (Some((ns, n)), _) => {
-                    let r = crate::thunderstore::PackageRef { namespace: ns.clone(), name: n.clone(), version: None };
-                    install_packages(&ui, g, vec![r], true);
-                }
+            match m.package() {
+                Some(r) => install_packages(&ui, g, vec![r], true),
                 _ => {
                     if let Some(want) = nexus_want(&m) {
                         // With a page to click on, it waits for the others.
@@ -2142,7 +2144,7 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
             }
             let refs: Vec<_> = packages
                 .into_iter()
-                .filter_map(|m| m.ts_key.map(|(ns, n)| crate::thunderstore::PackageRef { namespace: ns, name: n, version: None }))
+                .filter_map(|m| m.package())
                 .collect();
             if !refs.is_empty() {
                 install_packages(&ui, g, refs, true);
@@ -2290,6 +2292,16 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
                 && state.borrow().game().is_some_and(|g| g.steam.appid == appid as u32)
             {
                 ui.set_has_gamebanana(there);
+            }
+        });
+    }
+    {
+        let (weak, state) = (ui.as_weak(), state.clone());
+        ui.on_hexium_found(move |appid, there| {
+            if let Some(ui) = weak.upgrade()
+                && state.borrow().game().is_some_and(|g| g.steam.appid == appid as u32)
+            {
+                ui.set_has_hexium(there);
             }
         });
     }

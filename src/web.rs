@@ -18,7 +18,9 @@ use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering::Relaxed};
 const WEBKIT: &CStr = c"libwebkit2gtk-4.1.so.0";
 const SITE: &str = "https://www.nexusmods.com/";
 /// Other sites with pages of mods. To read: files come from the Nexus only.
-const OTHERS: &[&str] = &["https://thunderstore.io/", "https://gamebanana.com/"];
+fn is_other(page: &str) -> bool {
+    page.starts_with("https://gamebanana.com/") || crate::thunderstore::is_page(page)
+}
 /// Before the address of a page that is only to be read.
 const READ: char = '?';
 
@@ -105,7 +107,7 @@ pub fn show(page: &str, wayland: Option<&std::ffi::OsString>) -> bool {
 pub fn read(page: &str, wayland: Option<&std::ffi::OsString>) -> bool {
     let page = match page.strip_prefix(SITE) {
         Some(rest) => format!("{}{rest}", site()),
-        None if OTHERS.iter().any(|s| page.starts_with(s)) => page.into(),
+        None if is_other(page) => page.into(),
         None => return false,
     };
     ask(format!("{READ}{page}"), wayland)
@@ -247,7 +249,7 @@ unsafe extern "C" fn on_destination(download: P, suggested: *const c_char, _: P)
         let host = from.split("://").nth(1).and_then(|r| r.split(['/', '?']).next()).unwrap_or_default().to_string();
         crate::log::line(&format!("a file of {host} was refused in the app's window"));
         let page = text(c!(webkit_web_view_get_uri(VIEW.load(Relaxed) => P) -> *const c_char));
-        say(match OTHERS.iter().any(|s| page.starts_with(s)) {
+        say(match is_other(&page) {
             true => tr!("Not downloaded: install this one from linmods' Browse tab", "Não baixado: instale este pela aba Navegar do linmods"),
             false => tr!("Not downloaded: the file is from {host}, not from the Nexus", "Não baixado: o arquivo é de {host}, não do Nexus"),
         });
@@ -496,7 +498,7 @@ fn clean() {
 /// Does this window open the page?
 fn takes(page: &str) -> bool {
     match page.strip_prefix(READ) {
-        Some(p) => p.starts_with(&site()) || OTHERS.iter().any(|s| p.starts_with(s)),
+        Some(p) => p.starts_with(&site()) || is_other(p),
         None => page.starts_with(&site()),
     }
 }
@@ -612,6 +614,7 @@ mod tests {
         for bad in ["https://github.com/a/b", "https://gamebanana.com.example.org/mods/1", "http://thunderstore.io/", "file:///etc/passwd", "?https://gamebanana.com/mods/1"] {
             assert!(!read(bad, None), "{bad}");
         }
+        assert!(takes("?https://valheim.hexium.gg/mods/A/B") && !takes("?https://hexium.gg.example.org/mods/A/B"));
         assert!(takes("?https://gamebanana.com/mods/1") && takes("?https://www.nexusmods.com/a/mods/1") && takes("https://www.nexusmods.com/a/mods/1"));
         // Only the Nexus has pages to download from here.
         assert!(!takes("https://gamebanana.com/mods/1") && !takes("?https://example.com/") && !takes("??https://gamebanana.com/"));

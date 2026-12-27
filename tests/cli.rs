@@ -67,6 +67,7 @@ impl Home {
             .env("LANG", "C")
             // Nothing here talks to the real site.
             .env("LINMODS_THUNDERSTORE", "http://127.0.0.1:9")
+            .env("LINMODS_HEXIUM", "http://127.0.0.1:9")
             .env("LINMODS_GITHUB", "http://127.0.0.1:9");
         c
     }
@@ -989,7 +990,8 @@ fn serve(files: Vec<(String, Vec<u8>)>) -> String {
             lines.for_each(drop);
             let text = |b: &Vec<u8>| std::str::from_utf8(b).map_or_else(|_| b.clone(), |t| t.replace("BASE", &base).into_bytes());
             let body = files.iter().find(|(p, _)| *p == path).map(|(_, b)| text(b)).unwrap_or_default();
-            let _ = s.write_all(format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).as_bytes());
+            let status = if body == b"404" { "404 Not Found" } else { "200 OK" };
+            let _ = s.write_all(format!("HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).as_bytes());
             let _ = s.write_all(&body);
         }
     });
@@ -2629,7 +2631,7 @@ fn online(h: &Home, at: Vec<(String, Vec<u8>)>, args: &[&str]) -> (bool, String)
         .env("PATH", std::env::var("PATH").unwrap_or_default())
         .env("LANG", "C")
         .env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent")
-        .envs(["LINMODS_NEXUS_API", "LINMODS_GAMEBANANA", "LINMODS_WABBAJACK", "LINMODS_GITHUB", "LINMODS_THUNDERSTORE", "LINMODS_DOTNET", "LINMODS_RELOADED_PACKAGES"].map(|k| (k, at_all.clone())))
+        .envs(["LINMODS_NEXUS_API", "LINMODS_GAMEBANANA", "LINMODS_WABBAJACK", "LINMODS_GITHUB", "LINMODS_THUNDERSTORE", "LINMODS_HEXIUM", "LINMODS_DOTNET", "LINMODS_RELOADED_PACKAGES"].map(|k| (k, at_all.clone())))
         .output()
         .unwrap();
     let text = String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
@@ -3728,4 +3730,58 @@ fn skyrims_folders_answer_in_any_case() {
     assert_eq!(links().len(), 4);
     h.ok(&["restore", "489830"]);
     assert!(links().is_empty() && !g.join("Data/Textures").exists() && g.join("Data/Skyrim.esm").is_file());
+}
+
+/// Hexium answers like Thunderstore. Each mod remembers which of the two it is from.
+#[test]
+fn hexium_is_another_store() {
+    let h = Home::new("hexium");
+    let g = h.game(892970, "Valheim", &["BepInEx/core/BepInEx.dll", "valheim.exe"]);
+    let file = |n: &str, version: &str| {
+        let manifest = format!(r#"{{"name":"{n}","version_number":"{version}","dependencies":[]}}"#);
+        fs::read(h.zip(&format!("{n}{version}.zip"), &[("manifest.json", &manifest), (&format!("{n}.dll"), version)])).unwrap()
+    };
+    let package = |ns: &str, n: &str, version: &str, needs: &str| {
+        format!(r#"{{"namespace":"{ns}","name":"{n}","version_number":"{version}","download_url":"BASE/files/{n}.zip","dependencies":[{needs}]}}"#)
+    };
+    let latest = |ns: &str, n: &str, version: &str, needs: &str| (format!("/api/experimental/package/{ns}/{n}/"), format!(r#"{{"latest":{}}}"#, package(ns, n, version, needs)).into_bytes());
+    let hexium = |version: &str| {
+        let row = |ns: &str, n: &str| format!(r#"{{"owner":"{ns}","name":"{n}","categories":[],"versions":[{{"version_number":"{version}","description":"","downloads":3,"dependencies":[]}}]}}"#);
+        // Of the size that Valheim's list really has.
+        serve(vec![
+            ("/api/experimental/community/".into(), br#"{"results":[{"identifier":"valheim","name":"Valheim"}]}"#.to_vec()),
+            ("/c/valheim/api/v1/package/".into(), format!("[{}]{}", row("The-Owner", "Boats"), " ".repeat(11 << 20)).into_bytes()),
+            latest("The-Owner", "Boats", version, r#""denikson-BepInExPack_Valheim-5.4.2202","Lib-Sails-1.0.0""#),
+            ("/api/experimental/package/Lib/Sails/".into(), b"404".to_vec()),
+            ("/files/Boats.zip".into(), file("Boats", version)),
+        ])
+    };
+    let schema = r#"{"games":{"valheim":{"distributions":[{"platform":"steam","identifier":"892970"}]}}}"#;
+    let thunderstore = serve(vec![
+        ("/api/experimental/schema/dev/latest/".into(), schema.into()),
+        ("/c/valheim/api/v1/package/".into(), b"[]".to_vec()),
+        latest("Lib", "Sails", "1.1.0", ""),
+        ("/files/Sails.zip".into(), file("Sails", "1.1.0")),
+    ]);
+    let run = |hexium: &str, args: &[&str]| {
+        let out = h.command(args).env("LINMODS_THUNDERSTORE", &thunderstore).env("LINMODS_HEXIUM", hexium).output().unwrap();
+        String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr)
+    };
+    let one = hexium("1.0.0");
+    assert!(run(&one, &["search", "892970", "hexium", "boat"]).contains("Boats 1.0.0 — The-Owner"));
+    // The library is only on Thunderstore.
+    let out = run(&one, &["ts", "install", "892970", "hexium:The-Owner-Boats"]);
+    let recs = h.records(892970);
+    let of = |i: usize| (recs["mods"][i]["thunderstore"]["name"].clone(), recs["mods"][i]["thunderstore"]["store"].clone());
+    assert_eq!((of(0), of(1)), (("Sails".into(), "thunderstore".into()), ("Boats".into(), "hexium".into())), "{out}\n{recs}");
+    assert!(g.join("BepInEx/plugins/The-Owner-Boats/Boats.dll").is_file());
+    assert!(run(&one, &["search", "892970", "hexium"]).contains("[installed]"));
+    assert!(run(&one, &["mods", "892970", "--text"]).contains("https://valheim.hexium.gg/mods/The-Owner/Boats"));
+
+    fs::remove_dir_all(h.0.join(".cache/linmods/hexium")).unwrap();
+    let out = run(&hexium("1.2.0"), &["search", "892970", "hexium"]);
+    assert!(out.contains("[update]"), "{out}");
+    // The same name on Thunderstore is another mod.
+    let out = run(&one, &["ts", "install", "892970", "The-Owner-Boats"]);
+    assert!(out.contains("not a Thunderstore package"), "{out}");
 }

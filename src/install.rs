@@ -1289,7 +1289,7 @@ fn install_from(
         let version = crate::mods::json_field(&m, "version_number").unwrap_or_default();
         let (folder, source) = match crate::thunderstore::PackageRef::parse(&file_stem) {
             Ok(r) if r.name.eq_ignore_ascii_case(&pkg_name) => {
-                let source = TsSource { namespace: r.namespace.clone(), name: r.name.clone(), version };
+                let source = TsSource { namespace: r.namespace.clone(), name: r.name.clone(), version, store: r.store };
                 (r.full_name(), Some(source))
             }
             _ => (pkg_name.clone(), None),

@@ -1,11 +1,13 @@
-//! Searching mods on the Nexus (GraphQL API v2, no key needed) and on Thunderstore (the
-//! community's package list, cached for an hour), and spotting mods already installed
+//! Searching mods on the Nexus (GraphQL API v2, no key needed), on Thunderstore and on Hexium
+//! (the community's package list, cached for an hour), and spotting mods already installed
 //! from the other site.
 
 use crate::mods::{Mod, Source};
+use crate::thunderstore::{PackageRef, Store};
 use anyhow::{Context, Result, anyhow};
 use std::collections::HashMap;
 use std::fs;
+use std::io::Read;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -20,7 +22,7 @@ pub enum Sort {
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct Listing {
     pub source: Option<Source>,
-    /// Nexus mod ID, or Thunderstore "Namespace-Name".
+    /// Nexus mod ID, or a package as `PackageRef::parse` reads it.
     pub id: String,
     pub namespace: String,
     pub name: String,
@@ -180,34 +182,34 @@ struct TsPackage {
 type TsCache = HashMap<String, (Instant, Vec<TsPackage>)>;
 static TS_CACHE: Mutex<Option<TsCache>> = Mutex::new(None);
 
-fn ts_cache_file(community: &str) -> std::path::PathBuf {
-    std::env::var_os("XDG_CACHE_HOME")
-        .map(std::path::PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .unwrap_or_else(|| crate::steam::home().join(".cache"))
-        .join(format!("linmods/thunderstore/{community}-packages.json"))
+fn ts_cache_file(store: Store, community: &str) -> std::path::PathBuf {
+    store.cache_dir().join(format!("{community}-packages.json"))
 }
 
 /// The community's whole package list: memory, then disk (an hour), then the site.
-fn ts_packages(community: &str) -> Result<Vec<TsPackage>> {
+fn ts_packages(store: Store, community: &str) -> Result<Vec<TsPackage>> {
     const TTL: Duration = Duration::from_secs(3600);
-    if let Some((t, list)) = TS_CACHE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|m| m.get(community))
+    let key = format!("{}/{community}", store.label());
+    if let Some((t, list)) = TS_CACHE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|m| m.get(&key))
         && t.elapsed() < TTL
     {
         return Ok(list.clone());
     }
-    let file = ts_cache_file(community);
+    let file = ts_cache_file(store, community);
     let fresh = fs::metadata(&file).and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|e| e < TTL));
     let text = match fresh {
         true => fs::read_to_string(&file)?,
         false => {
-            let url = format!("https://thunderstore.io/c/{community}/api/v1/package/");
-            let text = agent()
+            let url = format!("{}/c/{community}/api/v1/package/", store.site());
+            let list = agent()
                 .get(&url)
                 .call()
                 .map_err(|e| anyhow!(e.to_string()))
-                .context(tr!("couldn't reach Thunderstore", "falha ao falar com a Thunderstore"))?
-                .into_string()?;
+                .with_context(|| crate::thunderstore::unreachable(store))?
+                .into_reader();
+            // Valheim's has 24 MB, more than `into_string` takes.
+            let mut text = String::new();
+            list.take(256 << 20).read_to_string(&mut text)?;
             if let Some(dir) = file.parent() {
                 let _ = fs::create_dir_all(dir);
             }
@@ -215,17 +217,17 @@ fn ts_packages(community: &str) -> Result<Vec<TsPackage>> {
             text
         }
     };
-    let list = parse_ts(community, &text)?;
+    let list = parse_ts(store, community, &text)?;
     TS_CACHE
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .get_or_insert_with(HashMap::new)
-        .insert(community.to_string(), (Instant::now(), list.clone()));
+        .insert(key, (Instant::now(), list.clone()));
     Ok(list)
 }
 
-fn parse_ts(community: &str, text: &str) -> Result<Vec<TsPackage>> {
-    let v: serde_json::Value = serde_json::from_str(text).context("Thunderstore")?;
+fn parse_ts(store: Store, community: &str, text: &str) -> Result<Vec<TsPackage>> {
+    let v: serde_json::Value = serde_json::from_str(text).context(store.label())?;
     let s = |n: &serde_json::Value, k: &str| n[k].as_str().unwrap_or("").trim().to_string();
     Ok(v.as_array()
         .into_iter()
@@ -233,7 +235,7 @@ fn parse_ts(community: &str, text: &str) -> Result<Vec<TsPackage>> {
         .filter_map(|p| {
             let latest = p["versions"].as_array()?.first()?;
             let (ns, name) = (s(p, "owner"), s(p, "name"));
-            let r = crate::thunderstore::PackageRef { namespace: ns.clone(), name: name.clone(), version: None };
+            let r = PackageRef { namespace: ns.clone(), name: name.clone(), version: None, store };
             let categories: Vec<String> = p["categories"].as_array().into_iter().flatten().filter_map(|c| c.as_str().map(str::to_lowercase)).collect();
             // Loader packs, modpacks and r2modman itself are not mods to install here.
             if crate::thunderstore::is_loader_pack(&r) || categories.iter().any(|c| c == "modpacks") || r.full_name() == "ebkr-r2modman" {
@@ -244,15 +246,15 @@ fn parse_ts(community: &str, text: &str) -> Result<Vec<TsPackage>> {
                 .as_array()
                 .into_iter()
                 .flatten()
-                .filter_map(|d| crate::thunderstore::PackageRef::parse(d.as_str()?).ok())
+                .filter_map(|d| PackageRef::parse(d.as_str()?).ok())
                 .filter(|d| !crate::thunderstore::is_loader_pack(d))
                 .map(|d| d.full_name())
                 .collect();
             Some(TsPackage {
                 listing: Listing {
-                    source: Some(Source::Thunderstore),
-                    id: format!("{ns}-{name}"),
-                    page: crate::thunderstore::package_page(community, &ns, &name),
+                    source: Some(store.source()),
+                    id: r.versioned(),
+                    page: crate::thunderstore::package_page(community, &r),
                     name: name.replace('_', " "),
                     author: ns.clone(),
                     namespace: ns,
@@ -272,26 +274,26 @@ fn parse_ts(community: &str, text: &str) -> Result<Vec<TsPackage>> {
         .collect())
 }
 
-/// Latest version of every package in the community: "namespace-name" (lowercase) → version.
-pub fn ts_latest(community: &str) -> Result<HashMap<String, String>> {
-    Ok(ts_packages(community)?
+/// Latest version of every package in the community, by `PackageRef::key`.
+pub fn ts_latest(store: Store, community: &str) -> Result<HashMap<String, String>> {
+    Ok(ts_packages(store, community)?
         .into_iter()
         .map(|p| (p.listing.id.to_lowercase(), p.listing.version))
         .collect())
 }
 
 /// The packages of the community that their authors marked as deprecated, as above.
-pub fn ts_deprecated(community: &str) -> Result<Vec<String>> {
-    Ok(ts_packages(community)?.into_iter().filter(|p| p.deprecated).map(|p| p.listing.id.to_lowercase()).collect())
+pub fn ts_deprecated(store: Store, community: &str) -> Result<Vec<String>> {
+    Ok(ts_packages(store, community)?.into_iter().filter(|p| p.deprecated).map(|p| p.listing.id.to_lowercase()).collect())
 }
 
 /// Every version of a package and when it came out (Unix time), newest first.
-pub fn ts_versions(community: &str, ns: &str, name: &str) -> Result<Vec<(String, u64)>> {
-    ts_packages(community)?;
-    let v: serde_json::Value = serde_json::from_str(&fs::read_to_string(ts_cache_file(community))?)?;
+pub fn ts_versions(community: &str, r: &PackageRef) -> Result<Vec<(String, u64)>> {
+    ts_packages(r.store, community)?;
+    let v: serde_json::Value = serde_json::from_str(&fs::read_to_string(ts_cache_file(r.store, community))?)?;
     let same = |p: &serde_json::Value, k: &str, v: &str| p[k].as_str().is_some_and(|x| x.eq_ignore_ascii_case(v));
-    let pkg = v.as_array().into_iter().flatten().find(|p| same(p, "owner", ns) && same(p, "name", name));
-    let pkg = pkg.with_context(|| tr!("package not found on Thunderstore", "pacote não encontrado na Thunderstore"))?;
+    let pkg = v.as_array().into_iter().flatten().find(|p| same(p, "owner", &r.namespace) && same(p, "name", &r.name));
+    let pkg = pkg.with_context(|| crate::thunderstore::not_found(r.store))?;
     let version = |v: &serde_json::Value| Some((v["version_number"].as_str()?.to_string(), unix_time(v["date_created"].as_str().unwrap_or_default())));
     Ok(pkg["versions"].as_array().into_iter().flatten().filter_map(version).collect())
 }
@@ -307,9 +309,9 @@ fn unix_time(s: &str) -> u64 {
     u64::try_from(days * 86400).unwrap_or(0)
 }
 
-pub fn ts_search(community: &str, query: &str, sort: Sort, adult: bool, deprecated: bool) -> Result<Vec<Listing>> {
+pub fn ts_search(store: Store, community: &str, query: &str, sort: Sort, adult: bool, deprecated: bool) -> Result<Vec<Listing>> {
     let q = normalize(query);
-    let mut list: Vec<TsPackage> = ts_packages(community)?
+    let mut list: Vec<TsPackage> = ts_packages(store, community)?
         .into_iter()
         .filter(|p| (adult || !p.adult) && (deprecated || !p.deprecated))
         .filter(|p| q.is_empty() || normalize(&p.listing.name).contains(&q) || normalize(&p.listing.author).contains(&q))
@@ -355,7 +357,7 @@ pub fn match_installed(l: &Listing, installed: &[Mod]) -> Match {
     let same = installed.iter().find(|m| match l.source {
         Some(Source::Nexus) => m.nexus_key.as_ref().is_some_and(|(d, id)| !crate::gamebanana::is(d) && id.to_string() == l.id),
         Some(Source::GameBanana) => m.nexus_key.as_ref().is_some_and(|(d, id)| crate::gamebanana::is(d) && id.to_string() == l.id),
-        Some(Source::Thunderstore) => m.ts_key.as_ref().is_some_and(|(ns, n)| format!("{ns}-{n}").eq_ignore_ascii_case(&l.id)),
+        Some(Source::Thunderstore | Source::Hexium) => m.package().is_some_and(|p| p.key() == l.id.to_lowercase()),
         Some(Source::Unknown) | None => false,
     });
     if let Some(m) = same {
@@ -427,8 +429,14 @@ mod tests {
           {"owner":"BepInEx","name":"BepInExPack_PEAK","categories":[],"versions":[{"version_number":"5","downloads":1}]},
           {"owner":"C","name":"Old","categories":[],"is_deprecated":true,"versions":[{"version_number":"1","downloads":99}]}
         ]"#;
-        let list = parse_ts("peak", text).unwrap();
+        let list = parse_ts(Store::Thunderstore, "peak", text).unwrap();
         assert_eq!(list.len(), 2, "loader pack skipped");
+        let same = &parse_ts(Store::Hexium, "peak", text).unwrap()[0].listing;
+        assert_eq!((same.id.as_str(), same.page.as_str()), ("hexium:A-Cool_Mod", "https://peak.hexium.gg/mods/A/Cool_Mod"));
+        let mut here = installed("Cool Mod", Source::Thunderstore);
+        (here.ts_key, here.version) = (Some(("A".into(), "Cool_Mod".into())), Some("1.1.0".into()));
+        assert_eq!(match_installed(&list[0].listing, std::slice::from_ref(&here)), Match::Installed { newer: false });
+        assert_eq!(match_installed(same, &[here]), Match::Similar { name: "Cool Mod".into(), from: Source::Thunderstore });
         let cool = &list[0].listing;
         assert_eq!((cool.id.as_str(), cool.name.as_str(), cool.downloads), ("A-Cool_Mod", "Cool Mod", 15));
         assert_eq!(cool.deps, ["B-Lib"]);

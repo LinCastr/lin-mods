@@ -165,7 +165,7 @@ the game would only be modded when started by the app, and not from Steam.
 
 ## What it asks the internet for
 
-The Nexus, Thunderstore and GameBanana, for what you search, install and check (GameBanana is asked once per
+The Nexus, Thunderstore, GameBanana and Hexium, for what you search, install and check (GameBanana is asked once per
 game, by its name, if it has mods for it); smapi.io, for SMAPI mods; GitHub, for the app, the mod loaders, the
 tools and Wabbajack lists you choose to download, the mods that the ones for Reloaded-II need (or Reloaded-II's own site,
 when they aren't there), LOOT's lists and the list of games (once a day, with the

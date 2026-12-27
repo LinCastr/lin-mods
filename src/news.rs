@@ -10,13 +10,13 @@ const LONG: usize = 400;
 
 /// The lines, the newest version first. Empty: the author wrote nothing.
 pub fn since(m: &Mod, newest: Option<&str>) -> Result<Vec<String>> {
-    let lines = match (&m.ts_key, &m.nexus) {
-        (Some((ns, name)), _) => {
+    let lines = match (m.package(), &m.nexus) {
+        (Some(p), _) => {
             let version = match newest {
                 Some(v) => v.to_string(),
-                None => thunderstore::latest(ns, name)?,
+                None => thunderstore::fetch(&p)?.version,
             };
-            thunderstore::changelog(ns, name, &version)?.map(|t| from_text(&t, m.version.as_deref().unwrap_or_default())).unwrap_or_default()
+            thunderstore::changelog(&p, &version)?.map(|t| from_text(&t, m.version.as_deref().unwrap_or_default())).unwrap_or_default()
         }
         (_, Some(s)) if !gamebanana::is(&s.domain) => nexus::changes(&s.domain, s.mod_id, s.file_id)?,
         _ => bail!("{}", tr!("the site of this mod doesn't say", "o site deste mod não diz")),

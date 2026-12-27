@@ -15,6 +15,7 @@ pub enum Source {
     Nexus,
     Thunderstore,
     GameBanana,
+    Hexium,
 }
 
 impl Source {
@@ -42,6 +43,16 @@ pub struct Mod {
     pub source: Source,
     /// Thunderstore package (namespace, name): from the record or the r2modman folder name.
     pub ts_key: Option<(String, String)>,
+}
+
+impl Mod {
+    /// Where to get it again, when it came as a package. Without the version.
+    pub fn package(&self) -> Option<crate::thunderstore::PackageRef> {
+        use crate::thunderstore::{PackageRef, Store};
+        let (namespace, name) = self.ts_key.clone()?;
+        let store = if self.source == Source::Hexium { Store::Hexium } else { Store::Thunderstore };
+        Some(PackageRef { namespace, name, version: None, store })
+    }
 }
 
 #[cfg(test)]
@@ -320,14 +331,18 @@ fn list_records(game: &Game) -> Vec<Mod> {
         .into_iter()
         .map(|r| Mod {
             id: id_of(&r),
-            version: r.nexus.as_ref().and_then(|n| n.version.clone()),
+            version: r.nexus.as_ref().and_then(|n| n.version.clone()).or_else(|| r.thunderstore.as_ref().map(|t| t.version.clone())),
             author: None,
             enabled: r.off.is_none(),
             nexus_key: r.nexus.as_ref().map(|n| (n.domain.clone(), n.mod_id)),
             smapi_nexus_id: None,
             icon_src: None,
-            source: r.nexus.as_ref().map_or(Source::Unknown, |n| Source::of(&n.domain)),
-            ts_key: None,
+            source: match (&r.thunderstore, &r.nexus) {
+                (Some(t), _) => t.store.source(),
+                (_, Some(n)) => Source::of(&n.domain),
+                _ => Source::Unknown,
+            },
+            ts_key: r.thunderstore.map(|t| (t.namespace, t.name)),
             nexus: r.nexus,
             name: r.name,
         })
@@ -359,6 +374,7 @@ pub fn list(game: &Game) -> Vec<Mod> {
             }
             if let Some(t) = &r.thunderstore {
                 m.ts_key = Some((t.namespace.clone(), t.name.clone()));
+                m.source = t.store.source();
                 m.version = m.version.take().or(Some(t.version.clone()));
             }
         }
@@ -369,7 +385,7 @@ pub fn list(game: &Game) -> Vec<Mod> {
             m.nexus_key = m.smapi_nexus_id.map(|id| (domain.clone(), id));
         }
         m.source = if m.ts_key.is_some() {
-            Source::Thunderstore
+            if m.source == Source::Hexium { Source::Hexium } else { Source::Thunderstore }
         } else if let Some((domain, _)) = &m.nexus_key {
             Source::of(domain)
         } else {
@@ -596,11 +612,11 @@ pub fn prefer(game: &Game, name: &str, over: &str) -> Result<usize> {
 /// other mod uses. A mod without a record (installed by hand): only its own unit.
 /// The mods that are on, one per line with version and page, to paste somewhere.
 pub fn as_text(g: &Game) -> String {
-    let community = crate::thunderstore::community_for(&g.steam);
     let line = |m: Mod| {
-        let page = match (&m.ts_key, &m.nexus_key, &community) {
-            (Some((ns, n)), _, Some(c)) => crate::thunderstore::package_page(c, ns, n),
-            (_, Some((d, id)), _) => crate::nexus::mod_page(d, *id).trim_end_matches("?tab=files").to_string(),
+        let package = m.package().and_then(|p| Some(crate::thunderstore::package_page(&crate::thunderstore::community_for(p.store, &g.steam)?, &p)));
+        let page = match (package, &m.nexus_key) {
+            (Some(page), _) => page,
+            (_, Some((d, id))) => crate::nexus::mod_page(d, *id).trim_end_matches("?tab=files").to_string(),
             _ => String::new(),
         };
         [m.name, m.version.unwrap_or_default(), page].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" ")

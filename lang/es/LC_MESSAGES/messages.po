@@ -27,9 +27,6 @@ msgstr "no se pudo conectar con Nexus"
 msgid "couldn't reach Thunderstore"
 msgstr "no se pudo conectar con Thunderstore"
 
-msgid "package not found on Thunderstore"
-msgstr "no se encontró el paquete en Thunderstore"
-
 msgid "collection not found on the Nexus"
 msgstr "no se encontró la colección en Nexus"
 
@@ -300,9 +297,6 @@ msgstr "{}: {e:#} (el archivo se guardó en {})"
 msgid "Thunderstore link: {e:#}"
 msgstr "Enlace de Thunderstore: {e:#}"
 
-msgid "Looking up {} on Thunderstore…"
-msgstr "Buscando {} en Thunderstore…"
-
 msgid "{} is not for any of the detected games with BepInEx or MelonLoader."
 msgstr "{} no es para ninguno de los juegos con BepInEx o MelonLoader detectados."
 
@@ -512,9 +506,6 @@ msgstr "Parecido a \"{name}\", ya instalado"
 
 msgid "Also installs {n}: {}"
 msgstr "También instala {n}: {}"
-
-msgid "This game is not on Thunderstore."
-msgstr "Este juego no está en Thunderstore."
 
 msgid "Search failed: {err}"
 msgstr "Falló la búsqueda: {err}"
@@ -1137,9 +1128,6 @@ msgstr "No hay ningún juego de Unity sin cargador."
 msgid "Proton still has to be told to load it: {e:#}. Then run `linmods fix`."
 msgstr "Todavía falta decirle a Proton que lo cargue: {e:#}. Después ejecuta `linmods fix`."
 
-msgid "this game is not on Thunderstore"
-msgstr "este juego no está en Thunderstore"
-
 msgid "No missing dependencies."
 msgstr "No falta ninguna dependencia."
 
@@ -1343,9 +1331,6 @@ msgstr "Thunderstore no dio ningún código"
 
 msgid "this profile is for another game ({})"
 msgstr "este perfil es para otro juego ({})"
-
-msgid "the app doesn't install Thunderstore packages in this game"
-msgstr "la aplicación no instala paquetes de Thunderstore en este juego"
 
 msgid "this profile is for another game ({theirs})"
 msgstr "este perfil es para otro juego ({theirs})"
@@ -2420,3 +2405,24 @@ msgstr "la app está buscando un mod con problemas: responde o detente antes"
 
 msgid "The mods are off until the game closes."
 msgstr "Los mods están desactivados hasta que se cierre el juego."
+
+msgid "couldn't reach {}"
+msgstr "no se pudo conectar con {}"
+
+msgid "{}: package not found"
+msgstr "{}: no se encontró el paquete"
+
+msgid "Looking up {} on {}…"
+msgstr "Buscando {} en {}…"
+
+msgid "this game is not on {}"
+msgstr "este juego no está en {}"
+
+msgid "the app doesn't install packages of {} in this game"
+msgstr "la aplicación no instala paquetes de {} en este juego"
+
+msgid "\"{name}\" from Hexium is also installed: keep only one"
+msgstr "\"{name}\" de Hexium también está instalado: deja solo uno"
+
+msgid "Similar to \"{name}\", installed from Hexium"
+msgstr "Parecido a \"{name}\", instalado desde Hexium"
