@@ -55,8 +55,8 @@ No code solves these.
 | --- | --- | --- |
 | 10 | mod.io for Baldur's Gate 3 | Someone with an account there: nothing answers without a key (`401`), and [the terms](https://mod.io/legal/apiterms) are for who makes the key to accept: one of them is to show their brand. |
 | 16 | Dragon Age: Inquisition (and The Veilguard) | Who has the game. `.daimod` and `.fbmod` files are changes to the archives of the Frostbite engine; today they go in with Frosty, from the Tools tab. Writing those archives without a game to check with can leave it broken |
-| 60 | Register linmods with the Nexus | The owner of the repository. [Their policy](https://help.nexusmods.com/article/114-api-acceptable-use-policy) asks public apps to contact support when there is a version to test. Until then, everyone pastes their own key, which the policy doesn't see as the way for a public app |
-| 61 | Publish to the AUR (`packaging/aur/PKGBUILD`) | Someone with an account there |
+| 60 | Register linmods with the Nexus | The owner of the repository. [Their policy](https://help.nexusmods.com/article/114-api-acceptable-use-policy) asks public apps to contact support when there is a version to test. Until then, everyone pastes their own key, which the policy doesn't see as the way for a public app. It asks for no minimum of users, downloads or age. What to send: a version to test that works with a personal key, then a name, a short description and a logo that shows on a dark background. The code being open helps |
+| 61 | Publish to the AUR (`packaging/aur/PKGBUILD`) | Someone with an account there. New accounts are closed for now (seen on 2026-12-27) |
 | 73 | CachyOS' repository | Whoever publishes the AUR package (61): theirs usually comes from there, by [request](https://github.com/CachyOS/CachyOS-PKGBUILDS/issues) |
 | 62 | Try on the real thing | Anyone with the game: Skyrim, Fallout 4, Baldur's Gate 3, RE Engine, Hades, Balatro, Project Zomboid, Darktide, Owlcat's games, The Sims 4, RimWorld, Helldivers 2; a Nexus collection and a Wabbajack list from start to end; tools; sharing through Thunderstore; protontricks |
 | 63 | Controller and Steam Deck | Anyone with one |
@@ -66,7 +66,7 @@ No code solves these.
 
 | # | What | Who |
 | --- | --- | --- |
-| 67 | P3R.CostumeFramework keeps old addresses in two more places (`PoseTableServiceBase`, `CostumeFaceAnimService`). No crash seen from them. Tell [its author](https://github.com/RyoTune/P3R.CostumeFramework) about the one we mended | |
+| 67 | Tell the author of [P3R.CostumeFramework](https://github.com/RyoTune/P3R.CostumeFramework) about the crash that the app mends, and about `CostumeFaceAnimService`, which writes to the assets of every character when one loads: the same mistake, by reading, with no crash seen. (`PoseTableServiceBase` is right as it is: its tables are the mod's own and live as long as it needs them) | |
 
 ## 6. Left out, and why
 
