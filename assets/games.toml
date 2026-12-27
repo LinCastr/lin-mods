@@ -122,6 +122,7 @@ name = "Fallout 4"
 steam = [377160]
 loader = "files"
 nexus = "fallout4"
+nexus_too = ["fallout4london"]
 mods = "Data"
 plugins = "fallout4"
 roots = ["Data"]

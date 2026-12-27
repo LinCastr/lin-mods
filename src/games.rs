@@ -69,7 +69,7 @@ impl Game {
     /// the Steam name in domain form.
     pub fn matches_nexus(&self, domain: &str) -> bool {
         let d = domain.to_lowercase();
-        self.nexus.as_ref().is_some_and(|n| *n == d) || as_nexus_domain(&self.steam.name) == d
+        self.nexus.as_ref().is_some_and(|n| *n == d) || self.def.is_some_and(|f| f.nexus_too.contains(&d)) || as_nexus_domain(&self.steam.name) == d
     }
 
     /// The game of a Nexus domain. Two may share one (Skyrim VR uses the mods of Special Edition): then the one that
@@ -215,5 +215,16 @@ mod tests {
         assert_eq!(as_nexus_domain("Slime Rancher 2"), "slimerancher2");
         assert_eq!(as_nexus_domain("Megabonk"), "megabonk");
         assert_eq!(as_nexus_domain("Bloons TD 6"), "bloonstd6");
+    }
+
+    #[test]
+    fn a_big_mod_with_a_page_of_its_own_is_of_its_game() {
+        let steam = SteamGame { appid: 377160, name: "Fallout 4".into(), dir: PathBuf::new(), other: None };
+        let def = defs::find(&steam);
+        let game = Game { steam, installed_loader: None, loader: Loader::Files, nexus: def.and_then(|d| d.nexus.clone()), def };
+        for (domain, is) in [("fallout4", true), ("Fallout4London", true), ("newvegas", false)] {
+            assert_eq!(game.matches_nexus(domain), is, "{domain}");
+        }
+        assert_eq!(game.nexus_domain(), "fallout4");
     }
 }

@@ -67,6 +67,9 @@ pub struct GameDef {
     /// The game's "domain" on the Nexus.
     #[serde(default)]
     pub nexus: Option<String>,
+    /// Other domains whose mods go in this game: a big mod with a page of its own.
+    #[serde(default)]
+    pub nexus_too: Vec<String>,
     /// The game's number on GameBanana, for names that don't match.
     #[serde(default)]
     pub gamebanana: Option<u64>,
