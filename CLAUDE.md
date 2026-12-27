@@ -168,6 +168,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/theme.rs` | Default dark palette or colors from wallust/pywal `colors.json`. |
 | `tests/cli.rs` | End-to-end CLI tests against a fake Steam library in a temporary HOME. |
 | `docs/how-it-works.md` | For users: what the app writes, keeps and undoes. Keep it true. |
+| `decky/` | Plugin for the Steam Deck's game mode: `main.py` runs the command line, `dist/index.js` is written by hand. |
 | `packaging/` | AppImage script, desktop entry, PKGBUILD. |
 | `docs/amethyst-research.md` | Research notes on Amethyst Mod Manager (how Nexus/loaders behave on Linux). |
 | `docs/elden-ring-research.md` | How mods of ELDEN RING work, what can be merged, and the plan for it. |

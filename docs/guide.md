@@ -128,6 +128,9 @@ that much memory.
 
 In the game mode, add linmods to Steam as a non-Steam game. It opens in full screen.
 
+With [Decky](https://github.com/SteamDeckHomebrew/decky-loader), a plugin changes profiles and turns mods on and off from the quick
+access menu, without leaving the game: [how to install it](../decky/README.md).
+
 | | Controller | Keyboard |
 | --- | --- | --- |
 | Walk | D-pad or left stick | Arrows, Tab |

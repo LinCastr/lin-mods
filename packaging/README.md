@@ -4,6 +4,12 @@
 
 `.github/workflows/release.yml` builds both for each tag `vX.Y.Z` and publishes them.
 
+## Plugin for the Steam Deck
+
+`decky.sh` makes `linmods-decky.zip` from [`decky/`](../decky/README.md), and the release carries it. It isn't in Decky's store:
+that takes a request to [their database](https://github.com/SteamDeckHomebrew/decky-plugin-database), from the owner of the
+repository.
+
 ## AUR
 
 `aur/PKGBUILD` builds the tag of its `pkgver`. After a release:

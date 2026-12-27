@@ -36,6 +36,8 @@ jobs:
           mkdir dist
           cp target/release/linmods dist/linmods-x86_64
           packaging/appimage.sh target/release/linmods dist/linmods-x86_64.AppImage
+          # The plugin for the Steam Deck's game mode (decky/).
+          packaging/decky.sh dist/linmods-decky.zip
           # Installed copies look for the names the app had: lincast-mods (0.2.2) and lin-mods (0.2.4).
           for end in x86_64 x86_64.AppImage; do for old in lincast-mods lin-mods; do cp dist/linmods-$end dist/$old-$end; done; done
           cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS

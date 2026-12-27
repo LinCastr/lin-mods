@@ -176,7 +176,7 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
 - Dark and minimal, with the game art from your Steam library.
 - Optional colors from your wallpaper (wallust or pywal palette), updated live.
 - Works with a **controller**, a finger or the keyboard alone, and with screen readers. Full screen in
-  the Steam Deck's game mode.
+  the Steam Deck's game mode, and [a plugin for Decky](decky/README.md) to change profiles and mods from its menu.
 - English, Brazilian Portuguese and Spanish, following the system language
   ([add yours](docs/translating.md)).
 

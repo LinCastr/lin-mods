@@ -4661,3 +4661,40 @@ fn the_other_games_of_me3() {
     let t: toml::Value = toml::from_str(&read(own(374320).join("linmods.me3"))).unwrap();
     assert_eq!((t["supports"][0]["game"].as_str(), t["packages"][0]["path"].as_str().map(Path::new)), (Some("darksouls3"), Some(&*souls.join("Game/mod"))));
 }
+
+/// The plugin for the Steam Deck's game mode: the half in Python, with the real program.
+#[test]
+fn the_plugin_of_the_deck_talks_to_the_app() {
+    if Command::new("python3").arg("--version").output().is_err() {
+        return eprintln!("without Python: not tested");
+    }
+    let h = Home::new("decky");
+    h.game(413150, "Stardew Valley", &["StardewModdingAPI", "Mods/A/manifest.json"]);
+    let run = |code: &str| {
+        let text = format!("import asyncio, json, sys, types\nd = types.ModuleType('decky')\nd.DECKY_USER_HOME = sys.argv[1]\nsys.modules['decky'] = d\nsys.path.insert(0, sys.argv[2])\nimport main\np = main.Plugin()\nasync def go():\n    return {code}\nprint(json.dumps(asyncio.run(go())))");
+        let out = h.command(&[]).get_envs().fold(Command::new("python3"), |mut c, (k, v)| {
+            match v {
+                Some(v) => c.env(k, v),
+                None => c.env_remove(k),
+            };
+            c
+        }).env("PYTHONDONTWRITEBYTECODE", "1").args(["-c", &text]).arg(&h.0).arg(concat!(env!("CARGO_MANIFEST_DIR"), "/decky")).output().unwrap();
+        serde_json::from_slice::<serde_json::Value>(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.stderr)))
+    };
+    let entry = h.0.join(".local/share/applications/linmods.desktop");
+    fs::create_dir_all(entry.parent().unwrap()).unwrap();
+    // A copy of the app that isn't there any more.
+    fs::write(&entry, "[Desktop Entry]\nExec=/nowhere/linmods %u\n").unwrap();
+    if !Path::new("/usr/bin/linmods").exists() {
+        assert_eq!(run("await p.games()")["error"], "missing");
+    }
+    fs::write(&entry, format!("[Desktop Entry]\nExec=\"{}\" %u\n", env!("CARGO_BIN_EXE_linmods"))).unwrap();
+    assert_eq!(run("await p.games()")["list"][0]["appid"], 413150);
+    let id = run("await p.game(413150)")["mods"][0]["id"].as_str().unwrap().to_string();
+    let now = run(&format!("[await p.turn(413150, {id:?}, False), await p.game(413150)][1]"));
+    assert_eq!(now["mods"][0]["on"], false);
+    h.ok(&["profiles", "413150", "new", "--empty", "Two"]);
+    let now = run("[await p.use(413150, (await p.game(413150))['profiles'][1]['name']), await p.game(413150)][1]");
+    assert_eq!((&now["profiles"][0]["in_use"], &now["profiles"][1]["name"]), (&serde_json::json!(true), &serde_json::json!("Two")));
+    assert!(run("await p.use(413150, 'none')")["error"].as_str().is_some_and(|e| !e.is_empty() && !e.starts_with("error")));
+}
