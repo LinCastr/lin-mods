@@ -231,6 +231,10 @@ pub fn extract(archive: &Path, dest: &Path) -> Result<()> {
         Ok(())
     } else if ext == "zip" || ext == "dazip" {
         extract_zip(archive, dest)
+    } else if ext == "dll" {
+        // A mod that is only this. 7-Zip would open it.
+        fs::copy(archive, dest.join(archive.file_name().unwrap_or_default()))?;
+        Ok(())
     } else {
         extract_external(archive, dest)
     }
@@ -1340,6 +1344,10 @@ fn install_from(
         tmp = stage;
         staged = true;
     }
+    let listed = match nexus.as_ref().filter(|_| game.loader == Loader::Files) {
+        Some(s) => crate::catalog::plan(game, s, &tmp.0)?,
+        None => None,
+    };
     let warning = dll_loader(&tmp.0).filter(|l| *l != game.loader && game.loader != Loader::Files).map(|l| {
         tr!(
             "this mod was made for {}, but the game uses {}: it won't load. Look for the {} version on the mod page.",
@@ -1350,6 +1358,7 @@ fn install_from(
         )
     });
     let plan = match game.loader {
+        _ if listed.is_some() => Ok(Plan { files: listed.unwrap_or_default(), ..Default::default() }),
         Loader::Smapi => plan_smapi(game, &tmp.0, &stem),
         Loader::MelonLoader | Loader::BepInEx => plan_unity(game, &tmp.0, &stem),
         Loader::Files if game.def.is_some_and(|d| d.zipped.is_some()) => plan_zipped(game.def.context("game definition")?, &tmp.0, &stem),
@@ -1398,7 +1407,7 @@ fn install_from(
     if let Err(e) = crate::bethesda::prepare(game) {
         crate::log::line(&format!("settings of {}: {e:#}", game.steam.name));
     }
-    rec.warning = rec.warning.take().or_else(|| crate::witcher::warning(game, &rec.name)).or_else(|| crate::hades::warning(game, &rec.name)).or_else(|| crate::broken::warning(game, &rec)).or_else(|| crate::proton::vcrun_warning(game, &rec.files));
+    rec.warning = rec.warning.take().or_else(|| crate::witcher::warning(game, &rec.name)).or_else(|| crate::hades::warning(game, &rec.name)).or_else(|| crate::broken::warning(game, &rec)).or_else(|| crate::catalog::warning(game, &rec)).or_else(|| crate::proton::vcrun_warning(game, &rec.files));
     Ok(rec)
 }
 

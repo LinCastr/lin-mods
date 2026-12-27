@@ -9,6 +9,7 @@ mod bnd;
 mod bsa;
 mod broken;
 mod browse;
+mod catalog;
 mod collections;
 mod compare;
 mod config;
@@ -162,13 +163,15 @@ Mods
   keep <game> <mod> on|off        leave a mod in the version it is, without notices of new ones
   endorse <game> <mod> on|off     endorse a mod of the Nexus with your account
   track <game> <mod> on|off       track a mod of the Nexus with your account
-  search <game> <site> [words]    search mods on a site: nexus, ts (Thunderstore), gb (GameBanana) or hexium
+  search <game> <site> [words]    search mods on a site: nexus, ts (Thunderstore), gb (GameBanana), hexium,
+                                  or list (CKAN, for the games that have one)
   ts install <game> <package>     install a Thunderstore package and its dependencies
                                   (Owner-Name[-1.2.3], a thunderstore.io page or ror2mm:// link;
                                   hexium:Owner-Name or its page for the ones of Hexium)
   gb install <game> <mod> [file]  install a mod from GameBanana (its address or number)
   gh install <game> <repository> [file]
                                   install a mod from the releases of a repository on GitHub
+  list install <game> <name>      install a mod of the game's own list (CKAN) and what it needs
   tools <game> [get <name> | add <file> [options] | run <name> | remove <name>]
                                   programs that run in the game's Windows (xEdit, DynDOLOD...)
   collection <game> <address> [install]
@@ -773,6 +776,31 @@ fn run(args: &[String]) -> Result<()> {
                 println!("{:>9}  {} {} — {}{state}", l.downloads, l.name, l.version, l.author);
             }
         }
+        ("list", ["install", q, name @ ..]) if !name.is_empty() => {
+            let g = game(q)?;
+            let site = catalog::of(&g).with_context(|| tr!("{} has no list of mods that the app reads", "{} não tem uma lista de mods que o app leia", g.steam.name))?.domain();
+            let name = name.join(" ");
+            let found = catalog::search(&g, &name, browse::Sort::Popular)?;
+            let l = found.iter().find(|l| l.name.eq_ignore_ascii_case(&name)).or(found.first().filter(|_| found.len() == 1));
+            let Some(l) = l else {
+                found.iter().for_each(|l| println!("{} {}", l.name, l.version));
+                bail!("{}", tr!("no mod has this name: {name}", "nenhum mod tem este nome: {name}"));
+            };
+            let id: u64 = l.id.parse()?;
+            for id in catalog::all_needed(&g, site, &[id])?.into_iter().map(|(id, _)| id).chain([id]) {
+                for v in catalog::to_get(&g, site, id)? {
+                    let versions::From::Nexus { source, .. } = v.from else { continue };
+                    let link = nexus::NxmLink { domain: source.domain, mod_id: id, file_id: source.file_id, key: None, expires: None };
+                    let d = downloads::run(downloads::add(g.steam.appid, &g.steam.name, link), &|| ())?;
+                    let rec = install::install_archive(&g, &d.path, Some(d.mod_name), Some(d.source), &Default::default())?;
+                    downloads::installed(&d.path);
+                    println!("{}", tr!("Installed: {}", "Instalado: {}", rec.name));
+                    if let Some(w) = rec.warning {
+                        println!("{w}");
+                    }
+                }
+            }
+        }
         (site @ ("gb" | "gh"), ["install", q, link, file @ ..]) if file.len() < 2 => {
             let g = game(q)?;
             let on_github = site == "gh";
@@ -807,11 +835,12 @@ fn run(args: &[String]) -> Result<()> {
             if list.is_empty() {
                 println!("{}", tr!("No missing dependencies.", "Nenhuma dependência faltando."));
             }
+            let domain = g.nexus_domain();
             for (m, missing) in list {
                 let names: Vec<String> = missing
                     .iter()
                     .map(|d| match d.nexus_id {
-                        Some(id) => format!("{} ({})", d.name, nexus::mod_page(&g.nexus_domain(), id)),
+                        Some(id) => format!("{} ({})", d.name, nexus::mod_page(if d.site.is_empty() { &domain } else { &d.site }, id)),
                         None => d.name.clone(),
                     })
                     .collect();
@@ -967,7 +996,8 @@ fn search(g: &games::Game, site: &str, query: &str) -> Result<Vec<browse::Listin
             browse::ts_search(store, &thunderstore::community_of(store, &g.steam)?, query, browse::Sort::Popular, false, false)?
         }
         "gb" | "gamebanana" => gamebanana::search(g, query, browse::Sort::Popular, false, false)?,
-        _ => bail!("search: nexus, ts, gb or hexium"),
+        "list" => catalog::search(g, query, browse::Sort::Popular)?,
+        _ => bail!("search: nexus, ts, gb, hexium or list"),
     })
 }
 
@@ -1047,6 +1077,10 @@ fn updates(g: &games::Game) -> Result<()> {
         let (version, file) = (m.version.as_deref(), m.nexus.as_ref().map(|n| n.file_id));
         let new = match m.source {
             mods::Source::GitHub => github::newer(id(m), version, file)?,
+            mods::Source::Catalog => match &m.nexus_key {
+                Some((domain, id)) => catalog::newer(g, domain, *id, file)?,
+                None => None,
+            },
             _ => pages.iter().find(|p| p.id == id(m)).and_then(|p| p.newer(version, file)),
         };
         if let Some(v) = new {

@@ -338,11 +338,14 @@ fn download(id: u64, changed: &dyn Fn()) -> Result<Downloaded> {
     }
     if !nexus::is(&item.source.domain) {
         let s = &item.source;
-        let on_github = crate::github::is(&s.domain);
-        let d = if on_github { crate::github::download(s.mod_id, s.file_id)? } else { crate::gamebanana::download(s.mod_id, s.file_id)? };
+        let (d, site) = match () {
+            _ if crate::github::is(&s.domain) => (crate::github::download(s.mod_id, s.file_id)?, crate::github::DOMAIN),
+            _ if crate::catalog::is(&s.domain) => (crate::catalog::download(&s.domain, s.mod_id, s.file_id)?, s.domain.as_str()),
+            _ => (crate::gamebanana::download(s.mod_id, s.file_id)?, crate::gamebanana::DOMAIN),
+        };
         let source = NexusSource { version: d.version, ..s.clone() };
         // Every site numbers its files from 1.
-        let path = dir().join(format!("{}-{}", if on_github { crate::github::DOMAIN } else { crate::gamebanana::DOMAIN }, s.file_id)).join(&d.file_name);
+        let path = dir().join(format!("{site}-{}", s.file_id)).join(&d.file_name);
         let want = Expected { size: d.size, md5: d.md5, sha256: d.sha256, ..Default::default() };
         return bring(id, Found { name: d.mod_name, path, source, want, url: &|| Ok(d.url.clone()) }, changed);
     }

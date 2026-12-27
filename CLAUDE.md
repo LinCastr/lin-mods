@@ -154,6 +154,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/workshop.rs`, `src/gui/workshop_list.rs` | What Steam keeps for a game from the Steam Workshop, only to look. |
 | `src/openmw.rs` | OpenMW: the plugins and archives of Morrowind's mods in its `openmw.cfg`. |
 | `src/repak.rs` | The `.pak` of the RE Engine: reads the numbers of the files in one, and makes one of loose files. |
+| `src/catalog.rs` | Sites that give their whole list at once: CKAN, ficsit.app and Hollow Knight's Modlinks. `NexusSource`s with domains of their own. |
 | `src/meta.rs` | Mod icons (64px PNG cache) and cached Nexus mod info (6 h TTL). |
 | `src/loaders.rs` | Installing MelonLoader / BepInEx (5 for Mono, 6 BE for IL2CPP) into Unity games. |
 | `src/desktop.rs` | `.desktop` entry, icon, `x-scheme-handler/nxm` registration. |
@@ -213,7 +214,7 @@ Env vars read by `gui.rs` for headless screenshots (needs a display):
 `LINMODS_PROPS=<mod id>`, `LINMODS_DROP=<archive>` (as if dropped on the window),
 `LINMODS_IMPORT=<code>` (import dialog), `LINMODS_TAB=<n>` (tab of the game page), `LINMODS_RESTORE=1`, `LINMODS_PROBLEMS=1`, `LINMODS_HUNT=1`, `LINMODS_SETUP=0|1|2` (step of the first-time help, which snapshots skip otherwise), `LINMODS_ACCEPT=1` (answers the dialog), `LINMODS_SORT_DESC=1`, `LINMODS_SNAPSHOT_DELAY=<ms>`, `LINMODS_APP_ID`.
 Debug builds also read `LINMODS_DOTNET`, `LINMODS_RELOADED_PACKAGES`, `LINMODS_NEXUS_API`, `LINMODS_NEXUS_SITE`, `LINMODS_GAMEBANANA`, `LINMODS_WABBAJACK`, `LINMODS_GITHUB`, `LINMODS_NEXUS_SSO`, `LINMODS_THUNDERSTORE`, `LINMODS_HEXIUM`, `LINMODS_WORKSHOP` and
-`LINMODS_UPDATE_SERVER` (servers of the test's own) and `LINMODS_CONTROLLER` (a pipe with evdev events).
+`LINMODS_UPDATE_SERVER` `LINMODS_CATALOG` (servers of the test's own) and `LINMODS_CONTROLLER` (a pipe with evdev events).
 A fake Steam library (fake `HOME` with `.local/share/Steam/steamapps/...`) works for
 CLI tests. In a cloud session there is no display and no Steam: limit yourself to
 `cargo build`, `cargo test`, `cargo clippy` and CLI runs against a fake library.

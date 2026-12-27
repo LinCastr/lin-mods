@@ -35,7 +35,7 @@ pub struct Listing {
     pub page: String,
     /// Thunderstore dependencies ("Namespace-Name"), loader packs left out.
     pub deps: Vec<String>,
-    /// What the page of the Nexus says that the mod needs: ID and name.
+    /// What the page of the Nexus, or a catalog, says that the mod needs: ID and name.
     #[serde(default)]
     pub needs: Vec<(u64, String)>,
 }
@@ -395,6 +395,7 @@ pub fn match_installed(l: &Listing, installed: &[Mod]) -> Match {
         Some(Source::Nexus) => m.nexus_key.as_ref().is_some_and(|(d, id)| crate::nexus::is(d) && id.to_string() == l.id),
         Some(Source::GameBanana) => m.nexus_key.as_ref().is_some_and(|(d, id)| crate::gamebanana::is(d) && id.to_string() == l.id),
         Some(Source::Thunderstore | Source::Hexium) => m.package().is_some_and(|p| p.key() == l.id.to_lowercase()),
+        Some(Source::Catalog) => m.nexus_key.as_ref().is_some_and(|(d, id)| crate::catalog::is(d) && id.to_string() == l.id),
         Some(Source::GitHub | Source::Unknown) | None => false,
     });
     if let Some(m) = same {

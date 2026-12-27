@@ -72,6 +72,8 @@
 - Resident Evil, Monster Hunter and the other games of the RE Engine: mods made of loose files work without REFramework, because the app
   makes a `.pak` of them. Not tried in the games themselves.
 - Conflicts inside the `.pak` of Baldur's Gate 3, Kingdom Come: Deliverance and the RE Engine.
+- Kerbal Space Program: mods from CKAN's list in the Browse tab, with what each one needs, what it clashes with, and updates. Not tried
+  in the game itself.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that

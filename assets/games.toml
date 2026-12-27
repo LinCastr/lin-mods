@@ -1600,6 +1600,7 @@ name = "Kerbal Space Program"
 steam = [220200]
 loader = "files"
 nexus = "kerbalspaceprogram"
+catalog = "ckan"
 mods = "GameData"
 roots = ["GameData", "Ships"]
 markers = [

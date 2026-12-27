@@ -13,6 +13,7 @@ toml = "1"
 roxmltree = "0.21"
 diffy = "0.5"
 flate2 = "1"
+regex = "1"
 bzip2 = "0.6"
 libc = "0.2"
 linmods-tr = { path = "tr" }

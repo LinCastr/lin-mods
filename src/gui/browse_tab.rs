@@ -75,6 +75,7 @@ fn icon_path(l: &Listing, domain: &str) -> PathBuf {
     match l.source {
         Some(Source::Nexus) => crate::meta::nexus_icon(domain, l.id.parse().unwrap_or(0)),
         Some(Source::GameBanana) => crate::meta::nexus_icon(gamebanana::DOMAIN, l.id.parse().unwrap_or(0)),
+        Some(Source::Catalog) => crate::meta::nexus_icon("catalog", l.id.parse().unwrap_or(0)),
         _ => crate::meta::icons_dir().join(format!("ts-{}.png", l.id)),
     }
 }
@@ -87,6 +88,7 @@ fn similar_note(name: &str, from: Source) -> String {
         Source::GameBanana => tr!("Similar to \"{name}\", installed from GameBanana", "Parecido com \"{name}\", instalado pelo GameBanana"),
         Source::Hexium => tr!("Similar to \"{name}\", installed from Hexium", "Parecido com \"{name}\", instalado pela Hexium"),
         Source::GitHub => tr!("Similar to \"{name}\", installed from GitHub", "Parecido com \"{name}\", instalado pelo GitHub"),
+        Source::Catalog => tr!("Similar to \"{name}\", installed from another list", "Parecido com \"{name}\", instalado por outra lista"),
         Source::Unknown => tr!("Similar to \"{name}\", already installed", "Parecido com \"{name}\", já instalado"),
     }
 }
@@ -118,12 +120,11 @@ fn classify(list: Vec<Listing>, installed: &[mods::Mod], installed_dirs: impl Fn
     list.into_iter()
         .map(|l| {
             // "Owner-Some_Lib" → "Some Lib".
-            let missing: Vec<String> = l
-                .deps
-                .iter()
-                .filter(|d| !installed_dirs(d))
-                .map(|d| d.split_once('-').map_or(d.as_str(), |(_, n)| n).replace('_', " "))
-                .collect();
+            let packages = l.deps.iter().filter(|d| !installed_dirs(d)).map(|d| d.split_once('-').map_or(d.as_str(), |(_, n)| n).replace('_', " "));
+            let of_catalog = l.source == Some(Source::Catalog);
+            let there = |id: &u64| installed.iter().any(|m| m.source == Source::Catalog && m.nexus_key.as_ref().is_some_and(|(_, n)| n == id));
+            let listed = l.needs.iter().filter(|(id, _)| of_catalog && !there(id)).map(|(_, n)| n.clone());
+            let missing: Vec<String> = packages.chain(listed).collect();
             let deps_note = match missing.len() {
                 0 => String::new(),
                 n => tr!("Also installs {n}: {}", "Instala junto {n}: {}", missing.join(", ")),
@@ -136,7 +137,7 @@ fn classify(list: Vec<Listing>, installed: &[mods::Mod], installed_dirs: impl Fn
                 Match::Similar { name, from } => (3, similar_note(&name, from)),
                 Match::None => (0, deps_note),
             };
-            let needs = l.needs.iter().filter(|(id, _)| !have.contains(id)).map(|(_, n)| n.clone()).collect();
+            let needs = l.needs.iter().filter(|(id, _)| !of_catalog && !have.contains(id)).map(|(_, n)| n.clone()).collect();
             Result { listing: l, state, note, needs }
         })
         .collect()
@@ -169,7 +170,13 @@ pub fn on_select(ui: &AppWindow, state: &mut State) {
     find_on_gamebanana(ui, g);
     find_on_hexium(ui, g);
     // BepInEx games live on Thunderstore more than on the Nexus.
-    ui.set_browse_source(if ts && g.loader == crate::games::Loader::BepInEx { 2 } else { 1 });
+    let catalog = crate::catalog::of(g);
+    ui.set_catalog(catalog.map_or("", |c| c.label()).into());
+    ui.set_browse_source(match () {
+        _ if catalog.is_some() => 5,
+        _ if ts && g.loader == crate::games::Loader::BepInEx => 2,
+        _ => 1,
+    });
     ui.set_browse_query(SharedString::new());
     ui.set_browse_items(ModelRc::default());
     ui.set_browse_status(SharedString::new());
@@ -347,6 +354,7 @@ pub fn search(ui: &AppWindow, state: &mut State) {
                 crate::thunderstore::community_of(store, &game.steam).and_then(|c| browse::ts_search(store, &c, &query, sort, adult, deprecated))
             }
             3 => gamebanana::search(&game, &query, sort, adult, deprecated),
+            5 => crate::catalog::search(&game, &query, sort),
             _ if tracked => crate::nexus_account::load().and_then(|mine| browse::nexus_mods(&domain, &mine.of(&domain), &query)),
             _ => browse::nexus_search(&domain, &query, &filter, adult).map(|(list, facets)| {
                 *FACETS.lock().unwrap_or_else(|e| e.into_inner()) = (domain.clone(), facets);
@@ -466,9 +474,13 @@ pub fn reclassify(ui: &AppWindow, state: &mut State) {
 fn want(game: &crate::games::Game, r: &Result, site: Source, installed: &[mods::Mod], state: &State) -> Option<Want> {
     let l = &r.listing;
     let mod_id = l.id.parse().ok()?;
-    let domain = if site == Source::Nexus { game.nexus_domain() } else { gamebanana::DOMAIN.into() };
+    let domain = match site {
+        Source::Nexus => game.nexus_domain(),
+        Source::Catalog => crate::catalog::of(game)?.domain().into(),
+        _ => gamebanana::DOMAIN.into(),
+    };
     let have = installed.iter().filter_map(|m| m.nexus.as_ref()).find(|n| n.mod_id == mod_id && n.domain.eq_ignore_ascii_case(&domain)).map(|n| n.file_id);
-    let with_needs = site == Source::Nexus && !r.needs.is_empty() && state.with_needs.contains(&l.id);
+    let with_needs = site == Source::Catalog || site == Source::Nexus && !r.needs.is_empty() && state.with_needs.contains(&l.id);
     Some(Want { domain, mod_id, name: l.name.clone(), have, with_needs })
 }
 
@@ -565,7 +577,7 @@ fn get_picked(ui: &AppWindow, state: &mut State) {
     let (mut packages, mut wants) = (Vec::new(), Vec::new());
     for r in &picked {
         match r.listing.source {
-            Some(site @ (Source::Nexus | Source::GameBanana)) => wants.extend(want(&game, r, site, &installed, state)),
+            Some(site @ (Source::Nexus | Source::GameBanana | Source::Catalog)) => wants.extend(want(&game, r, site, &installed, state)),
             _ => packages.extend(crate::thunderstore::PackageRef::parse(&r.listing.id).ok()),
         }
     }
@@ -584,7 +596,7 @@ pub fn install(ui: &AppWindow, state: &mut State, id: &str) {
     let l = &r.listing;
     let similar = (r.state == 3).then(|| r.note.clone());
     match l.source {
-        Some(site @ (Source::Nexus | Source::GameBanana)) => {
+        Some(site @ (Source::Nexus | Source::GameBanana | Source::Catalog)) => {
             let Some(want) = want(&game, &r, site, &mods::list(&game), state) else { return };
             match similar {
                 Some(note) => confirm(ui, state, &l.name, &tr!("{note}. Download it anyway?", "{note}. Baixar mesmo assim?"), &tr!("Download", "Baixar"), Pending::Get(want)),

@@ -54,6 +54,7 @@ pub fn list(game: &Game, m: &Mod) -> Result<Vec<Version>> {
     let mut all = match nexus::load_key() {
         _ if gamebanana::is(domain) => gamebanana::versions(*id, now)?,
         _ if crate::github::is(domain) => crate::github::versions(*id, now)?,
+        _ if crate::catalog::is(domain) => crate::catalog::versions(game, domain, *id, now)?,
         Some(key) => from_page(&nexus::files(domain, *id, &key)?, domain, *id),
         None => Vec::new(),
     };

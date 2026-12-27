@@ -136,7 +136,7 @@ pub fn missing(domain: &str, have: &[Have], key: &str) -> Result<Found> {
         if is_loader(&name) || m & !LOW != game {
             return None;
         }
-        Some(Missing { unique_id: String::new(), name: if version { tr!("{name} (another version)", "{name} (outra versão)") } else { name }, nexus_id: Some(m & LOW) })
+        Some(Missing { name: if version { tr!("{name} (another version)", "{name} (outra versão)") } else { name }, nexus_id: Some(m & LOW), ..Default::default() })
     };
     let all = found.into_iter().map(|(id, list)| (id, list.into_iter().filter_map(named).collect::<Vec<_>>())).filter(|(_, l)| !l.is_empty()).collect();
     Ok((all, said))

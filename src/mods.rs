@@ -17,6 +17,8 @@ pub enum Source {
     GameBanana,
     Hexium,
     GitHub,
+    /// One of `catalog`.
+    Catalog,
 }
 
 impl Source {
@@ -25,6 +27,7 @@ impl Source {
         match () {
             _ if crate::gamebanana::is(domain) => Source::GameBanana,
             _ if crate::github::is(domain) => Source::GitHub,
+            _ if crate::catalog::is(domain) => Source::Catalog,
             _ => Source::Nexus,
         }
     }

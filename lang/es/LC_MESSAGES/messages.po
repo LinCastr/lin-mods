@@ -2744,3 +2744,24 @@ msgstr "Están en paquetes: gana el mod que está más arriba en el orden."
 
 msgid "file {}, whose name the archive doesn't say"
 msgstr "archivo {}, cuyo nombre el paquete no dice"
+
+msgid "this mod is no longer on {}"
+msgstr "este mod ya no está en {}"
+
+msgid "no version of {} works in this version of the game"
+msgstr "ninguna versión de {} funciona en esta versión del juego"
+
+msgid "The authors say that it doesn't work with: {}. Keep only one of them on."
+msgstr "Los autores dicen que no funciona con: {}. Deja solo uno de ellos activado."
+
+msgid "the archive isn't as CKAN says"
+msgstr "el archivo no está como dice CKAN"
+
+msgid "Similar to \"{name}\", installed from another list"
+msgstr "Parecido a \"{name}\", instalado desde otra lista"
+
+msgid "{} has no list of mods that the app reads"
+msgstr "{} no tiene una lista de mods que la app lea"
+
+msgid "no mod has this name: {name}"
+msgstr "ningún mod tiene este nombre: {name}"

@@ -1835,6 +1835,11 @@ fn pak(folder: &str, uuid: &str) -> Vec<u8> {
     entry.extend([0, 0, 0, 2]);
     entry.extend((packed.len() as u32).to_le_bytes());
     entry.extend((meta.len() as u32).to_le_bytes());
+    // Another file, with the same bytes.
+    let mut other = b"Public/Shared/shared.lsx".to_vec();
+    other.resize(256, 0);
+    other.extend(&entry[256..]);
+    entry.extend(other);
     let list = lz4_flex::block::compress(&entry);
     let mut out = b"LSPK".to_vec();
     out.extend(18u32.to_le_bytes());
@@ -1842,7 +1847,7 @@ fn pak(folder: &str, uuid: &str) -> Vec<u8> {
     out.extend((list.len() as u32 + 8).to_le_bytes());
     out.resize(40, 0);
     out.extend(packed);
-    out.extend(1u32.to_le_bytes());
+    out.extend(2u32.to_le_bytes());
     out.extend((list.len() as u32).to_le_bytes());
     out.extend(list);
     out
@@ -1915,6 +1920,8 @@ fn baldurs_gate_3_mods_go_in_the_games_list() {
     // The first of the list is the last one the game loads.
     h.ok(&["order", "1086940", "Beta", "2"]);
     assert!(at("GustavX") < at("Beta") && at("Beta") < at("Alpha"));
+    // The two archives have the same file.
+    assert!(h.ok(&["conflicts", "1086940"]).contains("shared"));
     h.ok(&["disable", "1086940", "Beta"]);
     assert!(at("Beta").is_none() && at("Alpha").is_some() && !user.join("Mods/Beta.pak").exists());
     h.ok(&["enable", "1086940", "Beta"]);
@@ -2221,6 +2228,20 @@ fn the_order_goes_to_the_games_own_list() {
     assert!(!list.exists());
     h.ok(&["enable", "379430", "beta"]);
     assert_eq!(read(list.clone()), "byhand\nbeta\nalpha");
+    // The same file inside the archives of two mods.
+    for n in ["Early", "Late"] {
+        let pak = h.zip("x.pak", &[("Libs/UI/Map.dds", n)]);
+        let z = h.0.join(format!("{n}.zip"));
+        let mut out = zip::ZipWriter::new(fs::File::create(&z).unwrap());
+        for (name, bytes) in [(format!("{n}/mod.manifest"), b"m".to_vec()), (format!("{n}/Data/{n}.pak"), fs::read(&pak).unwrap())] {
+            out.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+            out.write_all(&bytes).unwrap();
+        }
+        out.finish().unwrap();
+        h.ok(&["install", "379430", z.to_str().unwrap()]);
+    }
+    let found = h.ok(&["conflicts", "379430"]);
+    assert!(found.contains("data/libs/ui/map.dds") && found.contains("higher in the order"), "{found}");
     h.ok(&["restore", "379430"]);
     assert!(!list.exists() && k.join("Mods/byhand").is_dir());
 
@@ -4378,4 +4399,77 @@ fn answers_other_programs() {
     assert_eq!(ask(&["conflicts", "peak"]), serde_json::json!([]));
     assert!(!h.run(&["--json", "remove", "peak", "One"]).0);
     assert!(!h.run(&["open", "no such game"]).0);
+}
+
+fn tarred(files: &[(&str, &str)]) -> Vec<u8> {
+    let mut t = Vec::new();
+    for (name, data) in files {
+        let mut head = [0u8; 512];
+        head[..name.len()].copy_from_slice(name.as_bytes());
+        head[124..135].copy_from_slice(format!("{:011o}", data.len()).as_bytes());
+        head[156] = b'0';
+        t.extend_from_slice(&head);
+        t.extend_from_slice(data.as_bytes());
+        t.resize(t.len().next_multiple_of(512), 0);
+    }
+    t.resize(t.len() + 1024, 0);
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    gz.write_all(&t).unwrap();
+    gz.finish().unwrap()
+}
+
+#[test]
+fn kerbal_mods_come_from_ckan() {
+    use sha2::Digest;
+    let h = Home::new("ckan");
+    let g = h.game(220200, "Kerbal Space Program", &["KSP.x86_64", "GameData/Squad/a.cfg"]);
+    fs::write(g.join("readme.txt"), "Kerbal Space Program\n\n====\nVersion 1.12.5\n").unwrap();
+    let sum = |b: &[u8]| sha2::Sha256::digest(b).iter().map(|b| format!("{b:02X}")).collect::<String>();
+    let rockets = zipped(&[("Rockets-2/GameData/Rockets/r.cfg", b"new"), ("Rockets-2/GameData/Rockets/Source/r.cs", b"s"), ("Rockets-2/readme.md", b"x")]);
+    let manager = zipped(&[("ModuleManager.4.2.dll", b"m")]);
+    let meta = |id: &str, more: &str| format!(r#"{{"spec_version":1,"identifier":"{id}","name":"{id} mod","abstract":"About","author":["Ann","Bob"],{more}}}"#);
+    let index = |newest: &str| {
+        let two = meta("Rockets", &format!(r#""version":"{newest}","ksp_version_min":"1.12","release_date":"2025-01-02T00:00:00Z","download":"BASE/rockets.zip","download_hash":{{"sha256":"{}"}},"depends":[{{"name":"ModuleManager"}},{{"name":"Art"}}],"conflicts":[{{"name":"Planes"}}],"install":[{{"find":"Rockets","install_to":"GameData","filter":"Source"}}]"#, sum(&rockets)));
+        let files = [
+            ("CKAN-meta-master/download_counts.json".to_string(), r#"{"Rockets":50,"ModuleManager":90}"#.to_string()),
+            ("CKAN-meta-master/Rockets/Rockets-2.ckan".into(), two),
+            ("CKAN-meta-master/Rockets/Rockets-1.ckan".into(), meta("Rockets", r#""version":"1.0","ksp_version":"1.3","release_date":"2020-01-02T00:00:00Z","download":"BASE/none.zip""#)),
+            ("CKAN-meta-master/ModuleManager/ModuleManager-4.ckan".into(), meta("ModuleManager", r#""version":"4.2","ksp_version":"any","download":"BASE/manager.zip","install":[{"file":"ModuleManager.4.2.dll","install_to":"GameData"}]"#)),
+            ("CKAN-meta-master/Pictures/Pictures-1.ckan".into(), meta("Pictures", r#""version":"1","provides":["Art"],"download":"BASE/pictures.zip""#)),
+            ("CKAN-meta-master/Planes/Planes-1.ckan".into(), meta("Planes", r#""version":"1","download":"BASE/planes.zip""#)),
+            ("CKAN-meta-master/Old/Old-1.ckan".into(), meta("Old", r#""version":"1","ksp_version_max":"1.8","download":"BASE/old.zip""#)),
+        ];
+        files
+    };
+    let site = |newest: &str| {
+        let base = serve(vec![("/rockets.zip".into(), rockets.clone()), ("/manager.zip".into(), manager.clone()), ("/pictures.zip".into(), zipped(&[("Pictures/p.png", b"p")])), ("/planes.zip".into(), zipped(&[("Planes/p.cfg", b"p")]))]);
+        let files = index(newest);
+        let packed = tarred(&files.iter().map(|(n, d)| (n.as_str(), d.replace("BASE", &base))).collect::<Vec<_>>().iter().map(|(n, d)| (*n, d.as_str())).collect::<Vec<_>>());
+        serve(vec![("/ckan.tar.gz".into(), packed)])
+    };
+    let run = |args: &[&str], site: &str| {
+        let out = h.command(args).env("LINMODS_CATALOG", site).output().unwrap();
+        format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr))
+    };
+    let first = site("2.0");
+    let found = run(&["search", "220200", "list"], &first);
+    assert!(found.contains("ModuleManager mod 4.2 — Ann, Bob") && found.contains("Rockets mod 2.0") && !found.contains("Old"), "{found}");
+    let out = run(&["list", "install", "220200", "Rockets", "mod"], &first);
+    assert_eq!(out.matches("Installed: ").count(), 3, "{out}");
+    let data = g.join("GameData");
+    assert_eq!(read(data.join("Rockets/r.cfg")), "new");
+    assert!(data.join("ModuleManager.4.2.dll").is_file() && data.join("Pictures/p.png").is_file() && !data.join("Rockets/Source").exists() && !g.join("Rockets-2").exists());
+    let out = run(&["list", "install", "220200", "Planes", "mod"], &first);
+    assert!(out.contains("doesn't work with: Rockets mod"), "{out}");
+    // Without what it needs.
+    let list = h.ok(&["mods", "220200"]);
+    let manager = list.lines().find(|l| l.contains("ModuleManager")).unwrap().to_string();
+    assert!(manager.contains("4.2"), "{list}");
+    h.ok(&["remove", "220200", "ModuleManager mod"]);
+    let deps = run(&["deps", "220200"], &first);
+    assert!(deps.contains("ModuleManager mod"), "{deps}");
+    // The list of another day has a new version.
+    fs::remove_file(h.0.join(".cache/linmods/catalog-ckan.json")).unwrap();
+    let out = run(&["updates", "220200"], &site("2.1"));
+    assert!(out.contains("Rockets mod  2.0 → 2.1"), "{out}");
 }

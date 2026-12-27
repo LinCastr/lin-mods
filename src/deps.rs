@@ -14,12 +14,15 @@ use std::path::{Path, PathBuf};
 type IdInfo = (String, Option<u64>);
 
 /// A dependency that is not installed.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Missing {
     /// SMAPI UniqueID (empty for Nexus requirements).
     pub unique_id: String,
     pub name: String,
     pub nexus_id: Option<u64>,
+    /// The number is of one of `catalog`, and not of the Nexus.
+    #[serde(default)]
+    pub site: String,
 }
 
 /// Every manifest.json under a SMAPI mod folder (packs have one per component).
@@ -94,7 +97,7 @@ pub fn smapi_links(game: &Game) -> Vec<(String, String)> {
 pub fn links(g: &Game) -> Vec<(String, String)> {
     let mut out = match g.loader {
         Loader::Smapi => smapi_links(g),
-        Loader::Files => crate::plugins::links(g).into_iter().chain(crate::reloaded::links(g)).collect(),
+        Loader::Files => crate::plugins::links(g).into_iter().chain(crate::reloaded::links(g)).chain(crate::catalog::links(g)).collect(),
         _ => packages(g),
     };
     out.retain(|(a, b)| a != b);
@@ -253,7 +256,7 @@ pub fn smapi_missing(game: &Game) -> HashMap<String, Vec<Missing>> {
                 .into_iter()
                 .map(|u| {
                     let (name, nexus_id) = known.get(&u).cloned().unwrap_or_else(|| (pretty_id(&u), None));
-                    Missing { unique_id: u, name, nexus_id }
+                    Missing { unique_id: u, name, nexus_id, ..Default::default() }
                 })
                 .collect();
             (m, list)
@@ -333,11 +336,12 @@ pub fn missing(game: &Game) -> HashMap<String, Vec<Missing>> {
     if game.loader == Loader::Smapi {
         return smapi_missing(game);
     }
+    let listed = crate::catalog::missing(game).inspect_err(|e| crate::log::line(&format!("what the mods need: {e:#}"))).unwrap_or_default();
     let have = crate::needs::installed(game);
     let key = if have.is_empty() { None } else { crate::nexus::load_key() };
-    let Some(key) = key else { return HashMap::new() };
+    let Some(key) = key else { return listed };
     let found = crate::needs::missing(&game.nexus_domain(), &have, &key).inspect_err(|e| crate::log::line(&format!("what the files need: {e:#}")));
-    found.unwrap_or_default().0
+    found.unwrap_or_default().0.into_iter().chain(listed).collect()
 }
 
 /// What a file of the Nexus needs and isn't installed: what its author wrote about it or, without that, what the page says.
@@ -355,11 +359,14 @@ pub fn nexus_missing(game: &Game, source: &crate::records::NexusSource) -> Resul
     }
     let have = from_nexus(&mods::list(game));
     let mut all = ask_requirements(&game.nexus_domain(), &[mod_id])?;
-    Ok(all.remove(&mod_id).unwrap_or_default().into_iter().filter(|(id, _)| !have.contains(id)).map(|(id, name)| Missing { unique_id: String::new(), name, nexus_id: Some(id) }).collect())
+    Ok(all.remove(&mod_id).unwrap_or_default().into_iter().filter(|(id, _)| !have.contains(id)).map(|(id, name)| Missing { name, nexus_id: Some(id), ..Default::default() }).collect())
 }
 
-/// Everything that these mods need and isn't installed, also what the needed ones need: the first ones first.
-pub fn all_needed(game: &Game, ids: &[u64]) -> Result<Needed> {
+/// Everything that these mods of a site need and isn't installed, also what the needed ones need: the first ones first.
+pub fn all_needed(game: &Game, domain: &str, ids: &[u64]) -> Result<Needed> {
+    if crate::catalog::is(domain) {
+        return crate::catalog::all_needed(game, domain, ids);
+    }
     let (domain, have) = (game.nexus_domain(), from_nexus(&mods::list(game)));
     in_order(ids, &have, |ids| ask_requirements(&domain, ids))
 }
