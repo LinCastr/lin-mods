@@ -318,6 +318,85 @@ fn read(p: PathBuf) -> String {
     fs::read_to_string(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display()))
 }
 
+/// The files of a folder, as they are when somebody asks.
+fn serve_folder(dir: PathBuf) -> String {
+    use std::io::{BufRead, BufReader};
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = format!("http://{}", l.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for mut s in l.incoming().flatten() {
+            let lines: Vec<String> = BufReader::new(s.try_clone().unwrap()).lines().map_while(Result::ok).take_while(|l| !l.is_empty()).collect();
+            let name = lines.first().and_then(|l| l.split(' ').nth(1)).unwrap_or_default().trim_start_matches('/').to_string();
+            let (status, body) = fs::read(dir.join(name)).map_or(("404 Not Found", Vec::new()), |b| ("200 OK", b));
+            let _ = s.write_all(format!("HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).as_bytes());
+            let _ = s.write_all(&body);
+        }
+    });
+    addr
+}
+
+#[test]
+fn a_profile_follows_the_list_of_a_friend() {
+    let h = Home::new("follow");
+    let game = peak(&h);
+    let config = |n: &str| game.join("BepInEx/config").join(n);
+    for m in ["Alpha", "Beta", "Gamma"] {
+        let manifest = format!(r#"{{"name":"{m}","version_number":"1.0.0"}}"#);
+        let z = h.zip(&format!("{m}.zip"), &[(&format!("BepInEx/plugins/Owner-{m}/{m}.dll"), "BepInEx"), (&format!("BepInEx/plugins/Owner-{m}/manifest.json"), &manifest)]);
+        h.ok(&["install", "peak", z.to_str().unwrap()]);
+    }
+    // As if they came from the site.
+    let record = h.0.join(".local/share/linmods/3527290.json");
+    let mut recs: serde_json::Value = serde_json::from_str(&read(record.clone())).unwrap();
+    for (i, m) in ["Alpha", "Beta", "Gamma"].iter().enumerate() {
+        recs["mods"][i]["thunderstore"] = serde_json::json!({"namespace": "Owner", "name": m, "version": "1.0.0"});
+    }
+    fs::write(&record, recs.to_string()).unwrap();
+    let on = || h.ok(&["mods", "peak"]).lines().filter(|l| l.contains("on   ")).map(|l| ["Alpha", "Beta", "Gamma"].into_iter().find(|m| l.contains(m)).unwrap_or("?")).collect::<Vec<_>>().join(" ");
+    // The friend's list, written over the one of before.
+    let site = h.0.join("site");
+    fs::create_dir_all(&site).unwrap();
+    let file = site.join("coop.r2z");
+    let share = |off: &str, speed: &str, food: &str| {
+        for m in ["Alpha", "Beta", "Gamma"] {
+            h.ok(&[if m == off { "disable" } else { "enable" }, "peak", &format!("Owner-{m}")]);
+        }
+        fs::write(config("speed.cfg"), speed).unwrap();
+        fs::write(config("food.cfg"), food).unwrap();
+        h.ok(&["share", "peak", file.to_str().unwrap()]);
+        fs::read(&file).unwrap()
+    };
+    let second = share("Beta", "speed = 2", "food = 2");
+    share("Gamma", "speed = 1", "food = 1");
+    let address = format!("{}/coop.r2z", serve_folder(site.clone()));
+
+    assert!(!h.run(&["profiles", "peak", "follow"]).0);
+    h.ok(&["profile", "peak", &address, "--new"]);
+    assert_eq!(on(), "Alpha Beta");
+    assert!(h.ok(&["profiles", "peak", "follow"]).contains("The list didn't change."));
+    fs::write(config("food.cfg"), "food = mine").unwrap();
+    fs::write(&file, second).unwrap();
+    let news = h.ok(&["profiles", "peak", "follow"]);
+    assert!(news.contains("go off: Beta") && news.contains("Gamma") && on() == "Alpha Beta", "{news}");
+    let out = h.ok(&["profiles", "peak", "follow", "update"]);
+    assert!(out.contains("they left the list: Beta"), "{out}");
+    assert_eq!(on(), "Alpha Gamma");
+    // The setting that the person changed stays.
+    assert_eq!((read(config("speed.cfg")), read(config("food.cfg"))), ("speed = 2".into(), "food = mine".into()));
+    assert!(h.ok(&["profiles", "peak", "follow"]).contains("The list didn't change."));
+    // It goes with the profile, by any name.
+    let name = h.ok(&["profiles", "peak"]).lines().find_map(|l| l.strip_prefix("* ").map(String::from)).unwrap();
+    h.ok(&["profiles", "peak", "rename", &name, "Friends"]);
+    assert!(h.ok(&["profiles", "peak", "follow"]).contains(&address));
+    fs::remove_file(&file).unwrap();
+    let (ok, out) = h.run(&["profiles", "peak", "follow"]);
+    assert!(!ok && out.contains("there is no list at this address any more"), "{out}");
+    h.ok(&["profiles", "peak", "use", "default"]);
+    assert!(!h.run(&["profiles", "peak", "follow"]).0);
+    h.ok(&["profiles", "peak", "delete", "Friends"]);
+    assert!(!read(h.0.join(".local/share/linmods/3527290.json")).contains("coop.r2z"));
+}
+
 #[test]
 fn shared_file_asks_and_comes_back() {
     let h = Home::new("shared");

@@ -298,6 +298,9 @@ pub fn rename(g: &Game, name: &str, new: &str) -> Result<()> {
         Some(p) => _ = recs.profiles.insert(new.clone(), p),
         None => recs.profile = new.clone(),
     }
+    if let Some(f) = recs.follows.remove(&key) {
+        recs.follows.insert(new.clone(), f);
+    }
     records::save(g.steam.appid, &recs)?;
     if desktop::has_profile(g, &key) {
         desktop::remove_profile(g, &key)?;
@@ -314,6 +317,7 @@ pub fn delete(g: &Game, name: &str) -> Result<Option<String>> {
     let _lock = records::lock(g.steam.appid)?;
     let mut recs = records::load(g.steam.appid);
     let key = find(&recs, name)?;
+    recs.follows.remove(&key);
     if key == recs.profile {
         let to = recs.profiles.keys().next().cloned().with_context(|| tr!("this is the only profile", "este é o único perfil"))?;
         let warning = enter(g, recs, to, false)?;

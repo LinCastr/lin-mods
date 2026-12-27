@@ -190,7 +190,7 @@ The Nexus, Thunderstore, GameBanana and Hexium, for what you search, install and
 game, by its name, if it has mods for it); smapi.io, for SMAPI mods; GitHub, for the app, the mods you install from there, the mod loaders, the
 tools and Wabbajack lists you choose to download, the mods that the ones for Reloaded-II need (or Reloaded-II's own site,
 when they aren't there), the rules of RimWorld's mods (when you press **Play**, once a day), LOOT's lists and the list of games (once a day, with the
-same switch as updates); GitHub, for the program that puts the mods of Fields of Mistria in; Microsoft, for the .NET of Reloaded-II; reshade.me, when you ask for ReShade. The list of what replaces RimWorld's abandoned mods comes from GitHub with its rules. Steam says the names of its Workshop's mods, when you open their list. For Kerbal Space Program, the list of CKAN comes from GitHub once a day. For Satisfactory it comes from ficsit.app, and for Hollow Knight from GitHub. For Beat Saber, BeatMods is told the version of the game. There is no telemetry.
+same switch as updates); GitHub, for the program that puts the mods of Fields of Mistria in; Microsoft, for the .NET of Reloaded-II; reshade.me, when you ask for ReShade. The list of what replaces RimWorld's abandoned mods comes from GitHub with its rules. Steam says the names of its Workshop's mods, when you open their list. For Kerbal Space Program, the list of CKAN comes from GitHub once a day. For Satisfactory it comes from ficsit.app, and for Hollow Knight from GitHub. For Beat Saber, BeatMods is told the version of the game. A profile that follows a list asks its address for it when you open the game's page, once an hour at most. There is no telemetry.
 
 ## Updates of the app
 

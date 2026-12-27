@@ -806,3 +806,9 @@ msgstr "Du Steam Workshop"
 
 msgid "Steam downloads these and keeps them up to date. To take one out, unsubscribe on its page."
 msgstr "Steam les télécharge et les garde à jour. Pour en retirer un, désabonnez-vous sur sa page."
+
+msgid "Update from the list…"
+msgstr "Mettre à jour depuis la liste…"
+
+msgid "Stop following the list"
+msgstr "Ne plus suivre la liste"

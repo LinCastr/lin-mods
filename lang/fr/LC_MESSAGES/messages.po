@@ -2793,8 +2793,8 @@ msgstr "Copie de {name} ({}/{})…"
 msgid "{name}: its folder isn't there"
 msgstr "{name} : son dossier n'est pas là"
 
-msgid "Paste a profile code (r2modman, Thunderstore app), the address of a Nexus collection, or the one of a mod on GitHub. Files of profiles (.r2z), of Wabbajack lists and the folder of Mod Organizer 2 can be dropped on the window."
-msgstr "Collez un code de profil (r2modman, application Thunderstore), l'adresse d'une collection de Nexus, ou celle d'un mod sur GitHub. Les fichiers de profils (.r2z), ceux des listes de Wabbajack et le dossier de Mod Organizer 2 peuvent être déposés sur la fenêtre."
+msgid "Paste a profile code (r2modman, Thunderstore app), the address of a Nexus collection, of a mod on GitHub or of a profile file (.r2z), or the code of a profile that Gale keeps in sync. Files of profiles, of Wabbajack lists and the folder of Mod Organizer 2 can be dropped on the window."
+msgstr "Collez un code de profil (r2modman, application Thunderstore), l'adresse d'une collection de Nexus, d'un mod sur GitHub ou d'un fichier de profil (.r2z), ou le code d'un profil que Gale garde synchronisé. Les fichiers de profils, ceux des listes de Wabbajack et le dossier de Mod Organizer 2 peuvent être déposés sur la fenêtre."
 
 msgid "it isn't a regulation.bin of this game"
 msgstr "ce n'est pas un regulation.bin de ce jeu"
@@ -2813,3 +2813,33 @@ msgstr "{} n'a pas encore de mods pour cette version du jeu"
 
 msgid "The mods go into the game when you press \"Play\"."
 msgstr "Les mods entrent dans le jeu quand vous cliquez sur « Jouer »."
+
+msgid "there is no list at this address any more"
+msgstr "il n'y a plus de liste à cette adresse"
+
+msgid "couldn't get the list"
+msgstr "impossible de télécharger la liste"
+
+msgid "this address doesn't have a profile"
+msgstr "cette adresse ne contient pas de profil"
+
+msgid "; off, they left the list: {}"
+msgstr "; désactivés, ils ont quitté la liste : {}"
+
+msgid "this profile follows no list; import one by its address first"
+msgstr "ce profil ne suit aucune liste ; importez-en d'abord une par son adresse"
+
+msgid "The list didn't change."
+msgstr "La liste n'a pas changé."
+
+msgid "The profile doesn't follow the list any more. The mods stay as they are."
+msgstr "Le profil ne suit plus la liste. Les mods restent comme ils sont."
+
+msgid "{}: the list {} changed. \"Update from the list…\", in the menu of the profile, shows what is new."
+msgstr "{} : la liste {} a changé. « Mettre à jour depuis la liste… », dans le menu du profil, montre ce qui est nouveau."
+
+msgid "The app says when this list changes."
+msgstr "L'application prévient quand cette liste change."
+
+msgid "They left the list, and go off: {}."
+msgstr "Ils ont quitté la liste et seront désactivés : {}."

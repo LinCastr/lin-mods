@@ -717,6 +717,10 @@ component ProfilePicker inherits Rectangle {
     callback share();
     callback merge();
     callback compare();
+    // It was imported from an address, and the app sees when it changes.
+    in property <bool> follows;
+    callback update-list();
+    callback stop-following();
     in property <bool> has-collections;
     callback collections();
     callback save-copies();
@@ -816,6 +820,14 @@ component ProfilePicker inherits Rectangle {
                 MenuItem {
                     text: @tr("Share…");
                     clicked => { root.share(); }
+                }
+                if root.follows: MenuItem {
+                    text: @tr("Update from the list…");
+                    clicked => { root.update-list(); }
+                }
+                if root.follows: MenuItem {
+                    text: @tr("Stop following the list");
+                    clicked => { root.stop-following(); }
                 }
                 if root.own-settings >= 0 && (root.names.length > 1 || root.own-settings == 1): MenuItem {
                     text: @tr("Settings of its own");
@@ -3715,6 +3727,9 @@ export component AppWindow inherits Window {
     callback share-profile();
     callback merge-profile();
     callback compare-profile();
+    in property <bool> profile-follows;
+    callback update-list();
+    callback stop-following();
     in property <bool> has-collections;
     callback show-collections();
     callback show-save-copies();
@@ -4040,6 +4055,9 @@ export component AppWindow inherits Window {
                                 own-saves: root.own-saves;
                                 merge => { root.merge-profile(); }
                                 compare => { root.compare-profile(); }
+                                follows: root.profile-follows;
+                                update-list => { root.update-list(); }
+                                stop-following => { root.stop-following(); }
                                 has-collections: root.has-collections;
                                 collections => { root.show-collections(); }
                                 save-copies => { root.show-save-copies(); }

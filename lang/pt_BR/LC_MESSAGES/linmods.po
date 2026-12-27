@@ -806,3 +806,9 @@ msgstr "Da Oficina Steam"
 
 msgid "Steam downloads these and keeps them up to date. To take one out, unsubscribe on its page."
 msgstr "A Steam baixa e atualiza estes. Para tirar um, cancele a inscrição na página dele."
+
+msgid "Update from the list…"
+msgstr "Atualizar pela lista…"
+
+msgid "Stop following the list"
+msgstr "Parar de seguir a lista"

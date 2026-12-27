@@ -10,7 +10,7 @@ use crate::profile_code::Profile;
 use crate::curated::{self, Installed, Manifest};
 use crate::records::NexusSource;
 use crate::wabbajack::{self, List};
-use crate::{downloads, log, mods, nexus, profile_code, profiles};
+use crate::{downloads, follow, log, mods, nexus, profile_code, profiles};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -20,7 +20,7 @@ pub fn ask(ui: &AppWindow, state: &mut State) {
     let Some(g) = state.game() else { return };
     let lists = g.loader == crate::games::Loader::Files;
     let title = tr!("Import a list of mods into {}", "Importar uma lista de mods para o {}", g.steam.name);
-    let text = tr!("Paste a profile code (r2modman, Thunderstore app), the address of a Nexus collection, or the one of a mod on GitHub. Files of profiles (.r2z), of Wabbajack lists and the folder of Mod Organizer 2 can be dropped on the window.", "Cole um código de perfil (r2modman, app da Thunderstore), o endereço de uma coleção do Nexus, ou o de um mod no GitHub. Arquivos de perfil (.r2z), de listas do Wabbajack e a pasta do Mod Organizer 2 podem ser soltos na janela.");
+    let text = tr!("Paste a profile code (r2modman, Thunderstore app), the address of a Nexus collection, of a mod on GitHub or of a profile file (.r2z), or the code of a profile that Gale keeps in sync. Files of profiles, of Wabbajack lists and the folder of Mod Organizer 2 can be dropped on the window.", "Cole um código de perfil (r2modman, app da Thunderstore), o endereço de uma coleção do Nexus, de um mod no GitHub ou de um arquivo de perfil (.r2z), ou o código de um perfil que o Gale mantém sincronizado. Arquivos de perfil, de listas do Wabbajack e a pasta do Mod Organizer 2 podem ser soltos na janela.");
     browse_tab::confirm(ui, state, &title, &text, &tr!("Import", "Importar"), Pending::Import);
     ui.set_confirm_value(Default::default());
     ui.set_confirm_input(true);
@@ -34,6 +34,9 @@ pub fn run(ui: &AppWindow, state: &mut State, value: &str) {
     }
     let Some(game) = state.game().cloned() else { return };
     let value = value.trim().to_string();
+    if let Some(a) = follow::address(&value) {
+        return read(ui, game, move || follow::fetch(&a));
+    }
     if let Some(repo) = crate::github::parse(&value, false) {
         return github(ui, game, repo);
     }
@@ -45,6 +48,44 @@ pub fn run(ui: &AppWindow, state: &mut State, value: &str) {
         return read(ui, game, move || profile_code::fetch(&value));
     }
     set_msg(ui, tr!("This is neither a profile code nor the address of a collection or of a mod on GitHub.", "Isto não é um código de perfil nem o endereço de uma coleção ou de um mod no GitHub."), true);
+}
+
+/// "Update from the list…": shows what changed and asks.
+pub fn update(ui: &AppWindow, game: Game) {
+    set_progress(ui, tr!("Reading the list…", "Lendo a lista…"));
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let found = follow::news(&game);
+        let _ = weak.upgrade_in_event_loop(move |ui| match found {
+            Ok(Some(p)) => {
+                *READY.lock().unwrap_or_else(|e| e.into_inner()) = Some(Ready::Profile(Box::new((game, p))));
+                ui.invoke_collection_ready();
+            }
+            Ok(None) => set_msg(&ui, tr!("The list didn't change.", "A lista não mudou."), false),
+            Err(e) => set_msg(&ui, format!("{e:#}"), true),
+        });
+    });
+}
+
+/// Says when the list that a profile follows is another one. Asks its address once an hour.
+pub fn watch(ui: &AppWindow, game: &Game, address: &str) {
+    static ASKED: Mutex<Vec<(String, std::time::Instant)>> = Mutex::new(Vec::new());
+    let mut asked = ASKED.lock().unwrap_or_else(|e| e.into_inner());
+    asked.retain(|(_, t)| t.elapsed().as_secs() < 3600);
+    let this = format!("{} {address}", game.steam.appid);
+    if asked.iter().any(|(a, _)| *a == this) || crate::config::load().no_updates {
+        return;
+    }
+    asked.push((this, std::time::Instant::now()));
+    let (weak, game) = (ui.as_weak(), game.clone());
+    std::thread::spawn(move || match follow::news(&game) {
+        Ok(Some(p)) => {
+            let msg = tr!("{}: the list {} changed. \"Update from the list…\", in the menu of the profile, shows what is new.", "{}: a lista {} mudou. \"Atualizar pela lista…\", no menu do perfil, mostra o que há de novo.", game.steam.name, p.name);
+            let _ = weak.upgrade_in_event_loop(move |ui| set_msg(&ui, msg, false));
+        }
+        Ok(None) => {}
+        Err(e) => log::line(&format!("list of {}: {e:#}", game.steam.name)),
+    });
 }
 
 /// The address of a repository: from there on it is a mod like the ones of the other sites.
@@ -212,7 +253,7 @@ fn is_new(ui: &AppWindow) -> bool {
 }
 
 pub fn install_profile(ui: &AppWindow, game: Game, p: Profile) {
-    let new = is_new(ui);
+    let new = !follow::is_from(&game, &p) && is_new(ui);
     set_progress(ui, tr!("Installing {}…", "Instalando {}…", p.name));
     ui.set_busy(true);
     let weak = ui.as_weak();
@@ -442,7 +483,14 @@ pub fn list_ready(ui: &AppWindow, state: &mut State) {
                 text += "\n\n";
                 text += &tr!("The ones from the Nexus are downloaded with your account; with a free one, their pages open one at a time.", "Os do Nexus são baixados com a sua conta; com uma gratuita, as páginas abrem uma de cada vez.");
             }
-            text += &format!("\n\n{}", crate::compare::with_list(&p.0, &p.1).text(&title));
+            text += &format!("\n\n{}", follow::describe(&p.0, &p.1));
+            if follow::is_from(&p.0, &p.1) {
+                return browse_tab::confirm(ui, state, &title, &text, &tr!("Update", "Atualizar"), Pending::Profile(p));
+            }
+            if p.1.from.is_some() {
+                text += "\n\n";
+                text += &tr!("The app says when this list changes.", "O app avisa quando esta lista mudar.");
+            }
             browse_tab::confirm(ui, state, &title, &text, &tr!("Install", "Instalar"), Pending::Profile(p));
             return ask_where(ui);
         }

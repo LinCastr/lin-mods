@@ -112,6 +112,9 @@ pub struct Records {
     /// The profiles that aren't in use.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub profiles: BTreeMap<String, crate::profiles::Profile>,
+    /// The lists that profiles follow, by the name of the profile.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub follows: BTreeMap<String, crate::follow::Follow>,
     /// Settings and saves of the profile in use.
     #[serde(default, skip_serializing_if = "crate::sets::Own::is_shared")]
     pub own: crate::sets::Own,

@@ -12,7 +12,13 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 pub fn refresh(ui: &AppWindow, g: &Game) {
-    let own = records::load(g.steam.appid).own;
+    let recs = records::load(g.steam.appid);
+    let own = recs.own;
+    let follows = recs.follows.get(&recs.profile);
+    ui.set_profile_follows(follows.is_some());
+    if let Some(f) = follows {
+        super::import_list::watch(ui, g, &f.address);
+    }
     let state = |w| if !sets::known(g, w) { -1 } else { (own.of(w) != 0) as i32 };
     ui.set_own_settings(state(What::Settings));
     ui.set_own_saves(state(What::Saves));
@@ -20,7 +26,7 @@ pub fn refresh(ui: &AppWindow, g: &Game) {
     ui.set_profile_in_steam(profiles::in_steam(g));
     let mut names = profiles::names(g);
     ui.set_profile(names[0].clone().into());
-    ui.set_has_collections(!crate::records::load(g.steam.appid).collections.is_empty());
+    ui.set_has_collections(!recs.collections.is_empty());
     names.sort_by_key(|n| n.to_lowercase());
     ui.set_profile_names(ModelRc::new(VecModel::from(names.into_iter().map(SharedString::from).collect::<Vec<_>>())));
 }
@@ -86,6 +92,21 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
         let mut items: Vec<PickItem> = names.iter().map(|n| PickItem { title: n.into(), ..Default::default() }).collect();
         items.push(PickItem { title: tr!("The list of somebody else…", "A lista de outra pessoa…").into(), ..Default::default() });
         versions_prompt::show(&ui, &mut st, &title, items, Pick::Compare(names));
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_update_list(move || {
+        if let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game().cloned()) {
+            super::import_list::update(&ui, g);
+        }
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_stop_following(move || {
+        let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game().cloned()) else { return };
+        match crate::follow::stop(&g) {
+            Ok(()) => set_msg(&ui, tr!("The profile doesn't follow the list any more. The mods stay as they are.", "O perfil não segue mais a lista. Os mods ficam como estão."), false),
+            Err(e) => set_msg(&ui, format!("{e:#}"), true),
+        }
+        refresh(&ui, &g);
     });
     let (weak, st) = (ui.as_weak(), state.clone());
     ui.on_toggle_menu_entry(move || {

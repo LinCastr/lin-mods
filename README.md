@@ -133,6 +133,8 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
   Steam, with the places from [Ludusavi](https://github.com/mtkennerly/ludusavi-manifest) and PCGamingWiki.
 - **Share** a profile as a code or a file. Codes from r2modman and the Thunderstore app work here, and
   the ones made here work there.
+- **Follow a friend's list**, from the address of its file or a profile that Gale keeps in sync: the app says when it
+  changes, and shows what is new before bringing it.
 - **Nexus collections** the way their author made them: options, order, patches and plugins. Premium
   accounts install everything at once; free ones get the pages one at a time, because the Nexus asks
   for a click.

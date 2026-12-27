@@ -26,6 +26,8 @@
 - Fields of Mistria: "Play" runs Mods of Mistria Installer, which the app downloads, when the mods or the game changed. Without
   mods, the game's own archive comes back. The first Mass Effect and the third one too. Not tried in the games themselves.
 - "Mod Manager Download" works for the mods of Fallout: London, which go in Fallout 4.
+- A profile can follow the list of a friend: import it by the address of its file (`.r2z`), or by the code of a profile that Gale
+  keeps in sync, and the app says when it changes. "Update from the list…", in the menu of the profile, shows what is new and brings it.
 - "Play once without mods", in the menu of the profile and as `linmods play <game> --without-mods`: the mods and their loader go
   off for that start, and come back as they were when the game closes.
 - Skyrim, Fallout and the others of the same engine, in Proton: links with the other spellings of the folders of `Data`, so that

@@ -109,6 +109,7 @@ have settings and saves of its own.
 **Import a list** takes:
 
 - a profile code from r2modman or the Thunderstore app;
+- the address of a profile file (`.r2z`), for groups that play together: see below;
 - the address of a Nexus collection;
 - the folder of Mod Organizer 2, with the mods that are on in its profile: its path, or drop it on the window;
 - for Skyrim and Fallout, one of Wabbajack's lists: **Browse the lists of Wabbajack** shows them all, or
@@ -116,6 +117,12 @@ have settings and saves of its own.
   make before it starts.
 
 **Share…**, in the profile menu, makes a code or a file of yours.
+
+A code is the list of that day. For friends to get what you change later, put the **file** at an address that stays the
+same, like a repository on GitHub, and write the new one over it each time. Who imports by the address is told when the
+file changes, and **Update from the list…**, in the profile menu, shows what is new before it changes anything: new mods
+come, the ones that left the list go off, and the mods and settings that are each person's stay. Codes of profiles that
+Gale keeps in sync work the same way.
 
 ## Tools like xEdit and BodySlide
 

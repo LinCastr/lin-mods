@@ -108,6 +108,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/without.rs` | One start without mods: they go off with the loader's DLL, and come back when the game closes (state in `Records::aside`). |
 | `src/problems.rs`, `hunt.rs` | What the loader's log says about the last run; finding the mod behind a problem by halves (state in `Records::hunt`). |
 | `src/diagnose.rs`, `nexus_login.rs` | Report for bugs, without personal data; browser sign-in, off until `LINMODS_NEXUS_APP`. |
+| `src/follow.rs` | Profiles that follow a list at an address (a .r2z, or a synced profile of Gale): sees when it changed, and what left it goes off (`Records::follows`). |
 | `src/fomod.rs` | FOMOD installers: reads ModuleConfig.xml, keeps the rules of the groups, stages the chosen files; the normal install does the rest. |
 | `src/health.rs` | Files of the mods that are gone, or that Steam put the game's own over; keeps `Records::originals` in line with the updates of the game. |
 | `src/sums.rs` | Size and SHA-256 of each file as it was installed (`<appid>.sums.json`), for "Check" in the Tools tab. |

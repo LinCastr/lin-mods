@@ -29,6 +29,7 @@ mod extender;
 mod fetch;
 mod files;
 mod folders;
+mod follow;
 mod fomod;
 mod gallery;
 mod gamebanana;
@@ -143,6 +144,9 @@ Mods
   profiles <game> steam on|off    the same in the Steam library, as a game of its own
   profiles <game> compare <name>|<code>|<file.r2z>
                                   what is on here and not there, and the other way around
+  profiles <game> follow [update|off]
+                                  what changed in the list that the profile was imported from,
+                                  when it came from an address; bring it, or stop following it
   play <game> [profile]           open the game, going to the profile first
   play <game> --without-mods      open it once without mods, which come back when it closes
   play <game> --log               open it once with Proton's log on, and say where the log is
@@ -185,7 +189,7 @@ Mods
   share <game> <file.r2z> [--saves]
                                   save the profile in use to a file, for somebody else or, with
                                   your saves, for another computer
-  profile <game> <code> [--new]   install the mods of a profile code or file (.r2z), here or in a
+  profile <game> <code> [--new]   install the mods of a profile code, file or address (.r2z), here or in a
                                   new profile
   mo2 <game> <folder> [import]    say what a folder of Mod Organizer 2 has on, or copy it to a new
                                   profile (of the profile in use there, or of the folder of another)
@@ -503,12 +507,28 @@ fn run(args: &[String]) -> Result<()> {
         }
         ("profiles", [q, "compare", with]) => {
             let g = game(q)?;
-            let list = if profile_code::is_code(with) { Some(profile_code::fetch(with)?) } else if Path::new(with).is_file() { Some(profile_code::read_file(Path::new(with))?) } else { None };
+            let list = if profile_code::is_code(with) { Some(profile_code::fetch(with)?) } else if let Some(a) = follow::address(with) { Some(follow::fetch(&a)?) } else if Path::new(with).is_file() { Some(profile_code::read_file(Path::new(with))?) } else { None };
             let (d, whose) = match &list {
                 Some(p) => (compare::with_list(&g, p), p.name.as_str()),
                 None => (compare::with_profile(&g, with)?, *with),
             };
             println!("{}", d.text(whose));
+        }
+        ("profiles", [q, "follow", rest @ ..]) if rest.is_empty() || matches!(rest, ["update" | "off"]) => {
+            let g = game(q)?;
+            let f = follow::of(&g).with_context(|| tr!("this profile follows no list; import one by its address first", "este perfil não segue nenhuma lista; importe uma pelo endereço antes"))?;
+            println!("{}  {}", f.name, f.address);
+            if *rest == ["off"] {
+                follow::stop(&g)?;
+            } else if let Some(p) = follow::news(&g)? {
+                println!("{}", follow::describe(&g, &p));
+                if !rest.is_empty() {
+                    let r = profile_code::install(&g, &p, false, |step| println!("{}", tr!("installing {step}…", "instalando {step}…")))?;
+                    println!("{}", profile_code::report_text(&p, &r));
+                }
+            } else {
+                println!("{}", tr!("The list didn't change.", "A lista não mudou."));
+            }
         }
         ("profiles", [q, "rename", name, new]) => profiles::rename(&game(q)?, name, new)?,
         ("profiles", [q, what @ ("new" | "use" | "delete" | "merge"), rest @ ..]) => {
@@ -907,7 +927,7 @@ fn run(args: &[String]) -> Result<()> {
         }
         ("profile", [q, code, rest @ ..]) if rest.is_empty() || *rest == ["--new"] => {
             let g = game(q)?;
-            let p = if profile_code::is_code(code) { profile_code::fetch(code)? } else { profile_code::read_file(Path::new(code))? };
+            let p = if profile_code::is_code(code) { profile_code::fetch(code)? } else if let Some(a) = follow::address(code) { follow::fetch(&a)? } else { profile_code::read_file(Path::new(code))? };
             if !rest.is_empty() {
                 profile_code::start(&g, &p)?;
             }

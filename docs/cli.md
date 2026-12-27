@@ -34,6 +34,9 @@ profiles <game> new [--empty] <name>
                                 start a profile with the mods that are on (or none)
 profiles <game> use|delete <name>
 profiles <game> rename <name> <new name>
+profiles <game> follow [update|off]
+                                what changed in the list that the profile was imported from,
+                                when it came from an address; bring it, or stop following it
 plugins <game>                  list the plugins (.esp, .esm, .esl) in load order
 plugins <game> on|off <plugin>  turn a plugin on or off
 plugins <game> sort             put them in the order LOOT suggests
@@ -61,7 +64,7 @@ wabbajack <game> <file.wabbajack> [install]
 share <game> <file.r2z> [--saves]
                                 save the profile in use to a file, for somebody else or, with
                                 your saves, for another computer
-profile <game> <code> [--new]   install the mods of a profile code or file (.r2z), here or in a
+profile <game> <code> [--new]   install the mods of a profile code, file or address (.r2z), here or in a
                                 new profile
 mo2 <game> <folder> [import]    say what a folder of Mod Organizer 2 has on, or copy it to a new
                                 profile (of the profile in use there, or of the folder of another)

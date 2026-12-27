@@ -33,6 +33,8 @@ pub struct Profile {
     /// Saves, by their names in a set (`sets`).
     pub saves: Vec<(PathBuf, Vec<u8>)>,
     pub extra: Extra,
+    /// The address of a list that can change (see `follow`).
+    pub from: Option<crate::follow::Source>,
 }
 
 /// Our own part of the file.
@@ -80,6 +82,8 @@ pub struct Report {
     pub same: usize,
     pub configs: usize,
     pub failed: Vec<String>,
+    /// Turned off: they aren't in the list any more.
+    pub off: Vec<String>,
 }
 
 /// A code is an UUID.
@@ -115,7 +119,7 @@ pub fn parse(text: &str) -> Result<Profile> {
     unzip(base64::engine::general_purpose::STANDARD.decode(data)?)
 }
 
-fn unzip(data: Vec<u8>) -> Result<Profile> {
+pub fn unzip(data: Vec<u8>) -> Result<Profile> {
     let mut zip = zip::ZipArchive::new(Cursor::new(data))?;
     let mut p = Profile::default();
     let mut found = false;
@@ -345,6 +349,7 @@ pub fn install(game: &Game, p: &Profile, over: bool, mut on_step: impl FnMut(&st
     if game.loader == Loader::BepInEx {
         r.configs = settings(game, p, over)?;
     }
+    r.off = crate::follow::settle(game, p, r.failed.is_empty())?;
     Ok(r)
 }
 
@@ -379,10 +384,12 @@ fn settings(game: &Game, p: &Profile, over: bool) -> Result<usize> {
     let tmp = crate::install::TempDir::new()?;
     let mut tx = Deploy::new(game.dir());
     let mut n = 0;
+    let follow = recs.follows.get(&recs.profile).filter(|f| p.from.as_ref().is_some_and(|s| s.address == f.address)).cloned();
     for (i, (rel, bytes)) in p.configs.iter().enumerate() {
+        let short = rel;
         let rel = Path::new("BepInEx/config").join(rel);
         let dst = game.dir().join(&rel);
-        if exists(&dst) && !over {
+        if exists(&dst) && !over && !crate::follow::untouched(follow.as_ref(), short, &dst) {
             continue;
         }
         let src = tmp.0.join(i.to_string());
@@ -404,6 +411,9 @@ pub fn report_text(p: &Profile, r: &Report) -> String {
     }
     if r.configs > 0 {
         out += &tr!(", {} settings files", ", {} arquivos de configuração", r.configs);
+    }
+    if !r.off.is_empty() {
+        out += &tr!("; off, they left the list: {}", "; desligados, saíram da lista: {}", r.off.join(", "));
     }
     if !r.failed.is_empty() {
         out += &tr!("; failed: {}", "; falharam: {}", r.failed.join(", "));
