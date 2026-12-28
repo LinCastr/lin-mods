@@ -69,6 +69,13 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
         }
     });
     let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_switch_workshop(move |name, on| {
+        let Some(ui) = weak.upgrade() else { return };
+        if let Some(g) = st.borrow().game() {
+            super::workshop_list::switch(&ui, g, &name, on);
+        }
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
     ui.on_remove_selected(move || {
         let Some(ui) = weak.upgrade() else { return };
         let ids = st.borrow().selection.ids.iter().cloned().collect();

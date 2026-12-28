@@ -69,7 +69,7 @@ impl Game {
     /// the Steam name in domain form.
     pub fn matches_nexus(&self, domain: &str) -> bool {
         let d = domain.to_lowercase();
-        self.nexus.as_ref().is_some_and(|n| *n == d) || as_nexus_domain(&self.steam.name) == d
+        self.nexus.as_ref().is_some_and(|n| *n == d) || self.def.is_some_and(|f| f.nexus_too.contains(&d)) || as_nexus_domain(&self.steam.name) == d
     }
 
     /// The game of a Nexus domain. Two may share one (Skyrim VR uses the mods of Special Edition): then the one that
@@ -122,15 +122,19 @@ impl Game {
     pub fn missing(&self) -> Vec<&'static crate::defs::Need> {
         // me3 does what these do.
         let Some(d) = self.def.filter(|d| self.loader == Loader::Files && !d.needs.is_empty() && !crate::me3::applies(self)) else { return Vec::new() };
-        let mods = crate::records::load(self.steam.appid).mods;
-        let files: Vec<String> = mods.iter().filter(|r| r.off.is_none()).flat_map(|r| &r.files).map(|f| f.to_lowercase()).collect();
+        let recs = crate::records::load(self.steam.appid);
+        let files: Vec<String> = recs.mods.iter().filter(|r| r.off.is_none()).flat_map(|r| &r.files).map(|f| f.to_lowercase()).collect();
         // In the letter case of what is there: it may not be the one of the definition.
         let there = |n: &crate::defs::Need| n.has.iter().any(|h| crate::deploy::exists(&self.dir().join(crate::deploy::Names::new(self.dir()).fit(Path::new(h)))));
+        // A program works from any folder.
+        let added = |n: &crate::defs::Need| n.opens && recs.tools.iter().any(|t| n.has.iter().any(|h| t.path.file_name().is_some_and(|f| Path::new(h).file_name().is_some_and(|h| f.eq_ignore_ascii_case(h)))));
         let used = |n: &crate::defs::Need| {
             let k = n.mods.to_lowercase();
             files.iter().any(|f| k.strip_prefix('*').map_or_else(|| f.starts_with(&k), |ext| f.ends_with(ext)))
         };
-        let mut out: Vec<&crate::defs::Need> = d.needs.iter().filter(|n| used(n) && !there(n)).collect();
+        // The app does this one's work.
+        let packed = |n: &crate::defs::Need| n.mods == "natives/" && crate::patches::packs(self);
+        let mut out: Vec<&crate::defs::Need> = d.needs.iter().filter(|n| used(n) && !there(n) && !added(n) && !packed(n)).collect();
         out.dedup_by(|a, b| a.name == b.name);
         out
     }
@@ -213,5 +217,16 @@ mod tests {
         assert_eq!(as_nexus_domain("Slime Rancher 2"), "slimerancher2");
         assert_eq!(as_nexus_domain("Megabonk"), "megabonk");
         assert_eq!(as_nexus_domain("Bloons TD 6"), "bloonstd6");
+    }
+
+    #[test]
+    fn a_big_mod_with_a_page_of_its_own_is_of_its_game() {
+        let steam = SteamGame { appid: 377160, name: "Fallout 4".into(), dir: PathBuf::new(), other: None };
+        let def = defs::find(&steam);
+        let game = Game { steam, installed_loader: None, loader: Loader::Files, nexus: def.and_then(|d| d.nexus.clone()), def };
+        for (domain, is) in [("fallout4", true), ("Fallout4London", true), ("newvegas", false)] {
+            assert_eq!(game.matches_nexus(domain), is, "{domain}");
+        }
+        assert_eq!(game.nexus_domain(), "fallout4");
     }
 }

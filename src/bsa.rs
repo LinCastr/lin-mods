@@ -94,6 +94,11 @@ impl Archive {
         matches!(self.entries.get(&key(path)), Some(Entry::Pieces { head, .. }) if !head.is_empty())
     }
 
+    /// Every file, in lower case and with "/".
+    pub fn names(&self) -> impl Iterator<Item = &String> {
+        self.entries.keys()
+    }
+
     pub fn read(&mut self, path: &str) -> Result<Vec<u8>> {
         let e = self.entries.get(&key(path)).with_context(|| format!("not in the archive: {path}"))?;
         let mut get = |at: u64, len: usize| -> Result<Vec<u8>> {

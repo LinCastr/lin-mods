@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 
 /// Code in the settings and in the system, folder in `lang/`, and name. The position is the one
 /// `tr!` uses.
-pub const LANGS: [(&str, &str, &str); 3] = [("en", "en", "English"), ("pt", "pt_BR", "Português"), ("es", "es", "Español")];
+pub const LANGS: [(&str, &str, &str); 5] = [("en", "en", "English"), ("pt", "pt_BR", "Português"), ("es", "es", "Español"), ("fr", "fr", "Français"), ("de", "de", "Deutsch")];
 
 static NOW: AtomicU8 = AtomicU8::new(0);
 

@@ -67,6 +67,9 @@ pub struct GameDef {
     /// The game's "domain" on the Nexus.
     #[serde(default)]
     pub nexus: Option<String>,
+    /// Other domains whose mods go in this game: a big mod with a page of its own.
+    #[serde(default)]
+    pub nexus_too: Vec<String>,
     /// The game's number on GameBanana, for names that don't match.
     #[serde(default)]
     pub gamebanana: Option<u64>,
@@ -139,21 +142,40 @@ pub struct GameDef {
     /// Dragon Age: Origins' list of add-ins, in the Windows user's folder (see `dragonage`).
     #[serde(default)]
     pub addins: Option<String>,
+    /// A strategy game of Paradox: the name of its list of mods, in the player's folder (see `paradox`).
+    #[serde(default)]
+    pub paradox: Option<String>,
+    /// tModLoader: the app writes the list of the mods that are on (see `tmod`).
+    #[serde(default)]
+    pub tmod: bool,
+    /// The site with the whole list of its mods: "ckan", "ficsit", "modlinks", "beatmods" or "geode" (see `catalog`).
+    #[serde(default)]
+    pub catalog: Option<crate::catalog::Site>,
     /// Red Dead Redemption 2: its mods come in kinds that these keys can't tell (see `rdr2`).
     #[serde(default)]
     pub lml: bool,
     /// What me3 calls the game: it can start it with the mods (see `me3`).
     #[serde(default)]
     pub me3: Option<String>,
+    /// A game of the Yakuza series: the folder of its program, where Shin Ryu Mod Manager works (see `shinryu`). Fills in
+    /// what they all have in common (see `dragon`).
+    #[serde(default)]
+    pub srmm: Option<String>,
     /// What some of the mods don't work without, and the player has to get.
     #[serde(default)]
     pub needs: Vec<Need>,
+    /// The game's DLC, by the names that the Nexus gives them, and files or folders that only come with each: one is enough.
+    #[serde(default)]
+    pub dlc: BTreeMap<String, Vec<String>>,
     /// Programs that have to start in the place of the game's: the first one that is there.
     #[serde(default)]
     pub launch: Vec<Launch>,
     /// Loose files by extension → their folder.
     #[serde(default)]
     pub loose: BTreeMap<String, String>,
+    /// When somebody played it with mods and said that they work ("2026-12").
+    #[serde(default)]
+    pub tried: Option<String>,
     /// DLLs that Proton must load from the game folder, when a mod brings them.
     #[serde(default)]
     pub dlls: Vec<String>,
@@ -191,6 +213,8 @@ pub struct Linux {
     pub loose: Option<BTreeMap<String, String>>,
     pub saves: Option<Vec<String>>,
     #[serde(default)]
+    pub launch: Vec<Launch>,
+    #[serde(default)]
     pub lowercase: bool,
 }
 
@@ -207,7 +231,8 @@ impl GameDef {
         // Loaders that are a .dll or an .exe.
         n.dlls.clear();
         n.needs.clear();
-        n.launch.clear();
+        n.dlc.clear();
+        n.launch = l.launch.clone();
         n
     }
 }
@@ -224,6 +249,9 @@ pub struct Marker {
     /// Two folders with the same name are two mods, not versions of one: both go in, with the folder above in the name.
     #[serde(default)]
     pub all: bool,
+    /// The folder takes the name of what was found in it, without the extension: "Zander.mpq" is only read in "Zander".
+    #[serde(default)]
+    pub named: bool,
 }
 
 /// Mods with files like `mods` ("folder/" or "*.ext") need `name`, which is there when one of
@@ -235,9 +263,13 @@ pub struct Need {
     pub mods: String,
     pub has: Vec<String>,
     pub page: String,
+    /// It is a program, which the player has to open for the mods to go into the game.
+    #[serde(default)]
+    pub opens: bool,
 }
 
-/// With `has` in the game folder, Steam must start `with` instead of `program`. Without them, only `args` are added.
+/// With `has` in the game folder, Steam must start `with` instead of `program`. Without them, only `args` or `before` are added.
+/// A `*` in `has` is the name of a folder, the same in all of it, and `args` says it to the game: "mods/*/*.mpq", "-mod *".
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Launch {
@@ -249,6 +281,23 @@ pub struct Launch {
     pub with: String,
     #[serde(default)]
     pub args: String,
+    /// A script of the game folder that starts the game, for a version for Linux: "./<before> %command%".
+    #[serde(default)]
+    pub before: String,
+}
+
+impl Launch {
+    /// What the `*` of `has` stands for in the game folder: its mods, of which the game starts with one.
+    pub fn names(&self, dir: &Path) -> Vec<String> {
+        let Some((start, _)) = self.has.split_once("/*") else { return Vec::new() };
+        let there = |rel: &str| dir.join(crate::deploy::Names::new(dir).fit(Path::new(rel)));
+        let folders = fs::read_dir(there(start)).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().to_string());
+        // It becomes part of a command.
+        let plain = |n: &String| n.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c));
+        let mut names: Vec<String> = folders.filter(plain).filter(|n| there(&self.has.replace('*', n)).exists()).collect();
+        names.sort();
+        names
+    }
 }
 
 #[derive(Deserialize)]
@@ -266,7 +315,7 @@ fn check(games: Vec<GameDef>) -> Result<Vec<GameDef>> {
         if let Some(h) = g.linux.iter().filter_map(|l| l.has.as_ref()).find(|h| !is_safe(h)) {
             bail!("{}: {}", g.name, tr!("{h:?} has to be a path inside the game folder", "{h:?} tem que ser um caminho dentro da pasta do jogo"));
         }
-        let dirs = [&g.mods].into_iter().filter(|m| !m.is_empty()).chain(g.folders.values()).chain(g.loose.values()).chain(g.beside.values().filter(|b| !b.is_empty())).chain(&g.roots).chain(&g.dlls).chain(g.markers.iter().map(|m| &m.to));
+        let dirs = [&g.mods].into_iter().filter(|m| !m.is_empty()).chain(g.folders.values()).chain(g.loose.values().filter(|l| !l.is_empty())).chain(g.beside.values().filter(|b| !b.is_empty())).chain(&g.roots).chain(&g.dlls).chain(g.markers.iter().map(|m| &m.to)).chain(g.dlc.values().flatten()).chain(g.srmm.iter().filter(|s| !s.is_empty()));
         for d in dirs {
             if !is_safe(d) {
                 bail!("{}: {}", g.name, tr!("{d:?} has to be a path inside the game folder", "{d:?} tem que ser um caminho dentro da pasta do jogo"));
@@ -283,10 +332,13 @@ fn check(games: Vec<GameDef>) -> Result<Vec<GameDef>> {
             let plain = |s: &str| s.chars().all(|c| c.is_ascii_alphanumeric() || "._-/ ".contains(c));
             // Another program, or only what is written after the game's.
             let known = match l.with.is_empty() {
-                true => l.program.is_empty() && !l.args.is_empty(),
+                true => l.program.is_empty() && !(l.args.is_empty() && l.before.is_empty()),
                 false => is_safe(&l.with) && !l.program.is_empty() && !l.program.contains('/'),
             };
-            if !is_safe(&l.has) || !known || ![&l.program, &l.with, &l.args].into_iter().all(|s| plain(s)) {
+            let each = l.has.contains('*');
+            // The name of a folder is only for what is written after the game's program.
+            let known = known && (!each || l.has.contains("/*") && l.with.is_empty() && l.before.is_empty());
+            if !is_safe(&l.has) || !known || !(l.before.is_empty() || is_safe(&l.before)) || ![&l.program, &l.with, &l.args.replace('*', if each { "" } else { "*" }), &l.before].into_iter().all(|s| plain(s)) {
                 bail!("{}: {}", g.name, tr!("invalid `launch`: {}", "`launch` inválido: {}", l.name));
             }
         }
@@ -348,6 +400,11 @@ fn plain(name: &str) -> String {
     name.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase()
 }
 
+/// Is there a game with this name on the Nexus?
+pub fn is_domain(domain: &str) -> bool {
+    all().games.iter().any(|d| d.nexus.as_deref() == Some(domain))
+}
+
 /// Steam games go by AppID. The other launchers have none, and a definition may not list any:
 /// then by name.
 pub fn find(g: &SteamGame) -> Option<&'static GameDef> {
@@ -359,7 +416,44 @@ pub fn find(g: &SteamGame) -> Option<&'static GameDef> {
     if let Some(l) = d.linux.iter().find(|l| l.has.as_ref().map_or_else(|| !g.uses_proton(), |h| g.dir.join(h).exists())) {
         return Some(keep(&g.dir, d.on_linux(l)));
     }
+    if let Some(at) = &d.srmm {
+        return Some(dragon(d, &g.dir, at));
+    }
     if d.unreal { Some(expand(d, &g.dir)) } else { Some(d) }
+}
+
+/// Folders of the data of the Yakuza games, some with the name of the game's engine or a language after them.
+const DRAGON: [&str; 53] = [
+    "2d*", "2dpar", "asset*", "auth*", "battle*", "boot*", "bootpar", "chara*", "cse*", "db*", "drama*", "effect*", "enemy_dispose", "entity*", "fighter", "flood*", "font*", "fontpar", "grass*", "hact*", "light_anim*", "lua", "map*",
+    "minigame*", "motion*", "movie*", "movie60", "moviesd", "mvstm", "mvuen", "mvusm", "navimesh*", "particle*", "pause*", "pausepar", "puid*", "reactor*", "reactorpar", "scenario*", "shader*", "snda2", "sound*", "soundcpk", "soundpar",
+    "stage*", "stay*", "staypar", "stream*", "strmen", "talk*", "ui*", "vf5_effect_object", "wdr*",
+];
+
+/// The mods of the Yakuza series are folders like the game's data, one for each in `mods`, beside the program.
+fn dragon(d: &'static GameDef, dir: &Path, at: &str) -> &'static GameDef {
+    let at = crate::deploy::Names::new(dir).fit(Path::new(at)).to_string_lossy().to_string();
+    let under = |p: &str| if at.is_empty() { p.to_string() } else { format!("{at}/{p}") };
+    let mut n = d.clone();
+    n.mods = under("mods");
+    match at.split('/').next().filter(|t| !t.is_empty()) {
+        // The first mods took the place of the game's files.
+        None => n.roots.extend(["data".into(), "mods".into()]),
+        Some(top) => {
+            n.roots.push(top.into());
+            n.beside.extend(["data/", "mods/"].map(|k| (k.into(), at.clone())));
+        }
+    }
+    if let Some((top, _)) = at.split_once('/') {
+        n.beside.insert("media/".into(), top.into());
+    }
+    n.markers.extend(["mod-meta.yaml", "mod-image.png"].iter().chain(&DRAGON).map(|h| Marker { has: h.to_string(), to: n.mods.clone(), versions: false, all: false, named: false }));
+    // Loaders of .asi mods, and ReShade.
+    for dll in ["dinput8.dll", "version.dll", "winmm.dll", "dxgi.dll"] {
+        n.beside.insert(dll.into(), at.clone());
+        n.dlls.push(under(dll));
+    }
+    n.beside.insert("*.asi".into(), at.clone());
+    keep(dir, n)
 }
 
 /// The folder of an Unreal game's own files, beside "Engine".
@@ -431,6 +525,7 @@ fn expand(d: &'static GameDef, dir: &Path) -> &'static GameDef {
         mods: format!("{scripts}/"),
         has: ["dwmapi.dll", "xinput1_3.dll", "UE4SS.dll"].map(|f| format!("{bin}/{f}")).into(),
         page: "https://github.com/UE4SS-RE/RE-UE4SS/releases".into(),
+        opens: false,
     });
     keep(dir, n)
 }
@@ -474,9 +569,9 @@ mod tests {
     fn built_in_games_are_valid() {
         let g = parse(BUILT_IN).unwrap();
         // These are on no store.
-        let free = ["Daggerfall Unity", "Voices of the Void"];
+        let free = ["Daggerfall Unity", "Voices of the Void", "Zoo Tycoon 2"];
         // Some are on Thunderstore and not on the Nexus.
-        assert!(g.iter().all(|g| (!g.steam.is_empty() || free.contains(&g.name.as_str())) && (g.nexus.is_some() || g.unreal || !g.packages.is_empty())));
+        assert!(g.iter().all(|g| (!g.steam.is_empty() || free.contains(&g.name.as_str())) && (g.nexus.is_some() || g.unreal || g.tmod || !g.packages.is_empty())));
         let mut ids: Vec<u32> = g.iter().flat_map(|g| g.steam.clone()).collect();
         let n = ids.len();
         ids.sort();
@@ -495,7 +590,7 @@ mod tests {
     fn bad_definitions_are_refused() {
         let def = |extra: &str| parse(&format!("[[game]]\nname = \"X\"\nloader = \"files\"\n{extra}\n"));
         assert!(def("mods = \"Data\"").is_ok());
-        for bad in ["mods = \"../x\"", "mods = \"/etc\"", "loose = { a = \"..\" }", "dlls = [\"../a.dll\"]", "nexus = \"a/b\"", "saves = [\"../x\"]", "saves = [\"~/\"]", "linux = [{ mods = \"../x\" }]", "linux = [{ has = \"/etc\" }]", "typo = 1", "launch = [{ name = \"x\", has = \"a\", program = \"a.exe\", with = \"b.exe\'; rm\" }]"] {
+        for bad in ["mods = \"../x\"", "mods = \"/etc\"", "loose = { a = \"..\" }", "dlls = [\"../a.dll\"]", "nexus = \"a/b\"", "saves = [\"../x\"]", "saves = [\"~/\"]", "linux = [{ mods = \"../x\" }]", "linux = [{ has = \"/etc\" }]", "typo = 1", "launch = [{ name = \"x\", has = \"a\", before = \"../a.sh\" }]", "launch = [{ name = \"x\", has = \"a\", program = \"a.exe\", with = \"b.exe\'; rm\" }]"] {
             assert!(def(bad).is_err(), "{bad}");
         }
     }

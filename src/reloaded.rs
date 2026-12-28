@@ -14,7 +14,6 @@ use anyhow::{Context, Result, anyhow, bail};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 pub const NAME: &str = "Reloaded-II";
@@ -166,6 +165,7 @@ const TABLES: [(usize, &str, &str); 11] = [
 /// numbers land on something else, and the game crashes, often in the first scenes of a new one. This makes it write a
 /// table only as the game loads it, and forget it. In the four `OnTableLoaded`: `Add(loaded); ApplyAll();` first, a new
 /// list (or null) in the place of the copy of the table, and nothing at the end. Another version is left as it is.
+/// The author was told: https://github.com/RyoTune/P3R.CostumeFramework/issues/25
 fn mend_costumes(dll: &[u8]) -> Option<Vec<u8>> {
     let mut out = dll.to_vec();
     for (at, old, new) in TABLES {
@@ -328,36 +328,7 @@ fn program(g: &Game, wanted: &[Config]) -> Result<PathBuf> {
 
 /// The DLLs that a 64-bit Windows program loads as it starts, in lower case. `None`: it isn't one.
 fn imports(exe: &Path) -> Option<Vec<String>> {
-    let mut f = fs::File::open(exe).ok()?;
-    let mut read = |at: u64, n: usize| -> Option<Vec<u8>> {
-        f.seek(SeekFrom::Start(at)).ok()?;
-        let mut b = Vec::new();
-        f.by_ref().take(n as u64).read_to_end(&mut b).ok()?;
-        Some(b)
-    };
-    let u16_at = |b: &[u8], i: usize| Some(u16::from_le_bytes(b.get(i..i + 2)?.try_into().ok()?) as u64);
-    let u32_at = |b: &[u8], i: usize| Some(u32::from_le_bytes(b.get(i..i + 4)?.try_into().ok()?) as u64);
-    let pe = u32_at(&read(0, 64)?, 60)?;
-    let head = read(pe, 24 + 128)?;
-    if !head.starts_with(b"PE\0\0") || u16_at(&head, 4)? != 0x8664 || u16_at(&head, 24)? != 0x20b {
-        return None;
-    }
-    let table = u32_at(&head, 24 + 120)?;
-    let sections = read(pe + 24 + u16_at(&head, 20)?, u16_at(&head, 6)? as usize * 40)?;
-    let place = |rva: u64| {
-        sections.as_chunks::<40>().0.iter().find_map(|s| {
-            let (start, size, raw) = (u32_at(s, 12)?, u32_at(s, 16)?.max(u32_at(s, 8)?), u32_at(s, 20)?);
-            (start..start + size).contains(&rva).then(|| rva - start + raw)
-        })
-    };
-    let mut out = Vec::new();
-    for i in 0..512 {
-        let Some(d) = place(table).and_then(|at| read(at + i * 20, 20)) else { break };
-        let Some(name) = u32_at(&d, 12).filter(|n| *n != 0) else { break };
-        let b = read(place(name)?, 64)?;
-        out.push(String::from_utf8_lossy(b.split(|c| *c == 0).next()?).to_lowercase());
-    }
-    Some(out)
+    crate::pe::Pe::open(exe).filter(|p| p.x64).map(|mut p| p.imports())
 }
 
 /// The DLL whose place the ASI loader takes.
@@ -407,26 +378,40 @@ pub fn install_dotnet(g: &Game, want: &str) -> Result<()> {
     if g.steam.uses_proton() { put_net(g, version(want)) } else { Ok(()) }
 }
 
+/// .NET with what compiles programs, for tools that do ("10.0").
+pub fn install_sdk(g: &Game, want: &str) -> Result<()> {
+    let at = dotnet(g).with_context(|| not_opened(g))?;
+    let want = version(want);
+    if fs::read_dir(at.join("sdk")).into_iter().flatten().flatten().any(|e| version(&e.file_name().to_string_lossy())[0] == want[0]) {
+        return Ok(());
+    }
+    download_net(&at, want, &[("sdk", "dotnet-sdk-win-x64.zip")])
+}
+
 fn put_net(g: &Game, want: Version) -> Result<()> {
     let at = dotnet(g).with_context(|| not_opened(g))?;
     if has_net(&at, want) {
         return Ok(());
     }
+    download_net(&at, want, &[("runtime", "dotnet-runtime-win-x64.zip"), ("windowsdesktop", "windowsdesktop-runtime-win-x64.zip")])
+}
+
+fn download_net(at: &Path, want: Version, files: &[(&str, &str)]) -> Result<()> {
     let base = server("LINMODS_DOTNET", "https://builds.dotnet.microsoft.com/dotnet/release-metadata");
     let r = fetch::agent().get(&format!("{base}/{}.{}/releases.json", want[0], want[1])).call();
     let v: Value = r.map_err(|e| anyhow!(e.kind().to_string())).context(tr!("couldn't reach Microsoft's site for .NET", "falha ao consultar o site da Microsoft para o .NET"))?.into_json()?;
     let tmp = TempDir::new()?;
-    for (kind, file) in [("runtime", "dotnet-runtime-win-x64.zip"), ("windowsdesktop", "windowsdesktop-runtime-win-x64.zip")] {
-        let f = v["releases"][0][kind]["files"].as_array().into_iter().flatten().find(|f| f["name"] == file);
+    for (kind, file) in files {
+        let f = v["releases"][0][kind]["files"].as_array().into_iter().flatten().find(|f| f["name"] == *file);
         let (url, sha512) = f.and_then(|f| Some((f["url"].as_str()?, f["hash"].as_str()?))).with_context(|| tr!("couldn't find .NET on Microsoft's site", "não achei o .NET no site da Microsoft"))?;
         let name = url.rsplit('/').next().unwrap_or(file);
         let want = fetch::Expected { sha512: Some(sha512.into()), ..Default::default() };
         let zip = get(url, &crate::loaders::cache_dir().join(name), &want, ".NET")?;
         install::extract_zip(&zip, &tmp.0)?;
     }
-    let mut tx = Deploy::new(&at);
-    tx.copy_tree(&tmp.0, &at)?;
-    if !has_net(&at, want) {
+    let mut tx = Deploy::new(at);
+    tx.copy_tree(&tmp.0, at)?;
+    if !has_net(at, want) {
         bail!("{}", tr!("the .NET from Microsoft's site is older than the mods need", "o .NET do site da Microsoft é mais antigo do que os mods precisam"));
     }
     tx.commit();
@@ -794,6 +779,7 @@ pub fn sync(g: &Game) -> Result<()> {
         if let Some(dll) = fs::read(g.dir().join(f)).ok().and_then(|b| mend_costumes(&b)) {
             closed()?;
             rewrite(g, f, &dll)?;
+            crate::sums::refresh(g, f)?;
         }
     }
 

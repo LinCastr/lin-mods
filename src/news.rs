@@ -1,7 +1,7 @@
 //! What the author says that changed since the version of a mod that is installed.
 
 use crate::mods::Mod;
-use crate::{gamebanana, nexus, thunderstore};
+use crate::{nexus, thunderstore};
 use anyhow::{Result, bail};
 
 /// How much of it fits in a dialog.
@@ -18,7 +18,8 @@ pub fn since(m: &Mod, newest: Option<&str>) -> Result<Vec<String>> {
             };
             thunderstore::changelog(&p, &version)?.map(|t| from_text(&t, m.version.as_deref().unwrap_or_default())).unwrap_or_default()
         }
-        (_, Some(s)) if !gamebanana::is(&s.domain) => nexus::changes(&s.domain, s.mod_id, s.file_id)?,
+        (_, Some(s)) if crate::github::is(&s.domain) => crate::github::changes(s.mod_id, s.file_id)?,
+        (_, Some(s)) if nexus::is(&s.domain) => nexus::changes(&s.domain, s.mod_id, s.file_id)?,
         _ => bail!("{}", tr!("the site of this mod doesn't say", "o site deste mod não diz")),
     };
     Ok(cut(lines))

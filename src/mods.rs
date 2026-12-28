@@ -16,12 +16,20 @@ pub enum Source {
     Thunderstore,
     GameBanana,
     Hexium,
+    GitHub,
+    /// One of `catalog`.
+    Catalog,
 }
 
 impl Source {
-    /// Of a page: GameBanana's are in the same place as the Nexus'.
+    /// Of a page: GameBanana's and GitHub's are in the same place as the Nexus'.
     pub fn of(domain: &str) -> Source {
-        if crate::gamebanana::is(domain) { Source::GameBanana } else { Source::Nexus }
+        match () {
+            _ if crate::gamebanana::is(domain) => Source::GameBanana,
+            _ if crate::github::is(domain) => Source::GitHub,
+            _ if crate::catalog::is(domain) => Source::Catalog,
+            _ => Source::Nexus,
+        }
     }
 }
 
@@ -127,11 +135,14 @@ pub fn manifest(path: &Path) -> Option<serde_json::Value> {
 
 /// Where the mod is now (enabled or disabled location).
 pub fn mod_path(game: &Game, id: &str) -> Option<std::path::PathBuf> {
-    if game.loader == Loader::Files {
-        let recs = records::load(game.steam.appid);
-        let r = &recs.mods[by_id(&recs, id)?];
+    let recs = records::load(game.steam.appid);
+    if let Some(i) = by_files(game, &recs, id) {
+        let r = &recs.mods[i];
         let root = r.off.as_ref().filter(|o| is_safe(o)).map_or(game.dir().to_path_buf(), |o| game.dir().join(o));
         return r.files.iter().filter(|f| is_safe(f)).map(|f| root.join(f)).find(|p| exists(p));
+    }
+    if game.loader == Loader::Files {
+        return None;
     }
     [game.mods_dir().join(id), game.disabled_dir().join(id)].into_iter().find(|p| p.exists())
 }
@@ -325,10 +336,17 @@ fn by_id(recs: &Records, id: &str) -> Option<usize> {
     recs.mods.iter().position(|r| id_of(r) == id)
 }
 
+/// The record of a mod that goes on and off file by file: all of them in the games without a loader and, in the
+/// others, what isn't for the loader (ReShade).
+pub fn by_files(game: &Game, recs: &Records, id: &str) -> Option<usize> {
+    recs.mods.iter().position(|r| id_of(r) == id && (game.loader == Loader::Files || crate::reshade::is_ours(r)))
+}
+
 fn list_records(game: &Game) -> Vec<Mod> {
     let mut mods: Vec<Mod> = records::load(game.steam.appid)
         .mods
         .into_iter()
+        .filter(|r| game.loader == Loader::Files || crate::reshade::is_ours(r))
         .map(|r| Mod {
             id: id_of(&r),
             version: r.nexus.as_ref().and_then(|n| n.version.clone()).or_else(|| r.thunderstore.as_ref().map(|t| t.version.clone())),
@@ -392,6 +410,7 @@ pub fn list(game: &Game) -> Vec<Mod> {
             Source::Unknown
         };
     }
+    mods.extend(list_records(game));
     mods.sort_by_key(|a| a.name.to_lowercase());
     mods
 }
@@ -401,13 +420,15 @@ pub fn set_enabled(game: &Game, id: &str, enable: bool) -> Result<Option<String>
         bail!("{}", tr!("invalid mod name: {id}", "nome de mod inválido: {id}"));
     }
     let _lock = records::lock(game.steam.appid)?;
-    if game.loader == Loader::Files {
-        let mut recs = records::load(game.steam.appid);
-        let i = by_id(&recs, id).with_context(|| tr!("mod not found: {id}", "mod não encontrado: {id}"))?;
+    let mut recs = records::load(game.steam.appid);
+    let found = by_files(game, &recs, id);
+    if found.is_some() || game.loader == Loader::Files {
+        let i = found.with_context(|| tr!("mod not found: {id}", "mod não encontrado: {id}"))?;
         if recs.mods[i].off.is_none() != enable {
             let before = crate::plugins::present(game);
             let mut tx = Deploy::new(game.dir());
             switch(game.dir(), &mut recs, &mut tx, i, enable)?;
+            recs.labels.turned(id, enable);
             if enable {
                 crate::order::arrange(game, &mut recs, &mut tx, i)?;
                 crate::folders::turn_on(game, &recs.mods[i].files);
@@ -425,7 +446,12 @@ pub fn set_enabled(game: &Game, id: &str, enable: bool) -> Result<Option<String>
         return Ok(None);
     }
     let mut tx = Deploy::new(game.dir());
+    let was = game.mods_dir().join(id).exists();
     move_unit(game, &mut tx, id, enable)?;
+    if was != enable {
+        recs.labels.turned(id, enable);
+        records::save(game.steam.appid, &recs)?;
+    }
     tx.commit();
     Ok(None)
 }
@@ -637,7 +663,7 @@ pub fn uninstall(game: &Game, id: &str) -> Result<String> {
     let found = if game.loader == Loader::Files {
         Some(by_id(&recs, id).with_context(|| tr!("mod not found: {id}", "mod não encontrado: {id}"))?)
     } else {
-        recs.owner(&unit)
+        by_files(game, &recs, id).or_else(|| recs.owner(&unit))
     };
     let removed = match found {
         Some(i) => {
@@ -665,7 +691,7 @@ pub fn trash(p: &Path) -> Result<()> {
 /// back the files it had replaced.
 fn remove_record(game: &Game, recs: &mut Records, i: usize) -> Result<String> {
     let dir = game.dir();
-    if game.loader == Loader::Files {
+    if game.loader == Loader::Files || crate::reshade::is_ours(&recs.mods[i]) {
         return remove_files(dir, recs, i);
     }
     let mut rec = recs.mods.remove(i);
@@ -780,7 +806,7 @@ pub fn prune(dir: &Path, p: &Path) {
     let mut cur = p.parent();
     while let Some(d) = cur {
         let Ok(rel) = d.strip_prefix(dir) else { return };
-        let ours = rel.starts_with(DISABLED) || rel.starts_with(KEPT) || rel.starts_with(crate::reloaded::DIR);
+        let ours = [DISABLED, KEPT, crate::reloaded::DIR, crate::reshade::SHADERS, crate::patches::PAKS].iter().any(|o| rel.starts_with(o));
         let depth = rel.components().count();
         if depth == 0 || (!ours && (depth == 1 || (depth == 2 && rel.starts_with("BepInEx")))) || fs::remove_dir(d).is_err() {
             return;

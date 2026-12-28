@@ -73,7 +73,9 @@ impl Open {
         self.step = s;
         if self.seen.insert(s) {
             let game = self.w.game.clone();
-            self.w.choose.module.suggest(&mut self.choices, s, &|f| install::has_file(&game, f));
+            let has = |f: &str| install::has_file(&game, f);
+            self.w.choose.module.suggest(&mut self.choices, s, &has);
+            self.w.choose.module.repeat(&mut self.choices, s, &self.w.choose.before, &has);
         }
         self.shown = self.choices.iter().find(|(cs, ..)| *cs == s).map(|(_, g, o)| (*g, *o));
     }

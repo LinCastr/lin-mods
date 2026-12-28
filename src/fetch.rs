@@ -6,6 +6,8 @@ use sha2::{Digest, Sha256};
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 pub fn agent() -> ureq::Agent {
@@ -14,6 +16,34 @@ pub fn agent() -> ureq::Agent {
         .timeout_connect(Duration::from_secs(15))
         .timeout_read(Duration::from_secs(60))
         .build()
+}
+
+/// Limits what all the downloads take together, in KB per second (0: no limit).
+pub fn speed(set: Option<u64>) -> u64 {
+    static KB: LazyLock<AtomicU64> = LazyLock::new(|| AtomicU64::new(crate::config::load().speed));
+    if let Some(n) = set {
+        KB.store(n, Ordering::Relaxed);
+    }
+    KB.load(Ordering::Relaxed)
+}
+
+/// How long to wait after `n` bytes arrived. `free`: when the connection is free again.
+fn turn(free: &mut Option<Instant>, now: Instant, n: usize, kb: u64) -> Duration {
+    if kb == 0 {
+        *free = None;
+        return Duration::ZERO;
+    }
+    let from = free.filter(|f| *f > now).unwrap_or(now);
+    let until = from + Duration::from_secs_f64(n as f64 / (kb * 1024) as f64);
+    *free = Some(until);
+    until - now
+}
+
+/// Keeps the downloads under the limit.
+fn hold_back(n: usize) {
+    static FREE: Mutex<Option<Instant>> = Mutex::new(None);
+    let wait = turn(&mut FREE.lock().unwrap_or_else(|e| e.into_inner()), Instant::now(), n, speed(None));
+    std::thread::sleep(wait);
 }
 
 /// The user paused or cancelled it. What arrived so far stays in the `.part` file.
@@ -116,6 +146,7 @@ fn once(url: &str, to: &Path, want: &Expected, go_on: &dyn Fn() -> bool, progres
             out.write_all(&buf[..n])?;
             done += n as u64;
             progress(done, total);
+            hold_back(n);
         }
         out.flush()?;
         if length.is_some_and(|l| done - start != l) {
@@ -182,6 +213,17 @@ fn digest<D: Digest>(p: &Path) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn downloads_share_the_limit() {
+        let (now, mut free) = (Instant::now(), None);
+        assert_eq!(turn(&mut free, now, 1 << 20, 0), Duration::ZERO);
+        // Two downloads, a megabyte each, at 1 MB/s.
+        assert_eq!(turn(&mut free, now, 1 << 20, 1024), Duration::from_secs(1));
+        assert_eq!(turn(&mut free, now, 1 << 20, 1024), Duration::from_secs(2));
+        // Time without a download isn't saved up.
+        assert_eq!(turn(&mut free, now + Duration::from_secs(60), 1 << 19, 1024), Duration::from_millis(500));
+    }
     use std::io::{BufRead, BufReader};
     use std::net::TcpListener;
 

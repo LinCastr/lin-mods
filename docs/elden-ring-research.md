@@ -1,7 +1,7 @@
 # Research: mods of ELDEN RING
 
-Read on 2026-12-26 in the source of the tools and the documentation of the mods. Nothing here was tried in the game:
-there was no copy of it to try on.
+Read on 2026-12-26 in the source of the tools and the documentation of the mods. What was tried in the game later is in
+"In the game".
 
 ## How it works today
 
@@ -67,7 +67,9 @@ that version the mod must be refused or marked, never merged in silence.
 
 1 to 4 of the proposal below, as experimental, with what `packaging/eldenring.py` takes from Smithbox: `src/me3.rs`,
 `src/regulation.rs`, `src/regulation/upgrade.rs`, `src/texts.rs`, `src/events.rs` and `src/archive.rs`. Nightreign starts with
-me3 too, without joining. The mods stay in `Game/mod` and `Game/mods`, as before, and me3 reads them from there. Seamless Co-op
+me3 too, and joins the same files, as Armored Core VI does (5 below): the keys, the tables and the differences between
+their versions come from Smithbox as well. Sekiro and Dark Souls III only start with me3: their tables are in other places and
+formats. None of the four was tried in the game, nor with a real `regulation.bin` of theirs. The mods stay in `Game/mod` and `Game/mods`, as before, and me3 reads them from there. Seamless Co-op
 alone keeps its own launcher.
 
 - An event belongs to the mod that changed it, whole. Only events 0 and 50, where every mod adds a line to start its own, are
@@ -85,9 +87,32 @@ mods in another order the same check fails, as it should. For old mods, a second
 itself, changed them, and in four runs the app brought back exactly those changes. The other tables change their fields on the
 way, and only have the check by hashes.
 
-Tested with files made for it, with the files of real mods, and with the real me3 up to the point where it calls Proton. **Not
-tested in the game**: the four questions at the end are still open. Nor were the archives of the game (`Data*.bhd`) read yet: the
-reader was tested with one made for it.
+Tested with files made for it, with the files of real mods, and with the real me3 up to the point where it calls Proton. What was tried in
+the game is below.
+
+The files of the game itself were tried on 2026-12-27, in version 1.17.3, without starting it. The app took a file of events and two of
+texts out of the real `Data*.bhd` in 7 seconds. Two pairs of mods made for this changed the same row of `regulation.bin`, texts and events: read without
+the app's code, the 37428 texts and 253 events were what they should be, the row had the changes of the two, and the app named the
+three clashes. The definitions fill the rows of all 194 tables. The same tables marked as from 1.17.1 and from 1.10.0, with one weapon changed, came
+back as the game's own with only that change.
+
+### In the game
+
+Tried on 2026-12-27 and 28, version 1.17.3, through me3 and Proton, up to the first room:
+
+- Without mods, me3 starts the game on the app's Proton.
+- With the first `regulation.bin` that the app wrote, the game closed by itself on a black screen, because of the window of ZSTD. The same
+  tables open with 64 KB, which is what Smithbox and soulstruct use, and close with 2, 4 and 64 MB. Sizes in between weren't tried. Saying the
+  size of what is inside makes no difference. The game's own file says 64 MB and opens: why is not known.
+- Two mods that change the same row of `CharaInitParam` and the same file of texts, joined: the title screen and the menu show the
+  texts of both, and a new character has the level and the vigor of one and the strength of the other, in the game too.
+  Read without the app's code, the table differs from the game's only in the three values that the mods changed.
+- Proton's corrections for the game give `DLC.bhd` a new date at every start, with the same content. The app goes by the content.
+
+- The screen that chooses the class shows other rows (3100 and up) than the one the character starts with (3000 and up): a mod that
+  changes only the second looks as if it did nothing there.
+
+Not seen: events. The menu only opens after accepting the privacy policy of Bandai Namco; the one about analysis of data can be declined.
 
 ## Proposal for linmods
 
@@ -100,8 +125,7 @@ reader was tested with one made for it.
 4. **Mods of older versions**, with Smithbox's differences.
 5. The same for Nightreign, Sekiro, Dark Souls III and Armored Core VI.
 
-To know before writing it: whether me3 starts the game on this app's Proton, whether Seamless Co-op loads as a `[[natives]]`, whether the game
-reads a `regulation.bin` written by us, and the size limit that
-[one post](https://www.bilibili.com/opus/989601374578671625) says exists since 1.16. All four need the game.
+Still to know: whether Seamless Co-op loads as a `[[natives]]`, and the size limit that
+[one post](https://www.bilibili.com/opus/989601374578671625) says exists since 1.16. Both need the game.
 
 Left out: anything that unlocks DLC or touches Easy Anti-Cheat to play on the official servers.

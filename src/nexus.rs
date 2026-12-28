@@ -141,7 +141,7 @@ pub fn clear_key() {
 
 // ---- API --------------------------------------------------------------------
 
-fn get_json(path_and_query: &str, key: &str) -> Result<serde_json::Value> {
+pub fn get_json(path_and_query: &str, key: &str) -> Result<serde_json::Value> {
     get(&format!("{}{path_and_query}", api()), key)
 }
 
@@ -160,6 +160,30 @@ fn get(url: &str, key: &str) -> Result<serde_json::Value> {
         }
         Err(ureq::Error::Status(404, _)) => bail!("{}", tr!("mod or file not found on the Nexus", "mod ou arquivo não encontrado no Nexus")),
         Err(ureq::Error::Status(429, _)) => bail!("{}", tr!("Nexus request limit reached; try again later", "limite de pedidos do Nexus atingido; tente mais tarde")),
+        Err(e) => Err(anyhow!(redact(&e.to_string())).context(tr!("couldn't reach the Nexus", "falha ao falar com o Nexus"))),
+    }
+}
+
+/// Changes something of the account. The error has what the site said.
+pub fn send(method: &str, path: &str, key: &str, body: &serde_json::Value) -> Result<()> {
+    request(method, &format!("{}{path}", api()), key, body).map(|_| ())
+}
+
+/// A question to version 3 of the API.
+pub fn v3(path: &str, key: &str, body: &serde_json::Value) -> Result<serde_json::Value> {
+    let base = std::env::var("LINMODS_NEXUS_API").ok().filter(|_| cfg!(debug_assertions)).unwrap_or_else(|| "https://api.nexusmods.com/v3".into());
+    request("POST", &format!("{base}{path}"), key, body)
+}
+
+fn request(method: &str, url: &str, key: &str, body: &serde_json::Value) -> Result<serde_json::Value> {
+    let r = crate::fetch::agent().request(method, url).set("apikey", key).set("Application-Name", "linmods").set("Application-Version", env!("CARGO_PKG_VERSION")).send_json(body);
+    match r {
+        Ok(r) => Ok(r.into_json().unwrap_or_default()),
+        Err(ureq::Error::Status(401, _)) => bail!("{}", tr!("the Nexus rejected the API key", "chave da API recusada pelo Nexus")),
+        Err(ureq::Error::Status(n, r)) => {
+            let v: serde_json::Value = r.into_json().unwrap_or_default();
+            bail!("Nexus ({n}): {}", v["message"].as_str().or(v["detail"].as_str()).unwrap_or("?"))
+        }
         Err(e) => Err(anyhow!(redact(&e.to_string())).context(tr!("couldn't reach the Nexus", "falha ao falar com o Nexus"))),
     }
 }
@@ -192,7 +216,7 @@ pub fn validate(key: &str) -> Result<(String, bool)> {
 }
 
 /// One of the site's own queries, which need no key.
-fn ask(query: &str, variables: serde_json::Value) -> Result<serde_json::Value> {
+pub fn ask(query: &str, variables: serde_json::Value) -> Result<serde_json::Value> {
     let body = serde_json::json!({"query": query, "variables": variables});
     let r = crate::loaders::agent().post(&graphql()).timeout(std::time::Duration::from_secs(30)).send_json(body);
     let mut v: serde_json::Value = r.map_err(|e| anyhow!("{e}")).context(tr!("couldn't reach the Nexus", "falha ao falar com o Nexus"))?.into_json()?;
@@ -204,7 +228,6 @@ fn ask(query: &str, variables: serde_json::Value) -> Result<serde_json::Value> {
 
 /// Asks the Nexus again about the mods whose information is old (`all`: about every one), by
 /// `meta::info_key`: version, picture and, for a mod whose file is known, the files of its page. Many at once.
-/// What the site hides is left out.
 pub fn refresh_info(info: &mut std::collections::HashMap<String, crate::meta::NexusInfo>, mods: &[crate::mods::Mod], all: bool) -> Result<()> {
     use crate::meta::{self, NexusInfo, PageFile};
     // Domain and ID → the files that are installed of it.
@@ -221,7 +244,7 @@ pub fn refresh_info(info: &mut std::collections::HashMap<String, crate::meta::Ne
     for some in old.chunks(50) {
         let ids: Vec<_> = some.iter().map(|((d, id), _)| serde_json::json!({"gameDomain": d, "modId": id})).collect();
         let v = ask(
-            "query($ids: [CompositeDomainWithIdInput!]!, $count: Int) { legacyModsByDomain(ids: $ids, count: $count) { nodes { modId gameId version pictureUrl thumbnailUrl game { domainName } } } }",
+            "query($ids: [CompositeDomainWithIdInput!]!, $count: Int) { legacyModsByDomain(ids: $ids, count: $count) { nodes { modId gameId status version pictureUrl thumbnailUrl game { domainName } } } }",
             serde_json::json!({"ids": ids, "count": some.len()}),
         )?;
         let mut files = String::new();
@@ -232,10 +255,10 @@ pub fn refresh_info(info: &mut std::collections::HashMap<String, crate::meta::Ne
             let Some(((d, _), have)) = some.iter().find(|((d, i), _)| *i == id && d.eq_ignore_ascii_case(domain)) else { continue };
             let key = meta::info_key(d, id);
             if let Some(game) = n["gameId"].as_u64().filter(|_| !have.is_empty()) {
-                files += &format!(" m{}: modFiles(modId: {id}, gameId: {game}) {{ fileId groupId date version category }}", keys.len());
+                files += &format!(" m{}: modFiles(modId: {id}, gameId: {game}) {{ fileId groupId date version category scannedV2 }}", keys.len());
                 keys.push(key.clone());
             }
-            info.insert(key, NexusInfo { version: s("version"), picture: s("thumbnailUrl").or(s("pictureUrl")), fetched: crate::records::now(), files: Vec::new() });
+            info.insert(key, NexusInfo { version: s("version"), picture: s("thumbnailUrl").or(s("pictureUrl")), status: s("status").filter(|s| s != "published").unwrap_or_default(), fetched: crate::records::now(), files: Vec::new() });
         }
         if keys.is_empty() {
             continue;
@@ -255,6 +278,7 @@ pub fn refresh_info(info: &mut std::collections::HashMap<String, crate::meta::Ne
                         version: f["version"].as_str().unwrap_or_default().trim().into(),
                         old: matches!(kind, "" | "OLD_VERSION" | "ARCHIVED" | "REMOVED" | "DELETED"),
                         main: kind == "MAIN",
+                        bad: f["scannedV2"] == "QUARANTINED",
                     })
                 })
                 .collect();
@@ -289,9 +313,20 @@ fn changes_of(files: &serde_json::Value, file_id: u64) -> Vec<String> {
     out
 }
 
+/// Is it a page of the Nexus? The mods of GameBanana, GitHub and the catalogs are in the same place of the records.
+pub fn is(domain: &str) -> bool {
+    !crate::gamebanana::is(domain) && !crate::github::is(domain) && !crate::catalog::is(domain)
+}
+
 pub fn mod_page(domain: &str, mod_id: u64) -> String {
+    if crate::github::is(domain) {
+        return crate::github::page(mod_id);
+    }
     if crate::gamebanana::is(domain) {
         return crate::gamebanana::page(mod_id);
+    }
+    if crate::catalog::is(domain) {
+        return crate::catalog::page(domain, mod_id);
     }
     format!("https://www.nexusmods.com/{domain}/mods/{mod_id}?tab=files")
 }

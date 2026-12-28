@@ -62,7 +62,7 @@ fn roomy<'a>(need: u64, tmp: (&'a Path, u64), disks: &[(&'a Path, u64)]) -> Opti
 }
 
 /// Free bytes on the disk of a path that may not exist yet.
-fn free_space(p: &Path) -> Option<u64> {
+pub fn free_space(p: &Path) -> Option<u64> {
     let there = p.ancestors().find(|a| a.exists())?;
     let c = std::ffi::CString::new(there.as_os_str().as_encoded_bytes()).ok()?;
     let mut s = std::mem::MaybeUninit::<libc::statvfs>::uninit();
@@ -231,6 +231,10 @@ pub fn extract(archive: &Path, dest: &Path) -> Result<()> {
         Ok(())
     } else if ext == "zip" || ext == "dazip" {
         extract_zip(archive, dest)
+    } else if ["dll", "geode", "tmod"].contains(&ext.as_str()) {
+        // A mod that is only this. 7-Zip would open it.
+        fs::copy(archive, dest.join(archive.file_name().unwrap_or_default()))?;
+        Ok(())
     } else {
         extract_external(archive, dest)
     }
@@ -351,6 +355,53 @@ pub fn same_content(a: &Path, b: &Path) -> bool {
 
 /// Writes the plan to the game folder and records it. On any error the folder goes back to
 /// how it was. Without `replace`, stops with a `Conflict` before writing over another mod.
+/// Does the place of a mod's files depend only on their names?
+pub fn can_foresee(game: &Game) -> bool {
+    let by_name = |d: &GameDef| d.zipped.is_none() && !d.lml && d.addins.is_none() && d.paradox.is_none() && !d.bundles && !d.patches && d.catalog.is_none();
+    game.loader == Loader::Files && game.def.is_some_and(by_name)
+}
+
+/// The files of other mods that a file of the Nexus would replace, from the names of what is `inside`: nothing was
+/// downloaded yet. The plan is the one of an install, made with empty files. None when the person is going to choose
+/// what goes in.
+pub fn would_replace(game: &Game, name: &str, nexus: &NexusSource, inside: &[String]) -> Result<Vec<(String, String)>> {
+    let recs = records::load(game.steam.appid);
+    let Some(def) = game.def.filter(|_| can_foresee(game) && !recs.mods.is_empty()) else { return Ok(Vec::new()) };
+    let tmp = TempDir::new()?;
+    for f in inside {
+        let f = f.replace('\\', "/");
+        let own = f.rsplit('/').next().unwrap_or_default();
+        if own.eq_ignore_ascii_case("ModuleConfig.xml") || own.eq_ignore_ascii_case("ModConfig.json") {
+            return Ok(Vec::new());
+        }
+        if !records::is_safe(&f) {
+            continue;
+        }
+        let at = tmp.0.join(&f);
+        fs::create_dir_all(at.parent().unwrap_or(&tmp.0))?;
+        fs::File::create(at)?;
+    }
+    let stem = if is_plain_name(name) { name } else { "mod" };
+    if variants(def, &tmp.0, stem).is_some() {
+        return Ok(Vec::new());
+    }
+    // What can't be placed says so when it is installed.
+    let Ok(mut plan) = plan_files(def, &tmp.0, stem) else { return Ok(Vec::new()) };
+    crate::folders::plain_names(game, &mut plan.files);
+    let mut names = Names::new(game.dir());
+    let fitted = |(_, to): &(PathBuf, PathBuf)| text(&names.fit(&if def.lowercase { PathBuf::from(to.to_string_lossy().to_lowercase()) } else { to.clone() }));
+    let files: Vec<String> = plan.files.iter().map(fitted).collect();
+    let me = recs.same_mod(&Record { name: name.into(), files: files.clone(), nexus: Some(nexus.clone()), ..Default::default() });
+    let covered = |f: &String| me.is_some_and(|i| recs.mods[i].replaced.contains_key(f) || recs.mods[i].hidden.contains_key(f));
+    let mut out = Vec::new();
+    for f in files.into_iter().filter(|f| !records::is_shared_dir(f) && !crate::me3::is_joined(game, f) && !covered(f)) {
+        if let Some(i) = recs.owner(&f).filter(|i| Some(*i) != me && exists(&game.dir().join(&f))) {
+            out.push((f, recs.mods[i].name.clone()));
+        }
+    }
+    Ok(out)
+}
+
 fn place(game: &Game, mut plan: Plan, mut rec: Record, replace: bool, fresh: bool) -> Result<Record> {
     let appid = game.steam.appid;
     let _lock = records::lock(appid)?;
@@ -509,6 +560,7 @@ fn place(game: &Game, mut plan: Plan, mut rec: Record, replace: bool, fresh: boo
         }
     }
     if let Some(i) = me.filter(|_| fresh) {
+        recs.mods[i].several = false;
         // Settings the mod wrote stay.
         let stale = |f: &str| !is_config(Path::new(f)) && !Path::new(f).extension().is_some_and(is_setting);
         for f in recs.mods[i].files.clone() {
@@ -551,8 +603,17 @@ fn place(game: &Game, mut plan: Plan, mut rec: Record, replace: bool, fresh: boo
         }
     }
     recs.put(rec.clone());
+    if fresh && let Some(i) = recs.same_mod(&rec) {
+        recs.mods[i].several = false;
+    }
     records::save(appid, &recs)?;
     tx.commit();
+    if let Some(i) = recs.same_mod(&rec) {
+        let files = crate::sums::each(&plan.units, &plan.files);
+        let noted = crate::sums::note(appid, &recs, &recs.mods[i].name, files.iter().map(|(from, to)| (from.as_path(), to.clone())), fresh);
+        // The mod is there all the same.
+        let _ = noted.inspect_err(|e| crate::log::line(&format!("sums of {}: {e:#}", rec.name)));
+    }
     if fresh {
         gone.iter().for_each(|p| crate::mods::prune(&dir, p));
         crate::mods::remove_empty(&dir.join(crate::deploy::KEPT));
@@ -700,31 +761,40 @@ fn plan_unity(game: &Game, root: &Path, stem: &str) -> Result<Plan> {
 /// inside another is part of it.
 fn marked(def: &GameDef, files: &[PathBuf], stem: &str) -> Vec<(PathBuf, PathBuf)> {
     let mut found: Vec<(PathBuf, PathBuf)> = Vec::new();
-    let mut add = |has: &str, versions: bool, to: &dyn Fn(&Path) -> PathBuf| {
+    let mut add = |has: &str, versions: bool, to: &dyn Fn(&Path, &Path) -> PathBuf| {
         for f in files {
             let at = match has.strip_prefix("*.") {
-                Some(ext) => f.extension().is_some_and(|e| e.eq_ignore_ascii_case(ext)).then(|| f.components().count() - 1),
-                None => f.components().position(|c| c.as_os_str().eq_ignore_ascii_case(has)),
+                // The settings of a loader aren't a mod.
+                Some(ext) => f.components().position(|c| Path::new(c.as_os_str()).extension().is_some_and(|e| e.eq_ignore_ascii_case(ext))).filter(|_| !def.beside.keys().any(|k| k.eq_ignore_ascii_case(&name_of(f)))),
+                None => f.components().position(|c| match has.strip_suffix('*') {
+                    // "db.en" and "db_ps4" are of "db*", and "Dbz Pack" isn't.
+                    Some(start) => c.as_os_str().to_string_lossy().to_lowercase().strip_prefix(&start.to_lowercase()).is_some_and(|r| r.is_empty() || r.starts_with(['.', '_'])),
+                    None => c.as_os_str().eq_ignore_ascii_case(has),
+                }),
             };
-            let Some(mut d) = at.map(|i| f.components().take(i).collect::<PathBuf>()) else { continue };
+            let Some(i) = at else { continue };
+            let (mut d, what) = (f.components().take(i).collect::<PathBuf>(), f.components().skip(i).take(1).collect::<PathBuf>());
             if versions && is_version(&name_of(&d)) {
                 d.pop();
             }
             if !found.iter().any(|(x, _)| *x == d) {
-                let to = to(&d);
+                let to = to(&d, &what);
                 found.push((d, to));
             }
         }
     };
     if let Some(m) = &def.marker {
-        add(m, false, &|d| {
+        add(m, false, &|d, _| {
             let name = if d.as_os_str().is_empty() { format!("{}{}", def.prefix, stem.replace(' ', "")) } else { name_of(d) };
             let to = def.folders.iter().find(|(p, _)| name.to_lowercase().starts_with(&p.to_lowercase())).map_or(&def.mods, |(_, dir)| dir);
             Path::new(to).join(name)
         });
     }
     for m in &def.markers {
-        add(&m.has, m.versions, &|d| Path::new(&m.to).join(if d.as_os_str().is_empty() { stem.to_string() } else { name_of(d) }));
+        add(&m.has, m.versions, &|d, what| match what.file_stem().filter(|_| m.named) {
+            Some(name) => Path::new(&m.to).join(name),
+            None => Path::new(&m.to).join(if d.as_os_str().is_empty() { stem.to_string() } else { name_of(d) }),
+        });
     }
     let all: Vec<(PathBuf, PathBuf)> = found.clone();
     found.retain(|(d, _)| !all.iter().any(|(a, _)| a != d && d.starts_with(a)));
@@ -786,7 +856,9 @@ fn variants(def: &GameDef, root: &Path, stem: &str) -> Option<fomod::Module> {
     let mut files = Vec::new();
     walk(root, &mut files);
     // Laid over the game folder or, in the games whose mods share a folder, over that one.
-    let rels: Vec<PathBuf> = files.iter().filter_map(|f| Some(f.strip_prefix(root).ok()?.to_path_buf())).collect();
+    let mut rels: Vec<PathBuf> = files.iter().filter_map(|f| Some(f.strip_prefix(root).ok()?.to_path_buf())).collect();
+    // Wrye Bash's packages ("00 Core", "01 Green") name like this what isn't to be installed.
+    rels.retain(|r| !r.iter().next().is_some_and(|c| c.to_string_lossy().starts_with("--")));
     let find = |hit: &dyn Fn(&str, bool) -> bool, to: &str| {
         let mut found: BTreeMap<PathBuf, BTreeMap<String, String>> = BTreeMap::new();
         for r in &rels {
@@ -884,8 +956,8 @@ fn rdr2_versions(game: &Game, root: &Path, stem: &str) -> Option<Result<fomod::M
     (!groups.is_empty()).then(|| Ok(fomod::versions(stem, items(v.always), groups)))
 }
 
-/// Saved games by extension: Elden Ring, Skyrim and Fallout 4, the older Fallouts and Oblivion.
-const SAVES: &[&str] = &["sl2", "ess", "fos"];
+/// Saved games by extension: Elden Ring, Skyrim and Fallout 4, the older Fallouts and Oblivion, Diablo II and Assassin's Creed.
+const SAVES: &[&str] = &["sl2", "ess", "fos", "d2s", "save"];
 
 /// Kinds of mod that only a program of their own puts in the game, by extension.
 const OF_A_TOOL: &[(&str, &[&str])] = &[
@@ -902,6 +974,8 @@ const OF_A_TOOL: &[(&str, &[&str])] = &[
     ("ModShardLauncher", &["sml"]),
     ("Far Cry 5 Mod Installer", &["a3"]),
     ("ME3Tweaks Mod Manager", &["m3m", "m3za"]),
+    ("Nova Chrysalia", &["ncmp"]),
+    ("Mass Effect Modder", &["mem"]),
 ];
 
 /// The program that installs a mod of one of those kinds.
@@ -918,6 +992,11 @@ fn tool_for(files: &[PathBuf]) -> Option<&'static str> {
     OF_A_TOOL.iter().find(|(_, exts)| has(exts)).map(|(tool, _)| *tool)
 }
 
+fn is_upk_patch(text: &str) -> bool {
+    let has = |key: &str| text.lines().any(|l| l.trim_start().strip_prefix(key).is_some_and(|r| r.trim_start().starts_with('=')));
+    has("MOD_NAME") && has("UPK_FILE")
+}
+
 fn needs_tool(tool: &str) -> anyhow::Error {
     anyhow::anyhow!("{}", tr!("only {tool} installs this kind of mod: add it in the Tools tab and open the mod with it", "só o {tool} instala este tipo de mod: adicione-o na aba Ferramentas e abra o mod com ele"))
 }
@@ -928,14 +1007,19 @@ fn nothing_here(def: &GameDef, files: &[PathBuf]) -> anyhow::Error {
     if files.iter().any(|f| name_of(f).eq_ignore_ascii_case("modimporter.exe")) {
         return anyhow::anyhow!("{}", tr!("Mod Importer isn't needed: the app does what it does", "o Mod Importer não é necessário: o app já faz o que ele faz"));
     }
-    if let Some(tool) = files.iter().find_map(|f| crate::tools::known(&f.file_name()?.to_string_lossy())) {
-        return anyhow::anyhow!("{}", tr!("{tool} is a program, not a mod: extract it to a folder of yours and add it in the Tools tab", "{tool} é um programa, não um mod: extraia numa pasta sua e adicione na aba Ferramentas"));
-    }
     if files.iter().any(|f| SAVES.contains(&ext(f).as_str()) || name_of(f).to_lowercase().starts_with("sgta5")) {
         return anyhow::anyhow!("{}", tr!("this is a saved game, not a mod: copy it to the game's folder of saves", "isto é um jogo salvo, não um mod: copie para a pasta de saves do jogo"));
     }
     if let Some(tool) = tool_for(files) {
         return needs_tool(tool);
+    }
+    if files.iter().any(|f| ext(f) == "tpf") {
+        let of_mass_effect = def.nexus.as_ref().is_some_and(|n| n.starts_with("masseffect"));
+        return needs_tool(if of_mass_effect { "Mass Effect Modder" } else { "TexMod" });
+    }
+    // Changes to the packages of XCOM, written as text.
+    if files.iter().filter(|f| ext(f) == "txt").any(|f| fs::read(f).is_ok_and(|b| is_upk_patch(&String::from_utf8_lossy(&b)))) {
+        return needs_tool("PatcherGUI");
     }
     if files.iter().any(|f| ext(f) == "omod") {
         return anyhow::anyhow!("{}", tr!("this is an .omod, which only Oblivion Mod Manager opens: look for another version on the mod's page", "isto é um .omod, que só o Oblivion Mod Manager abre: procure outra versão na página do mod"));
@@ -992,6 +1076,14 @@ fn plan_files(def: &GameDef, root: &Path, stem: &str) -> Result<Plan> {
     files.sort();
     let mods = Path::new(&def.mods);
     let mut plan = Plan::default();
+    for (d, name) in crate::redmod::find(def, root, &files, stem) {
+        plan.files.extend(files.iter().filter_map(|f| Some((f.clone(), Path::new("mods").join(&name).join(f.strip_prefix(&d).ok()?)))));
+        files.retain(|f| !f.starts_with(&d));
+    }
+    // What is left may be another part of the mod, or only its papers.
+    if !plan.files.is_empty() && files.iter().all(|f| is_leaflet(f)) {
+        return Ok(plan);
+    }
     // "modinfo.ini" is for Fluffy Mod Manager, and every mod for the RE Engine has one.
     let top_doc = |r: &Path| r.components().count() == 1 && (is_leaflet(r) || r.as_os_str().eq_ignore_ascii_case("modinfo.ini"));
     // The folder closest to the top for which `hit` accepts a file's path inside it.
@@ -1019,6 +1111,9 @@ fn plan_files(def: &GameDef, root: &Path, stem: &str) -> Result<Plan> {
     // The files of an archive of GTA, in folders with its name: the archive itself has to change.
     if rels.iter().any(|r| r.ancestors().skip(1).any(|a| a.extension().is_some_and(|e| e.eq_ignore_ascii_case("rpf")))) {
         return Err(needs_tool("OpenIV"));
+    }
+    if def.nexus.as_deref() == Some("divinityoriginalsin2definitiveedition") && files.iter().any(|f| f.extension().is_some_and(|e| e.eq_ignore_ascii_case("pak")) && crate::larian::is_of_classic(f)) {
+        bail!("{}", tr!("this mod is for the first edition of the game (Classic), not for the Definitive Edition: look for its file on the mod's page", "este mod é para a primeira edição do jogo (Classic), não para a Definitive Edition: procure o arquivo dela na página do mod"));
     }
     let whole = whole_mods(def, &rels);
     let first = |r: &Path| r.components().next().map(|c| c.as_os_str().to_string_lossy().to_string()).unwrap_or_default();
@@ -1151,16 +1246,20 @@ fn left_out(left: &[PathBuf]) -> Option<String> {
 }
 
 /// What an installer (FOMOD) laid out is already where the game wants it: relative to the mods
-/// folder, or to the game folder when it names one of its folders.
-fn plan_staged(def: &GameDef, root: &Path) -> Result<Plan> {
+/// folder, or to the game folder when it names one of its folders. When it is the inside of a mod (Kingdom Come's
+/// `mod.manifest` at the top), the mod still needs a folder.
+fn plan_staged(def: &GameDef, root: &Path, stem: &str) -> Result<Plan> {
     let mut files = Vec::new();
     walk(root, &mut files);
-    let own = |r: &Path| r.to_string_lossy().starts_with(".linmods-");
+    let kept = |r: &Path| r.to_string_lossy().starts_with(".linmods-");
     let from_root = files.iter().filter_map(|f| f.strip_prefix(root).ok()).any(|r| {
         let first = r.components().next().map(|c| c.as_os_str().to_os_string()).unwrap_or_default();
-        own(r) || r.components().count() > 1 && def.roots.iter().any(|x| first.eq_ignore_ascii_case(x))
+        kept(r) || r.components().count() > 1 && def.roots.iter().any(|x| first.eq_ignore_ascii_case(x))
     });
-    let base = if from_root { Path::new("") } else { Path::new(&def.mods) };
+    let rels: Vec<PathBuf> = files.iter().filter_map(|f| Some(f.strip_prefix(root).ok()?.to_path_buf())).collect();
+    let is_mark = |r: &PathBuf| r.iter().next().is_some_and(|c| def.marker.as_ref().is_some_and(|m| c.eq_ignore_ascii_case(m)));
+    let own = marked(def, &rels, stem).into_iter().find(|(d, _)| d.as_os_str().is_empty() && rels.iter().any(is_mark)).map(|(_, to)| to);
+    let base = if from_root { PathBuf::new() } else { own.unwrap_or_else(|| PathBuf::from(&def.mods)) };
     let mut plan = Plan::default();
     for f in &files {
         plan.files.push((f.clone(), base.join(f.strip_prefix(root)?)));
@@ -1222,9 +1321,12 @@ pub fn install_archive(
 }
 
 /// Installs files that are ready, each with its place in the game folder.
-pub fn install_files(game: &Game, name: &str, from: &str, mut files: Vec<(PathBuf, PathBuf)>) -> Result<Record> {
+pub fn install_files(game: &Game, name: &str, from: &str, files: Vec<(PathBuf, PathBuf)>) -> Result<Record> {
+    install_ready(game, Record { name: name.into(), archive: from.into(), installed_at: records::now(), ..Default::default() }, files)
+}
+
+pub fn install_ready(game: &Game, rec: Record, mut files: Vec<(PathBuf, PathBuf)>) -> Result<Record> {
     crate::bethesda::add_launcher(game, &mut files);
-    let rec = Record { name: name.into(), archive: from.into(), installed_at: records::now(), ..Default::default() };
     place(game, Plan { files, ..Default::default() }, rec, true, false)
 }
 
@@ -1302,6 +1404,8 @@ fn install_from(
     }
     let mut tmp = tmp;
     let mut staged = false;
+    let mut options = Vec::new();
+    let mut fresh = how.fresh;
     if game.loader != Loader::Smapi
         && let Some((base, module)) = fomod::find(&tmp.0).or_else(|| {
             let def = game.def.filter(|_| game.loader == Loader::Files)?;
@@ -1311,16 +1415,28 @@ fn install_from(
     {
         let module = module?;
         let has = |f: &str| has_file(game, f);
+        let last_time = || {
+            let recs = records::load(game.steam.appid);
+            let me = Record { name: name.clone().unwrap_or_else(|| stem.clone()), nexus: nexus.clone(), ..Default::default() };
+            recs.same_mod(&me).map(|i| recs.mods[i].clone())
+        };
         let choices = match &how.choices {
             Some(c) => c.clone(),
             None if module.steps.is_empty() => Choices::new(),
-            None => return Err(fomod::Choose { module, _files: tmp, base }.into()),
+            None => return Err(fomod::Choose { module, _files: tmp, base, before: last_time().map(|r| r.options).unwrap_or_default() }.into()),
         };
+        options = module.picked(&choices, &has);
+        // The same file with other options: what isn't chosen any more goes away.
+        fresh |= last_time().is_some_and(|r| !r.options.is_empty() && !r.several && archive.file_name().is_some_and(|n| *n == *r.archive));
         let stage = TempDir::within(tmp.0.parent().unwrap_or(&std::env::temp_dir()))?;
         module.stage(&choices, &base, &stage.0, &has)?;
         tmp = stage;
         staged = true;
     }
+    let listed = match nexus.as_ref().filter(|_| game.loader == Loader::Files) {
+        Some(s) => crate::catalog::plan(game, s, &tmp.0)?,
+        None => None,
+    };
     let warning = dll_loader(&tmp.0).filter(|l| *l != game.loader && game.loader != Loader::Files).map(|l| {
         tr!(
             "this mod was made for {}, but the game uses {}: it won't load. Look for the {} version on the mod page.",
@@ -1330,14 +1446,32 @@ fn install_from(
             game.loader.label()
         )
     });
-    let mut plan = match game.loader {
+    let plan = match game.loader {
+        _ if listed.is_some() => Ok(Plan { files: listed.unwrap_or_default(), ..Default::default() }),
         Loader::Smapi => plan_smapi(game, &tmp.0, &stem),
         Loader::MelonLoader | Loader::BepInEx => plan_unity(game, &tmp.0, &stem),
         Loader::Files if game.def.is_some_and(|d| d.zipped.is_some()) => plan_zipped(game.def.context("game definition")?, &tmp.0, &stem),
-        Loader::Files if staged => plan_staged(game.def.context("game definition")?, &tmp.0),
+        Loader::Files if staged => plan_staged(game.def.context("game definition")?, &tmp.0, &stem),
         Loader::Files if game.def.is_some_and(|d| d.lml || d.addins.is_some()) => plan_rdr2(game, &tmp.0, &stem),
-        Loader::Files => plan_files(game.def.context("game definition")?, &tmp.0, &stem),
-    }?;
+        Loader::Files => {
+            let def = game.def.context("game definition")?;
+            let of_paradox = if def.paradox.is_some() { crate::paradox::plan(def, &tmp.0, &stem)? } else { Vec::new() };
+            if of_paradox.is_empty() { plan_files(def, &tmp.0, &stem) } else { Ok(Plan { files: of_paradox, ..Default::default() }) }
+        }
+    };
+    let mut plan = match plan {
+        // A program: it isn't in the list of mods, but in the tab of the tools.
+        Err(e) if game.loader == Loader::Files => match crate::tools::keep_program(game, &tmp.0)? {
+            Some(t) => {
+                let archive = archive.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                let warning = Some(tr!("it is a program: open it in the Tools tab", "ele é um programa: abra na aba Ferramentas"));
+                return Ok(Record { name: t.name, archive, nexus, installed_at: records::now(), warning, ..Default::default() });
+            }
+            None => return Err(e),
+        },
+        plan => plan?,
+    };
+    crate::folders::plain_names(game, &mut plan.files);
     let warning = warning.or(crate::bethesda::add_launcher(game, &mut plan.files)).or_else(|| left_out(&plan.left));
     let rec = Record {
         name: name.unwrap_or(stem),
@@ -1350,10 +1484,12 @@ fn install_from(
         hidden: Default::default(),
         off: None,
         uid: 0,
+        options,
+        several: false,
         warning,
     };
     let before = crate::plugins::present(game);
-    let mut rec = place(game, plan, rec, how.replace, how.fresh)?;
+    let mut rec = place(game, plan, rec, how.replace, fresh)?;
     if let Err(e) = crate::plugins::turn_on_new(game, &before) {
         rec.warning = Some(tr!("its plugins are off: {e:#}", "os plugins dele estão desligados: {e:#}"));
     }
@@ -1361,7 +1497,7 @@ fn install_from(
     if let Err(e) = crate::bethesda::prepare(game) {
         crate::log::line(&format!("settings of {}: {e:#}", game.steam.name));
     }
-    rec.warning = rec.warning.take().or_else(|| crate::witcher::warning(game, &rec.name)).or_else(|| crate::hades::warning(game, &rec.name)).or_else(|| crate::broken::warning(game, &rec)).or_else(|| crate::proton::vcrun_warning(game, &rec.files));
+    rec.warning = rec.warning.take().or_else(|| crate::witcher::warning(game, &rec.name)).or_else(|| crate::hades::warning(game, &rec.name)).or_else(|| crate::broken::warning(game, &rec)).or_else(|| crate::catalog::warning(game, &rec)).or_else(|| crate::tools::warning(game, &rec.files)).or_else(|| crate::proton::vcrun_warning(game, &rec.files));
     Ok(rec)
 }
 
@@ -1418,6 +1554,16 @@ fn install_package(game: &Game, archive: &Path, folder: &str, name: &str, source
     // The page of the loader's package isn't a mod.
     if plan.files.iter().any(|(_, d)| def.dlls.iter().any(|l| d == Path::new(l))) {
         plan.files.retain(|(f, _)| f.parent() != Some(&*tmp.0) || f.extension().is_some_and(|e| e.eq_ignore_ascii_case("dll")));
+    }
+    // Nor is a folder for itself where the mod isn't: only what the site shows of the package would be in it.
+    if let Some(own) = def.packages.get("").filter(|_| homes.is_empty()).map(|to| PathBuf::from(to.replace('*', folder))) {
+        let leaflet = |f: &Path| f.parent() == Some(&*tmp.0) && (is_leaflet(f) || f.ends_with("manifest.json"));
+        if plan.files.iter().any(|(_, d)| !d.starts_with(&own)) && plan.files.iter().filter(|(_, d)| d.starts_with(&own)).all(|(f, _)| leaflet(f)) {
+            plan.files.retain(|(_, d)| !d.starts_with(&own));
+        }
+    }
+    for (f, _) in plan.files.iter().filter(|(_, d)| def.launch.iter().any(|l| !l.before.is_empty() && *d == Path::new(&l.before))) {
+        crate::loaders::name_program(game.dir(), f)?;
     }
     if plan.files.is_empty() {
         bail!("{}", tr!("the package has nothing to install", "o pacote não tem nada para instalar"));
@@ -1507,6 +1653,8 @@ pub fn install_thunderstore(game: &Game, archive: &Path, folder: &str, name: &st
         hidden: Default::default(),
         off: None,
         uid: 0,
+        options: Vec::new(),
+        several: false,
         warning,
     };
     place(game, plan, rec, replace, true)

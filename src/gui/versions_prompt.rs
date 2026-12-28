@@ -5,7 +5,7 @@ use crate::games::Game;
 use crate::records::NexusSource;
 use crate::thunderstore::PackageRef;
 use crate::versions::{self, From, Version};
-use crate::{collections, downloads, mods, nexus};
+use crate::{collections, downloads, log, mods, nexus};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -17,6 +17,8 @@ pub enum Pick {
     Group(Vec<String>),
     /// The profile whose mods come to this one.
     Merge(Vec<String>),
+    /// The profile to compare with this one; the last row is for a list of somebody else.
+    Compare(Vec<String>),
     /// The collection to update or finish.
     Collection(Vec<collections::Link>),
     /// A list of Wabbajack's gallery.
@@ -123,7 +125,26 @@ fn install(ui: &AppWindow, state: &State, appid: u32, v: Version) {
     }
     let weak = ui.as_weak();
     set_progress(ui, tr!("Downloading…", "Baixando…"));
-    std::thread::spawn(move || get(weak, game, source));
+    std::thread::spawn(move || check_and_get(weak, game, source, &v.name));
+}
+
+/// `get`, after saying what is known about the file when somebody should know it first. Not for the window's thread.
+pub fn check_and_get(weak: slint::Weak<AppWindow>, game: Game, source: NexusSource, name: &str) {
+    let look = || crate::before::look(&game, name, &source).inspect_err(|e| log::line(&format!("before downloading {name}: {e:#}"))).unwrap_or_default();
+    let found = if nexus::is(&source.domain) && !name.is_empty() { look() } else { Default::default() };
+    if found.is_empty() {
+        return get(weak, game, source);
+    }
+    let mut text: Vec<String> = found.about_dlc().into_iter().collect();
+    if !found.taken.is_empty() {
+        text.push(replace_prompt::question(&replace_prompt::describe(&found.taken)));
+    }
+    let mut owners: Vec<String> = found.taken.into_iter().map(|(_, o)| o).collect();
+    owners.sort();
+    owners.dedup();
+    let (appid, name) = (game.steam.appid as i32, name.to_string());
+    let json = serde_json::to_string(&(source, owners)).unwrap_or_default();
+    let _ = weak.upgrade_in_event_loop(move |ui| ui.invoke_before_found(appid, name.into(), text.join("\n\n").into(), json.into()));
 }
 
 /// Downloads and installs a file, or opens its page on the Nexus when the account isn't Premium.
@@ -148,6 +169,12 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
         }
     });
     let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_show_options(move |id| {
+        if let Some(ui) = weak.upgrade() {
+            again(&ui, &st.borrow(), &id);
+        }
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
     ui.on_show_news(move |id| {
         if let Some(ui) = weak.upgrade() {
             ask_news(&ui, &st.borrow(), &id);
@@ -159,6 +186,21 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
         if let Some(ui) = weak.upgrade().filter(|ui| !ui.get_confirm_open()) {
             browse_tab::confirm(&ui, &mut st.borrow_mut(), &title, &text, &tr!("Update", "Atualizar"), browse_tab::Pending::Update(id.into()));
         }
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_before_found(move |appid, name, text, json| {
+        let Some(ui) = weak.upgrade() else { return };
+        set_progress(&ui, "");
+        let Ok((source, owners)) = serde_json::from_str::<(NexusSource, Vec<String>)>(&json) else { return };
+        let mut st = st.borrow_mut();
+        let Some(game) = st.games.iter().find(|g| g.steam.appid == appid as u32).cloned() else { return };
+        // Another question is open, or another game: the install asks about the files anyway.
+        if ui.get_confirm_open() || st.game().is_none_or(|g| g.steam.appid != game.steam.appid) {
+            let weak = ui.as_weak();
+            std::thread::spawn(move || get(weak, game, source));
+            return;
+        }
+        browse_tab::confirm(&ui, &mut st, &tr!("Download {name}?", "Baixar {name}?"), &text, &tr!("Download", "Baixar"), browse_tab::Pending::File(source, owners));
     });
     let (weak, st) = (ui.as_weak(), state.clone());
     ui.on_versions_found(move |appid, title, json| {
@@ -177,6 +219,7 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
             Some(Pick::Version(appid, mut list)) if (i as usize) < list.len() => install(&ui, &st.borrow(), appid, list.swap_remove(i as usize)),
             Some(Pick::Group(ids)) => super::labels_menu::picked(&ui, &mut st.borrow_mut(), ids, i as usize),
             Some(Pick::Merge(names)) if (i as usize) < names.len() => super::profile_menu::merge(&ui, &st.borrow(), names[i as usize].clone()),
+            Some(Pick::Compare(names)) => super::profile_menu::compare(&ui, &mut st.borrow_mut(), names.get(i as usize)),
             Some(Pick::Collection(mut all)) if (i as usize) < all.len() => super::import_list::collection(&ui, &mut st.borrow_mut(), all.swap_remove(i as usize)),
             Some(Pick::Gallery(mut all)) if (i as usize) < all.len() => super::import_list::gallery_picked(&ui, &st.borrow(), all.swap_remove(i as usize)),
             Some(Pick::Saves(all)) => super::saves_menu::picked(&ui, &mut st.borrow_mut(), &all, i as usize),

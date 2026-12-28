@@ -23,10 +23,8 @@ pub struct Files {
 }
 
 fn record(game: &Game, recs: &Records, id: &str) -> Option<usize> {
-    if game.loader == Loader::Files {
-        return recs.mods.iter().position(|r| mods::id_of(r) == id);
-    }
-    recs.owner(&unit(game, id))
+    let own = mods::by_files(game, recs, id);
+    if game.loader == Loader::Files { own } else { own.or_else(|| recs.owner(&unit(game, id))) }
 }
 
 fn unit(game: &Game, id: &str) -> String {
@@ -76,13 +74,14 @@ pub fn set(game: &Game, id: &str, rel: &str, on: bool) -> Result<Option<String>>
     let _lock = records::lock(appid)?;
     let mut recs = records::load(appid);
     let i = record(game, &recs, id).with_context(|| tr!("mod not found: {id}", "mod não encontrado: {id}"))?;
-    if recs.mods[i].off.is_some() || game.loader != Loader::Files && !exists(&game.mods_dir().join(id)) {
+    let by_files = mods::by_files(game, &recs, id).is_some();
+    if recs.mods[i].off.is_some() || !by_files && !exists(&game.mods_dir().join(id)) {
         bail!("{}", tr!("enable the mod first", "ligue o mod antes"));
     }
     if !is_safe(rel) || !recs.mods[i].files.iter().any(|f| f == rel || is_inside(rel, f)) {
         bail!("{}", tr!("this mod has no file {rel}", "este mod não tem o arquivo {rel}"));
     }
-    if game.loader != Loader::Files && rel == unit(game, id) {
+    if !by_files && rel == unit(game, id) {
         bail!("{}", tr!("this file is the mod itself: turn the mod off instead", "este arquivo é o próprio mod: desligue o mod"));
     }
     if recs.mods[i].hidden.contains_key(rel) != on {

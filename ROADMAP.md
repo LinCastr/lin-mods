@@ -21,89 +21,22 @@ Nothing here is new code: it is trying what exists. 0.2.5 comes out after this, 
 
 | # | What | Who |
 | --- | --- | --- |
-| 1 | The Witcher 3 with the order of the mods, scripts joined | |
 | 2 | Red Dead Redemption 2 with real mods: `lml`, `.asi`, loose folders | |
-| 3 | Persona 3 Reload with FEMC through Reloaded-II, battles included | |
-| 4 | ELDEN RING through me3, with two mods that change the same tables. Copy the saves first | |
-| 5 | In the window: click on a mod's name, "Include dependencies", right-click menu, drag and drop | |
+| 3 | Persona 3 Reload with FEMC through Reloaded-II: an All-Out Attack and a boss. The rest was tried on 2026-12-27: a day at the dorm, a social link, Tartarus and a whole battle with Personas | |
 | 6 | Fix what shows up, then publish. Updaters up to 0.2.4 refuse the repository's new address: those people have to download 0.2.5 by hand, and the notes should say so | |
 
 ## 2. Decided
 
 | # | What | Notes | Size | Who |
 | --- | --- | --- | --- | --- |
-| 7 | BAIN packages: choose several of the numbered folders | Today the app asks for one folder. Bethesda games | M | |
-| 8 | More ready tools: DynDOLOD, BodySlide, Synthesis | `tools::offers` has xEdit and Pandora, both from GitHub. Synthesis fits the same way (`Synthesis.zip`, 316 MB). BodySlide is GPL, but its releases on GitHub have no files, and DynDOLOD isn't there: for both, open the Nexus page | M | |
-| 9 | ReShade in a few clicks, for any game | See 30 for how others do it | M | |
-| 10 | mod.io for Baldur's Gate 3 | Needs each person's own key (`401` without one); read [the terms](https://mod.io/legal/apiterms) first | M | |
 | 11 | Nexus sign-in in the browser | The code is there, off until `LINMODS_NEXUS_APP`. Waits for 60 | S | |
-| 12 | Wabbajack: patches of merged files | The lists that use them can't be finished today | L | |
 | 13 | Create and update Nexus collections | After 11 | L | |
-| 14 | RE Engine: more mods without REFramework | | M | |
-| 15 | me3 for Sekiro and Dark Souls III; joining for Nightreign and Armored Core VI | [docs/elden-ring-research.md](docs/elden-ring-research.md) | L | |
-| 16 | Dragon Age: Inquisition | Its mods need a tool of their own | L | |
-| 17 | More languages, and a tutorial with pictures of the common games | [docs/translating.md](docs/translating.md) | M | |
 
 After every update of ELDEN RING, `packaging/eldenring.py` has to run with a new Smithbox.
 
 ## 3. New ideas, best ones first
 
-"Best" is what helps many people for little work. The ones with a name in "Who" are being made.
-
-### Games and stores
-
-| # | What | Where it was seen, and why | Size | Who |
-| --- | --- | --- | --- | --- |
-| 26 | RimWorld: write the order | Today mods are only copied. The order is `ModsConfig.xml`; [rules](https://github.com/RimSort/Community-Rules-Database) and [Workshop data](https://github.com/RimSort/Steam-Workshop-Database) are CC0, and [Use This Instead](https://github.com/emipa606/UseThisInstead) (MIT) knows what replaces abandoned mods | M | guilhermegonwiemes |
-| 68 | Popular games without a definition | Of the 240 most downloaded games on the Nexus, 171 have one, and many of the others are Unity games, which work without it. Left, by downloads: Mass Effect 1 to 3 (the originals), Diablo II: Resurrected, Fields of Mistria, XCOM: Enemy Unknown, Assassin's Creed Odyssey and Valhalla, Divinity: Original Sin 2 (the first edition), Nioh 2, Avatar: Frontiers of Pandora, theHunter: Call of the Wild, Neverwinter Nights 2, Fallout: London, Horizon Forbidden West, FINAL FANTASY XIII, X Rebirth, Zoo Tycoon 2. Some need a tool of their own: look at the most downloaded mods before starting. A few lines of TOML each ([docs/games.md](docs/games.md)) for the simple ones | S each | |
-| 27 | Paradox games: Stellaris, Crusader Kings III, Hearts of Iron IV, Europa Universalis IV, Victoria 3 | All run on Linux, none is in the app. Mods are listed in `~/.local/share/Paradox Interactive/<game>/dlc_load.json`. [Irony](https://github.com/bcssov/IronyModManager) (MIT) joins the ones that clash, which is close to what we do for The Witcher 3. Start with the list, without joining. **?** The launcher keeps a list of its own | M | |
-| 28 | Kerbal Space Program with CKAN's data | [CKAN-meta](https://github.com/KSP-CKAN/CKAN-meta) (CC0) has versions, dependencies and what clashes. The app knows the game, but not its mods | M | |
-| 70 | The loaders of Thunderstore that were left out | Few mods each: godotml (Brotato, Dome Keeper, Pair A Dice, RAM), umm (A Dance of Fire and Ice, Broforce), rivet (Scrap Mechanic), mio, Ancient Dungeon VR. `packages` in `assets/games.toml` is enough for the ones that only copy files | S each | |
-| 29 | More stores that answer without a key | Tried: Satisfactory (`api.ficsit.app`, 1910 mods), Hollow Knight ([modlinks](https://github.com/hk-modding/modlinks), MIT), Beat Saber (`beatmods.com/api`). None of the three games is in the app | M each | |
-| 30 | ReShade as Anvil Organizer does it | Takes the `.dll` out of the installer of reshade.me without running it, and offers the shader packs from GitHub. Needs a real `d3dcompiler_47` in the prefix | M | guilhermegonwiemes |
-| 31 | OpenMW | [Asked for](https://github.com/ModOrganizer2/modorganizer/issues/1609) in other managers. Each mod is a `data=` line [in openmw.cfg](https://openmw.readthedocs.io/en/stable/reference/modding/mod-install.html), so nothing is copied. `libloadorder` 18.8, which we use, knows OpenMW | M | |
-| 32 | Steam Workshop, only to look | Show the subscribed mods in the list, marked as Steam's, so conflicts and the order make sense. [lmm](https://github.com/DonovanMods/linux-mod-manager) reads `appworkshop_<appid>.acf` and asks Valve about updates without a key. Don't change subscriptions: Steam has [an order of its own](https://www.neowin.net/news/steam-workshop-now-supports-load-orders-shows-mod-dependencies-and-more/) for some games | M | |
-| 33 | Mods from GitHub releases, with updates | Several managers do it: paste the address, and new versions show up as the others do | M | guilhermegonwiemes |
-| 34 | [Archipelago](https://archipelago.gg) (randomizer between games) | [Zephyr](https://github.com/Prismo-Studio/Zephyr) has it built in. **?** Find out what is left for the app when the mod is already on Thunderstore | M | |
-
-### Upscaling and starting the game
-
-| # | What | Where it was seen, and why | Size | Who |
-| --- | --- | --- | --- | --- |
-| 35 | Upscaling: DLSS, FSR and XeSS | [OptiScaler](https://github.com/optiscaler/OptiScaler) has 13.9 thousand stars, and [a client that runs on Linux](https://github.com/Optiscaler-Client/Optiscaler-Client). On Linux, the [request in DLSS Swapper](https://github.com/beeradmoore/dlss-swapper/issues/104) has over 100 votes. [Proton-CachyOS](https://github.com/CachyOS/proton-cachyos) does it with variables (`PROTON_USE_OPTISCALER`, `PROTON_DLSS_UPGRADE`): with that Proton, only offering the switch is enough. Its authors say **never in online games**, and the app has to say it too | M | guilhermegonwiemes |
-| 36 | GameMode, MangoHud and Gamescope per game | [36 votes in Prism](https://github.com/PrismLauncher/PrismLauncher/issues/1398) for Gamescope. When Steam starts the game they go in its launch option, which the app already suggests for other things; when the app starts it (me3), it can put them in front | S | guilhermegonwiemes |
-| 37 | Put a profile in Steam as a game, with its art | Heroic and Jackify do it. Makes it show up in game mode; today it goes only to the applications menu. Steam has to be closed: it writes `shortcuts.vdf` again when it exits | M | guilhermegonwiemes |
-| 39 | A plugin for the Steam Deck's game mode ([Decky](https://github.com/SteamDeckHomebrew/decky-loader)) | Change profile, turn mods on and off without leaving the game. Better after 41, which gives it something to talk to | L | |
-| 40 | A button for Proton's log | Turns `PROTON_LOG` on for one start and opens the file. Useful for the reports people send | S | guilhermegonwiemes |
-| 41 | Command line: `--json`, and opening on a game or profile | [18 votes in r2modman](https://github.com/ebkr/r2modmanPlus/issues/448) for the second. Amethyst and lmm have the first | S | guilhermegonwiemes |
-
-### Mods and profiles
-
-| # | What | Where it was seen, and why | Size | Who |
-| --- | --- | --- | --- | --- |
-| 42 | A profile that follows a friend's | In Gale, who receives gets the changes of who shares. Today a code is a photo of that day. Gale has [a server for it](https://github.com/Kesomannen/gale-sync). **?** Find out where to keep the list without one of ours. Leave each person their own cosmetic mods: [it is what people ask Gale for](https://github.com/Kesomannen/gale/issues/428) | L | |
-| 43 | Compare my list with another | A friend's code, or another profile: what is missing, what is extra, what has another version. Needs no server, and does half of 42 | S | guilhermegonwiemes |
-| 44 | Merge two profiles | [Most voted request in Gale](https://github.com/Kesomannen/gale/issues/87) | S | guilhermegonwiemes |
-| 45 | Change the options of a FOMOD later | The installer opens with what was chosen last time. The files kept from downloads are enough; what is missing is to keep the choices in the record | S | guilhermegonwiemes |
-| 46 | What LOOT says about each plugin | `libloot` already gives the messages, dirty edits and what is incompatible; the app only sorts. Then "Clean" with xEdit, which it downloads | M | guilhermegonwiemes |
-| 47 | Warn when the game's version and the script extender don't match | After an update of Skyrim or Fallout 4, the game opens without the mods or doesn't open. Compare the version of the `.exe` with the extender's file; then the same for the `.dll` of each mod | M | guilhermegonwiemes |
-| 48 | Conflicts inside `.bsa`, `.ba2` and `.pak` | [Asked for in MO2](https://github.com/ModOrganizer2/modorganizer/issues/260). `src/bsa.rs` already reads the first two | M | guilhermegonwiemes |
-| 49 | Check the installed files | `health.rs` sees what is gone; a file changed by something else goes unnoticed. Keep the hash in the record when installing, and compare on request | M | guilhermegonwiemes |
-| 50 | Warn about mods taken down from the Nexus | The site removes or hides files, for malware too, and who already installed is never told. By its description, the new API (53) refuses links to files in quarantine and says when a mod was removed. Asking about the installed ones once a day is enough | S | guilhermegonwiemes |
-| 51 | Groups inside groups | [50 votes in Prism](https://github.com/PrismLauncher/PrismLauncher/issues/154) for folders, which we have; Mortar names them `Looks/Hats` | S | guilhermegonwiemes |
-| 52 | Import from Mod Organizer 2 | Was left out for lack of something to try it on, and Amethyst's author dropped theirs because profiles don't match well: import a copy, never touch the original. [GoodbyeWindows](https://github.com/Marc1326/GoodbyeWindows) shows that `modlist.txt` and each mod's `meta.ini` (which has the Nexus number) are enough. **?** Needs a real folder to test with | L | |
-
-### Nexus, downloads and the rest
-
-| # | What | Where it was seen, and why | Size | Who |
-| --- | --- | --- | --- | --- |
-| 53 | [Version 3 of the Nexus' API](https://api.nexusmods.com/openapi.yaml) | Gives what each **file** needs, with versions: today `src/deps.rs` guesses what is optional from the author's words. Also many mods in one request, and changelogs. Tried without a key: the trending mods come, the dependencies answer `401`. So who has no key stays with today's way, and it is also the plan B, as part of the API is marked experimental. **?** How many authors fill in the new dependencies wasn't measured | M | |
-| 54 | Endorse, and the mods you track | Endorsing without opening the site, and the tracked ones as a filter in Browse. Endorsing is an action on the person's account: only on their click | S | |
-| 55 | Limit of speed, and how many downloads at once | [Asked for in Heroic](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/issues/2263) and others. It is always two (`AT_ONCE` in `src/downloads.rs`), with no limit. Mortar also stops them while the game runs | S | guilhermegonwiemes |
-| 56 | "It worked" and "it didn't", by game | The app has definitions for 223 games, and few were tried with real mods. A button that opens a ready issue, and a page with the ones confirmed, as ProtonDB does. Nothing is sent by itself | M | |
-| 57 | Run the game in a sandbox | A mod is a program with access to all your files. [Mortar](https://github.com/Rethunk-Tech/mortar) has it with bubblewrap, off by default, and says it isn't proven with real games. **?** See how it gets along with Proton's own container | L | |
-| 58 | Other ways to install | CachyOS' repository (Amethyst [asked for a place there](https://github.com/CachyOS/CachyOS-PKGBUILDS/issues/1687)), Nix, and AppImage updates that Gear Lever understands | S each | |
-| 59 | Smaller ones | Filter by "turned off", with the date ([Vortex](https://github.com/Nexus-Mods/Vortex/issues/18379)); search in the settings; pictures of the mod and others by its author; separate saves in the profile's export | S each | |
+Empty for now: everything that was here is built, or is in sections 4 and 6.
 
 ## 4. Needs a person
 
@@ -111,19 +44,17 @@ No code solves these.
 
 | # | What | Who can |
 | --- | --- | --- |
-| 60 | Register linmods with the Nexus | The owner of the repository. [Their policy](https://help.nexusmods.com/article/114-api-acceptable-use-policy) asks public apps to contact support when there is a version to test. Until then, everyone pastes their own key, which the policy doesn't see as the way for a public app |
-| 61 | Publish to the AUR (`packaging/aur/PKGBUILD`) | Someone with an account there |
-| 62 | Try on the real thing | Anyone with the game: Skyrim, Fallout 4, Baldur's Gate 3, RE Engine, Hades, Balatro, Project Zomboid, Darktide, Owlcat's games, The Sims 4, RimWorld, Helldivers 2; a Nexus collection and a Wabbajack list from start to end; tools; sharing through Thunderstore; protontricks |
+| 10 | mod.io for Baldur's Gate 3 | Someone with an account there: nothing answers without a key (`401`), and [the terms](https://mod.io/legal/apiterms) are for who makes the key to accept: one of them is to show their brand. |
+| 16 | Dragon Age: Inquisition (and The Veilguard) | Who has the game. `.daimod` and `.fbmod` files are changes to the archives of the Frostbite engine; today they go in with Frosty, from the Tools tab. Writing those archives without a game to check with can leave it broken |
+| 60 | Register linmods with the Nexus | The owner of the repository. [Their policy](https://help.nexusmods.com/article/114-api-acceptable-use-policy) asks public apps to contact support when there is a version to test. Until then, everyone pastes their own key, which the policy doesn't see as the way for a public app. It asks for no minimum of users, downloads or age. What to send: a version to test that works with a personal key, then a name, a short description and a logo that shows on a dark background. The code being open helps |
+| 61 | Publish to the AUR (`packaging/aur/PKGBUILD`) | Someone with an account there. New accounts are closed for now (seen on 2026-12-27) |
+| 73 | CachyOS' repository | Whoever publishes the AUR package (61): theirs usually comes from there, by [request](https://github.com/CachyOS/CachyOS-PKGBUILDS/issues) |
+| 62 | Try on the real thing | Anyone with the game: Skyrim, Fallout 4, Baldur's Gate 3, RE Engine, Hades, Balatro, Project Zomboid, Darktide, Owlcat's games, The Sims 4, RimWorld, Helldivers 2, ELDEN RING with big mods and joined events, Cyberpunk 2077 with mods for REDmod, the Yakuza series, Geometry Dash, tModLoader; a Nexus collection and a Wabbajack list from start to end; tools; sharing through Thunderstore; protontricks |
 | 63 | Controller and Steam Deck | Anyone with one |
-| 64 | ELDEN RING's archives (`Data*.bhd`) | Who has the game: `src/archive.rs` never read the real ones |
 
 ## 5. Known small fixes
 
-| # | What | Who |
-| --- | --- | --- |
-| 65 | `docs/how-it-works.md` says that releases up to 0.2.4 were made as `LinCastr/linmods`. It was `LinCastr/lincast-mods`, and the command there fails with the wrong name | guilhermegonwiemes |
-| 66 | The unit tests of `fetch` write lines in the user's real log | guilhermegonwiemes |
-| 67 | P3R.CostumeFramework keeps old addresses in two more places (`PoseTableServiceBase`, `CostumeFaceAnimService`). No crash seen from them. Tell [its author](https://github.com/RyoTune/P3R.CostumeFramework) about the one we mended | |
+Empty for now.
 
 ## 6. Left out, and why
 
@@ -132,13 +63,22 @@ the game per profile, a portable version.
 
 | What | Why |
 | --- | --- |
+| Archipelago (randomizer between games) | Its [launcher](https://github.com/ArchipelagoMW/Archipelago/releases) has an AppImage, and makes and opens the sessions. The mods that connect a game to it are on Thunderstore, the Nexus and GitHub, and install as any other |
 | 4 GB patch (Fallout: New Vegas, Oblivion) | It was on the list. Proton does it by itself: `PROTON_FORCE_LARGE_ADDRESS_AWARE` is on by default in [its README](https://github.com/ValveSoftware/Proton) |
+| Doing what these programs do: D2RMM (Diablo II: Resurrected), Forger (Assassin's Creed), PatcherGUI (XCOM: Enemy Unknown), Nova Chrysalia (Final Fantasy XIII), Mass Effect Modder | They read or rewrite the game's own archives, and some mods are scripts that only they run. The app puts the mods where the first two read them, and says which program is missing |
+| Long War, for XCOM: Enemy Unknown | It is an installer (`.exe`), to be added in the Tools tab |
+| Divinity: Original Sin 2 in its first edition (Classic) | Steam has it inside the Definitive Edition, and the mods of one don't work in the other. The app refuses its `.pak` files and says why |
 | CurseForge | Keys are for one approved app and can't be in public code, and authors can refuse other apps |
 | LoversLab and ModDB | They have no API |
 | Downloading from the Workshop without Steam | It depends on `steamcmd` and on each game allowing it. Who has the game subscribes in Steam |
 | A window as dense as Mod Organizer 2's | The app is for who never installed a mod |
 | DLC unlockers, getting around anti-cheat, clicking the Nexus' button for the person | They break the rules of the stores, and can cost people their accounts |
 | Mods for Marvel Rivals, FINAL FANTASY XIV, EA Sports FC and other online games | They have many downloads, and can cost the person their account |
+| Brotato, Dome Keeper, Pair A Dice and RAM on Thunderstore | They read mods from the Workshop. What is on Thunderstore is for the Brotato of 2023, is only the loader (Dome Keeper, Pair A Dice), or needs one that rewrites the game's own `.pck` (RAM) |
+| Ancient Dungeon VR | Thunderstore doesn't say where its mods go: r2modman leaves it to the player |
+| Minecraft | Prism and Modrinth do it well, with the game's own launcher in the middle, and it isn't a game of Steam |
+| Virtua Fighter 5 R.E.V.O., with the rest of the Yakuza engine | It is played online and starts through its anti-cheat |
+| Keeping an old version of a mod of the Workshop | Steam only gives the newest one |
 | Darktide's `patch.bin` | It isn't ours to hand out |
 
 ## Who was looked at
@@ -148,4 +88,4 @@ Wabbajack, LOOT, Stardrop, RimSort, Irony, CKAN, BG3 Mod Manager, BSManager, Sat
 Faugus, Playnite, SteamTinkerLaunch, DLSS Swapper, OptiScaler Client and the Decky plugins for mods: what they say they do, and the most
 voted requests of each. They were read about, not run.
 
-Next free number: 71.
+Next free number: 76.

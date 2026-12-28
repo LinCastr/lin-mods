@@ -1,12 +1,18 @@
 //! The Plugins tab: which plugins the game loads, and sorting them with LOOT.
 
-use super::{AppWindow, PluginItem, State, set_msg, set_progress};
+use super::{AppWindow, PluginItem, PropRow, State, set_msg, set_progress};
 use crate::games::Game;
-use crate::plugins;
-use slint::{ComponentHandle, ModelRc, VecModel};
+use crate::plugins::{self, Notes};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
+
+thread_local! {
+    /// What LOOT says about the plugins of the list, by their name in lower case.
+    static NOTES: RefCell<HashMap<String, Notes>> = RefCell::new(HashMap::new());
+}
 
 /// Only the last list asked for is shown.
 static ASKED: AtomicU32 = AtomicU32::new(0);
@@ -44,11 +50,32 @@ pub fn refresh(ui: &AppWindow, g: &Game) {
                     name: p.name.into(),
                     on: p.active,
                     fixed: p.fixed,
+                    ..Default::default()
                 })
                 .collect();
             ui.set_plugins(ModelRc::new(VecModel::from(items)));
             ui.set_plugins_note(note.into());
             ui.set_can_undo_sort(undo);
+        });
+        // Every plugin is read whole: it comes after the list.
+        let notes = plugins::notes(&g).inspect_err(|e| crate::log::line(&format!("LOOT: {e:#}"))).unwrap_or_default();
+        let owned: HashSet<String> = crate::records::load(g.steam.appid).mods.iter().flat_map(|r| &r.files).filter_map(|f| Some(f.rsplit('/').next()?.to_lowercase())).collect();
+        let _ = weak.upgrade_in_event_loop(move |ui| {
+            if ASKED.load(Ordering::Relaxed) != mine {
+                return;
+            }
+            let list = ui.get_plugins();
+            for i in 0..list.row_count() {
+                let Some(mut p) = list.row_data(i) else { continue };
+                let name = p.name.to_lowercase();
+                let Some(n) = notes.get(&name).filter(|_| p.on) else { continue };
+                p.note = n.list[0].1.as_str().into();
+                p.level = n.list[0].0 as i32;
+                // The game's own files stay as they are.
+                p.dirty = n.dirty && owned.contains(&name);
+                list.set_row_data(i, p);
+            }
+            NOTES.with(|o| o.replace(notes));
         });
     });
 }
@@ -68,6 +95,36 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
             }
             refresh(&ui, g);
         }
+    });
+    let weak = ui.as_weak();
+    ui.on_show_plugin_notes(move |name| {
+        let Some(ui) = weak.upgrade() else { return };
+        let rows = NOTES.with(|n| n.borrow().get(&name.to_lowercase()).cloned()).unwrap_or_default();
+        let titles = [tr!("Note", "Nota"), tr!("Warning", "Aviso"), tr!("Error", "Erro")];
+        let rows: Vec<PropRow> = rows.list.into_iter().map(|(level, text)| PropRow { label: titles[level as usize].to_uppercase().into(), value: text.into() }).collect();
+        ui.set_props_title(tr!("What LOOT says about {name}", "O que o LOOT diz de {name}").into());
+        ui.set_props(ModelRc::new(VecModel::from(rows)));
+        ui.set_props_open(true);
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_clean_plugin(move |name| {
+        let Some(ui) = weak.upgrade() else { return };
+        let Some(g) = st.borrow().game().cloned() else { return };
+        set_progress(&ui, tr!("Cleaning {name} with xEdit…", "Limpando {name} com o xEdit…"));
+        ui.set_busy(true);
+        let weak = weak.clone();
+        std::thread::spawn(move || {
+            let r = plugins::clean(&g, &name);
+            let _ = weak.upgrade_in_event_loop(move |ui| {
+                ui.set_busy(false);
+                match r {
+                    Ok(true) => set_msg(&ui, tr!("{name} is clean.", "{name} está limpo."), false),
+                    Ok(false) => set_msg(&ui, tr!("xEdit closed without changing {name}.", "O xEdit fechou sem mudar {name}."), true),
+                    Err(e) => set_msg(&ui, format!("{name}: {e:#}"), true),
+                }
+                ui.invoke_open_plugins();
+            });
+        });
     });
     let (weak, st) = (ui.as_weak(), state.clone());
     ui.on_undo_sort(move || {

@@ -1,4 +1,4 @@
-//! ELDEN RING's regulation.bin: about 200 tables (weapons, enemies, prices) in one file, so two mods that change
+//! The regulation.bin of ELDEN RING, Nightreign and Armored Core VI: about 200 tables (weapons, enemies, prices) in one file, so two mods that change
 //! different things replace each other whole. This reads it and joins the changes of several mods over the game's own,
 //! field by field. Where two mods want different values for the same field, the mod higher in the list wins, and the
 //! app says so.
@@ -20,17 +20,95 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::Read;
 use std::sync::OnceLock;
 
-/// The same in every copy of the game.
-const KEY: [u8; 32] = [
-    0x99, 0xBF, 0xFC, 0x36, 0x6A, 0x6B, 0xC8, 0xC6, 0xF5, 0x82, 0x7D, 0x09, 0x36, 0x02, 0xD6, 0x76, 0xC4, 0x28, 0x92, 0xA0, 0x1C, 0x20, 0x7F, 0xB0, 0x24, 0xD3, 0xAF, 0x4E, 0x49, 0x3F, 0xEF, 0x99,
+/// What is different from one game to the other. See `packaging/eldenring.py`.
+pub struct Kit {
+    /// As me3 calls the game.
+    pub game: &'static str,
+    /// The same in every copy of the game.
+    key: [u8; 32],
+    /// The fields of the tables, in Gzip.
+    tables: &'static [u8],
+    /// What changed from each version to the next, in Zstandard.
+    versions: &'static [u8],
+    /// The keys of its archives, for `archive`.
+    pub archives: &'static str,
+    known: OnceLock<Known>,
+}
+
+#[derive(Default)]
+struct Known {
+    /// Kind of table → the text of its fields.
+    fields: HashMap<String, String>,
+    /// Name of a table → its kind, for the files that don't say it.
+    kinds: HashMap<String, String>,
+    /// The ones whose rows with the same number only make sense together.
+    grouped: HashSet<String>,
+}
+
+macro_rules! kit {
+    ($game:literal, $key:expr) => {
+        Kit {
+            game: $game,
+            key: $key,
+            tables: include_bytes!(concat!("../assets/", $game, ".txt.gz")),
+            versions: include_bytes!(concat!("../assets/", $game, "-versions.zst")),
+            archives: include_str!(concat!("../assets/", $game, "-keys.txt")),
+            known: OnceLock::new(),
+        }
+    };
+}
+
+pub static KITS: [Kit; 3] = [
+    kit!("eldenring", [
+        0x99, 0xBF, 0xFC, 0x36, 0x6A, 0x6B, 0xC8, 0xC6, 0xF5, 0x82, 0x7D, 0x09, 0x36, 0x02, 0xD6, 0x76, 0xC4, 0x28, 0x92, 0xA0, 0x1C, 0x20, 0x7F, 0xB0, 0x24, 0xD3, 0xAF, 0x4E, 0x49, 0x3F, 0xEF, 0x99,
+    ]),
+    kit!("nightreign", [
+        0x9A, 0x8E, 0xE9, 0x0C, 0x4C, 0x01, 0xA4, 0x31, 0x68, 0xA1, 0x7D, 0x9D, 0x75, 0xE4, 0xA7, 0xD0, 0x21, 0x07, 0xEB, 0xCF, 0x43, 0xD5, 0xAC, 0xB0, 0x55, 0x4F, 0x94, 0x16, 0x01, 0xB5, 0x79, 0x18,
+    ]),
+    kit!("armoredcore6", [
+        0x10, 0xCE, 0xED, 0x47, 0x7B, 0x7C, 0xD9, 0xD7, 0xE6, 0x93, 0x8E, 0x11, 0x47, 0x13, 0xE7, 0x87, 0xD5, 0x39, 0x13, 0xB1, 0x0D, 0x31, 0x8E, 0xC1, 0x35, 0xE4, 0xBE, 0x50, 0x50, 0x4E, 0x0E, 0x10,
+    ]),
 ];
-/// Its rows with the same number only make sense together.
-const GROUPED: &str = "randomappearparam";
+
+impl Kit {
+    pub fn of(game: &str) -> Option<&'static Kit> {
+        KITS.iter().find(|k| k.game == game)
+    }
+
+    fn known(&self) -> &Known {
+        self.known.get_or_init(|| {
+            let mut text = String::new();
+            let _ = flate2::read::GzDecoder::new(self.tables).read_to_string(&mut text);
+            let mut parts = text.split('>');
+            let mut k = Known::default();
+            for l in parts.next().unwrap_or_default().lines() {
+                match (l.strip_prefix('!'), l.split_once(' ')) {
+                    (Some(name), _) => drop(k.grouped.insert(name.to_lowercase())),
+                    (_, Some((name, kind))) => drop(k.kinds.insert(name.to_lowercase(), kind.into())),
+                    _ => {}
+                }
+            }
+            if self.game == "eldenring" {
+                k.grouped.insert("randomappearparam".into());
+            }
+            k.fields = parts.filter_map(|t| t.split_once('\n')).map(|(kind, t)| (kind.into(), t.into())).collect();
+            k
+        })
+    }
+
+    /// The kind of a table, by what its file says or by its name.
+    fn kind<'a>(&'a self, said: &'a str, name: &str) -> &'a str {
+        let k = self.known();
+        if k.fields.contains_key(said) { said } else { k.kinds.get(&name.to_lowercase()).map_or(said, String::as_str) }
+    }
+}
 
 pub struct Regulation {
+    kit: &'static Kit,
     /// `None` when the file wasn't encrypted, which tools accept too.
     iv: Option<[u8; 16]>,
-    packed: bool,
+    /// How it is compressed.
+    packed: Option<[u8; 4]>,
     /// Of the game that the file was made for: 11611000 is 1.16.1.
     pub version: u64,
     bnd: Bnd,
@@ -42,37 +120,42 @@ pub fn version_text(v: u64) -> String {
 }
 
 impl Regulation {
-    pub fn read(bytes: &[u8]) -> Result<Regulation> {
+    pub fn read(bytes: &[u8], kit: &'static Kit) -> Result<Regulation> {
         let (iv, plain) = if dcx::is(bytes) || bytes.starts_with(b"BND4") {
             (None, bytes.to_vec())
         } else {
             let iv = array::<16>(bytes, 0)?;
             let mut rest = bytes[16..].to_vec();
             rest.truncate(rest.len() / 16 * 16);
-            cbc::Decryptor::<aes::Aes256>::new(&KEY.into(), &iv.into()).decrypt_padded_mut::<NoPadding>(&mut rest).map_err(|e| anyhow::anyhow!("{e}"))?;
+            cbc::Decryptor::<aes::Aes256>::new(&kit.key.into(), &iv.into()).decrypt_padded_mut::<NoPadding>(&mut rest).map_err(|e| anyhow::anyhow!("{e}"))?;
             (Some(iv), rest)
         };
-        let packed = dcx::is(&plain);
-        let raw = if packed { dcx::unpack(&plain)? } else { plain };
+        let packed = dcx::is(&plain).then(|| dcx::how(&plain)).transpose()?;
+        let raw = if packed.is_some() { dcx::unpack(&plain)? } else { plain };
         if !raw.starts_with(b"BND4") {
-            bail!("{}", tr!("it isn't a regulation.bin of ELDEN RING", "não é um regulation.bin do ELDEN RING"));
+            bail!("{}", tr!("it isn't a regulation.bin of this game", "não é um regulation.bin deste jogo"));
         }
         let version = String::from_utf8_lossy(&array::<8>(&raw, 0x18)?).trim_end_matches('\0').parse().context("bad version")?;
-        Ok(Regulation { iv, packed, version, bnd: Bnd::read(raw)? })
+        Ok(Regulation { kit, iv, packed, version, bnd: Bnd::read(raw)? })
     }
 
     /// The same file with other tables in the place of some.
     fn write(&self, new: &HashMap<usize, Vec<u8>>) -> Result<Vec<u8>> {
         let out = self.bnd.write(new)?;
-        let out = if self.packed { dcx::zstd(&out)? } else { out };
+        // Zstandard only where the game's own is: its older versions don't read it.
+        let out = match self.packed.as_ref() {
+            Some(b"ZSTD") => dcx::zstd(&out)?,
+            Some(_) => dcx::deflate(&out)?,
+            None => out,
+        };
         let Some(iv) = self.iv else { return Ok(out) };
-        let coded = cbc::Encryptor::<aes::Aes256>::new(&KEY.into(), &iv.into()).encrypt_padded_vec_mut::<Pkcs7>(&out);
+        let coded = cbc::Encryptor::<aes::Aes256>::new(&self.kit.key.into(), &iv.into()).encrypt_padded_vec_mut::<Pkcs7>(&out);
         Ok([&iv[..], &coded].concat())
     }
 
     /// The same, to go on working with it.
     fn with(&self, new: &HashMap<usize, Vec<u8>>) -> Result<Regulation> {
-        Ok(Regulation { iv: self.iv, packed: self.packed, version: self.version, bnd: Bnd::read(self.bnd.write(new)?)? })
+        Ok(Regulation { kit: self.kit, iv: self.iv, packed: self.packed, version: self.version, bnd: Bnd::read(self.bnd.write(new)?)? })
     }
 
     /// Name of the table → its place.
@@ -97,7 +180,7 @@ struct Row {
     data: Vec<u8>,
 }
 
-/// A .param file, in the only format that ELDEN RING uses.
+/// A .param file, in the only format that these games use.
 #[derive(Clone)]
 struct Table {
     head: [u8; 0x40],
@@ -293,27 +376,13 @@ impl Field {
     }
 }
 
-/// Kind of table → the text of its fields.
-fn definitions() -> &'static HashMap<&'static str, &'static str> {
-    static TEXT: OnceLock<String> = OnceLock::new();
-    static ALL: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
-    ALL.get_or_init(|| {
-        let text = TEXT.get_or_init(|| {
-            let mut t = String::new();
-            let _ = flate2::read::GzDecoder::new(&include_bytes!("../assets/eldenring.txt.gz")[..]).read_to_string(&mut t);
-            t
-        });
-        text.split('>').filter_map(|t| t.split_once('\n')).collect()
-    })
-}
-
 /// The fields of a kind of table in a version of the game, when the app knows them and they fill the row.
-fn fields(kind: &str, version: u64, size: usize) -> Option<Vec<Field>> {
+fn fields(kit: &'static Kit, kind: &str, version: u64, size: usize) -> Option<Vec<Field>> {
     let mut out = Vec::new();
     let mut at = 0;
     // The bytes that are being shared: their place, how many bits, and how many are taken.
     let mut shared: Option<(usize, u32, u32)> = None;
-    for line in definitions().get(kind)?.lines() {
+    for line in kit.known().fields.get(kind)?.lines() {
         let (what, when) = line.split_once(" @").unwrap_or((line, "-"));
         let (first, removed) = when.split_once('-')?;
         if first.parse().is_ok_and(|v: u64| version < v) || removed.parse().is_ok_and(|v: u64| version >= v) {
@@ -448,7 +517,7 @@ pub fn merge(base: &Regulation, mods: &[Regulation]) -> Result<Merged> {
             clashes.extend(other.iter().skip(1).filter(|(_, d)| *d != other[0].1).map(|(i, _)| Clash { table: name.clone(), row: None, field: String::new(), wins: other[0].0, loses: *i }));
             continue;
         };
-        let known = fields(&table.kind, base.version, table.size);
+        let known = fields(base.kit, base.kit.kind(&table.kind, &name), base.version, table.size);
         let mut changed: Vec<(usize, Table)> = Vec::new();
         for (i, d) in &other {
             match Table::read(d).and_then(|mut t| t.fit(&table).map(|()| t)) {
@@ -463,7 +532,7 @@ pub fn merge(base: &Regulation, mods: &[Regulation]) -> Result<Merged> {
             // As its author made it.
             [(i, _)] => drop(new.insert(at, mods[*i].data(places[*i][&key]).to_vec())),
             _ => {
-                let grouped = key == GROUPED;
+                let grouped = base.kit.known().grouped.contains(&key);
                 if grouped {
                     table.group();
                     changed.iter_mut().for_each(|(_, t)| t.group());
@@ -483,13 +552,14 @@ pub fn merge(base: &Regulation, mods: &[Regulation]) -> Result<Merged> {
 mod tests {
     use super::*;
 
+    pub(super) static KIT: &Kit = &KITS[0];
     pub(super) const KIND: &str = "BEHAVIOR_PARAM_ST";
     pub(super) const VERSION: u64 = 11_601_000;
 
     /// A row of BehaviorParam: which attack, and what it costs.
     pub(super) fn row(id: i32, attack: i32, stamina: i32) -> Row {
         let mut data = vec![0; size(KIND)];
-        for f in fields(KIND, VERSION, size(KIND)).unwrap() {
+        for f in fields(KIT, KIND, VERSION, size(KIND)).unwrap() {
             match f.name {
                 "refId" => set(&mut data, f.at, attack.to_le_bytes()),
                 "stamina" => set(&mut data, f.at, stamina.to_le_bytes()),
@@ -500,7 +570,7 @@ mod tests {
     }
 
     pub(super) fn size(kind: &str) -> usize {
-        (1..4096).find(|n| fields(kind, VERSION, *n).is_some()).unwrap()
+        (1..4096).find(|n| fields(KIT, kind, VERSION, *n).is_some()).unwrap()
     }
 
     pub(super) fn table(kind: &str, rows: Vec<Row>) -> Vec<u8> {
@@ -512,8 +582,8 @@ mod tests {
     pub(super) fn container(version: u64, files: &[(&str, Vec<u8>)]) -> Regulation {
         let names: Vec<(String, Vec<u8>)> = files.iter().map(|(n, d)| (format!("{n}.param"), d.clone())).collect();
         let files: Vec<(&str, Vec<u8>)> = names.iter().map(|(n, d)| (n.as_str(), d.clone())).collect();
-        let all = Regulation { iv: Some([7; 16]), packed: true, version, bnd: crate::bnd::container(&version.to_string(), &files) };
-        Regulation::read(&all.write(&HashMap::new()).unwrap()).unwrap()
+        let all = Regulation { kit: KIT, iv: Some([7; 16]), packed: Some(*b"ZSTD"), version, bnd: crate::bnd::container(&version.to_string(), &files) };
+        Regulation::read(&all.write(&HashMap::new()).unwrap(), KIT).unwrap()
     }
 
     fn with(rows: Vec<Row>) -> Regulation {
@@ -521,26 +591,26 @@ mod tests {
     }
 
     fn rows(m: &Merged) -> Vec<Row> {
-        let r = Regulation::read(&m.bytes).unwrap();
+        let r = Regulation::read(&m.bytes, KIT).unwrap();
         Table::read(r.data(r.tables()["behaviorparam"])).unwrap().rows
     }
 
     #[test]
     fn reads_what_it_writes() {
         let r = with(vec![row(1, 10, 5), row(2, 20, 5)]);
-        assert_eq!((r.version, r.iv, r.packed), (VERSION, Some([7; 16]), true));
+        assert_eq!((r.version, r.iv, r.packed), (VERSION, Some([7; 16]), Some(*b"ZSTD")));
         assert_eq!([r.version, 11_611_000, 10_330_078].map(version_text), ["1.16.0", "1.16.1", "1.03.3"]);
-        let again = Regulation::read(&r.write(&HashMap::new()).unwrap()).unwrap();
+        let again = Regulation::read(&r.write(&HashMap::new()).unwrap(), KIT).unwrap();
         assert!(again.bnd.raw() == r.bnd.raw());
-        assert!(Regulation::read(b"not a regulation at all, but longer than its key").is_err());
-        assert!(Regulation::read(b"x").is_err());
+        assert!(Regulation::read(b"not a regulation at all, but longer than its key", KIT).is_err());
+        assert!(Regulation::read(b"x", KIT).is_err());
     }
 
     #[test]
     fn a_file_cut_anywhere_is_an_error() {
         let r = with(vec![row(1, 10, 5), row(2, 20, 5)]);
         for n in 0..r.bnd.raw().len() {
-            let _ = Regulation::read(&r.bnd.raw()[..n]).map(|cut| merge(&r, &[cut]));
+            let _ = Regulation::read(&r.bnd.raw()[..n], KIT).map(|cut| merge(&r, &[cut]));
         }
         let t = table(KIND, vec![row(1, 10, 5), row(2, 20, 5)]);
         for n in 0..t.len() {
@@ -591,7 +661,7 @@ mod tests {
         let made = table(KIND, vec![named]);
         let a = container(VERSION, &[("BehaviorParam", made.clone())]);
         let m = merge(&with(vec![row(1, 10, 5)]), &[a, with(vec![row(1, 10, 5)])]).unwrap();
-        let r = Regulation::read(&m.bytes).unwrap();
+        let r = Regulation::read(&m.bytes, KIT).unwrap();
         assert!(r.data(0) == made);
     }
 
@@ -599,7 +669,7 @@ mod tests {
     fn bits_of_the_same_byte_are_joined() {
         let kind = "ACTIONBUTTON_PARAM_ST";
         let n = size(kind);
-        let all = fields(kind, VERSION, n).unwrap();
+        let all = fields(KIT, kind, VERSION, n).unwrap();
         let bit = |name: &str| {
             let mut data = vec![0; n];
             if let Some(f) = all.iter().find(|f| f.name == name) {
@@ -610,7 +680,7 @@ mod tests {
         // A second row says how long a row is.
         let one = |name: &str| container(VERSION, &[("X", table(kind, vec![bit(name), Row { id: 2, ..bit("") }]))]);
         let m = merge(&one(""), &[one("isInvalidForRide"), one("isGrayoutForRide")]).unwrap();
-        let r = Regulation::read(&m.bytes).unwrap();
+        let r = Regulation::read(&m.bytes, KIT).unwrap();
         let t = Table::read(r.data(0)).unwrap();
         assert!(m.clashes.is_empty());
         assert_eq!(t.rows[0].data.iter().map(|b| b.count_ones()).sum::<u32>(), 2);
@@ -624,7 +694,7 @@ mod tests {
         let a = of(vec![part(1, 7), part(1, 2), part(1, 3), part(2, 1)]);
         let b = of(vec![part(1, 1), part(1, 9), part(2, 8)]);
         let m = merge(&base, &[a, b]).unwrap();
-        let r = Regulation::read(&m.bytes).unwrap();
+        let r = Regulation::read(&m.bytes, KIT).unwrap();
         assert!(Table::read(r.data(0)).unwrap().rows == [part(1, 7), part(1, 2), part(1, 3), part(2, 8)]);
         assert_eq!(m.clashes.len(), 1);
     }
@@ -643,14 +713,17 @@ mod tests {
 
     #[test]
     fn every_definition_can_be_read() {
-        let all = definitions();
-        assert_eq!(all.len(), 179);
-        for kind in all.keys() {
-            assert!((1..16384).any(|n| fields(kind, VERSION, n).is_some()), "{kind}");
+        for (kit, count, version) in [(&KITS[0], 179, VERSION), (&KITS[1], 235, 10_350_000), (&KITS[2], 227, 10_910_042)] {
+            let all = kit.known();
+            assert_eq!(all.fields.len(), count, "{}", kit.game);
+            for kind in all.fields.keys() {
+                assert!((1..16384).any(|n| fields(kit, kind, version, n).is_some()), "{kind}");
+            }
         }
+        assert_eq!((KITS[1].kind("", "AtkParam_Pc"), KITS[1].kind(KIND, "X"), KITS[1].known().grouped.len()), ("ATK_PARAM_ST", KIND, 7));
         // Sizes that these rows have in the game since 1.11.
         for (kind, n) in [("CHR_MODEL_PARAM_ST", 16), ("GAME_SYSTEM_COMMON_PARAM_ST", 1024), ("POSTURE_CONTROL_PARAM_WEP_RIGHT_ST", 144), ("SIGN_PUDDLE_PARAM_ST", 48)] {
-            assert!(fields(kind, 11_101_000, n).is_some(), "{kind}");
+            assert!(fields(KIT, kind, 11_101_000, n).is_some(), "{kind}");
         }
     }
 }

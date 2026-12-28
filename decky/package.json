@@ -1,0 +1,11 @@
+{
+  "name": "linmods",
+  "version": "0.0.0",
+  "description": "Changes the profile of a game and turns its mods on and off, with linmods.",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LinCastr/linmods.git"
+  }
+}

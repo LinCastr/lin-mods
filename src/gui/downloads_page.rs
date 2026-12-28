@@ -7,6 +7,10 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::rc::Rc;
 
+/// What the buttons of the page say: downloads at the same time, and KB per second.
+const AT_ONCE: [u64; 5] = [1, 2, 3, 4, 6];
+const SPEED: [u64; 6] = [0, 1024, 2048, 5120, 10240, 20480];
+
 fn row(i: &Item) -> DownloadItem {
     let part = if i.size > 0 { i.done as f32 / i.size as f32 } else { 0.0 };
     let so_far = match i.size {
@@ -52,7 +56,12 @@ pub fn refresh(ui: &AppWindow) {
     ui.set_downloads(ModelRc::new(VecModel::from(list.iter().map(row).collect::<Vec<_>>())));
     let home = crate::steam::home().to_string_lossy().to_string();
     ui.set_downloads_dir(downloads::dir().to_string_lossy().replace(&home, "~").into());
-    ui.set_keep_downloads(!crate::config::load().discard_downloads);
+    let c = crate::config::load();
+    ui.set_keep_downloads(!c.discard_downloads);
+    // A number written by hand in the file is on none of the buttons.
+    let at = |all: &[u64], n: u64| all.iter().position(|a| *a == n).map_or(-1, |i| i as i32);
+    ui.set_downloads_at_once(at(&AT_ONCE, downloads::at_once(None) as u64));
+    ui.set_download_speed(at(&SPEED, c.speed));
 }
 
 /// From a download thread. `shown`: the download whose progress also goes in the corner.
@@ -127,6 +136,18 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
     ui.on_keep_downloads_changed(|keep| {
         let mut c = crate::config::load();
         c.discard_downloads = !keep;
+        crate::config::save(&c);
+    });
+    ui.on_at_once_changed(|i| {
+        let mut c = crate::config::load();
+        c.at_once = AT_ONCE[i.clamp(0, 4) as usize] as usize;
+        downloads::at_once(Some(c.at_once));
+        crate::config::save(&c);
+    });
+    ui.on_speed_changed(|i| {
+        let mut c = crate::config::load();
+        c.speed = SPEED[i.clamp(0, 5) as usize];
+        crate::fetch::speed(Some(c.speed));
         crate::config::save(&c);
     });
     ui.on_open_downloads(|| {

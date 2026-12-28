@@ -10,11 +10,24 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 
-/// Downloads at the same time.
-const AT_ONCE: usize = 2;
+/// Downloads at the same time, unless the user says another number.
+pub const AT_ONCE: usize = 2;
+
+/// Says it to the ones that wait too.
+pub fn at_once(set: Option<usize>) -> usize {
+    static N: LazyLock<AtomicUsize> = LazyLock::new(|| AtomicUsize::new(crate::config::load().at_once));
+    if let Some(n) = set {
+        N.store(n, Ordering::Relaxed);
+    }
+    match N.load(Ordering::Relaxed) {
+        0 => AT_ONCE,
+        n => n.min(10),
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum State {
@@ -287,7 +300,7 @@ pub fn run(id: u64, changed: &dyn Fn()) -> Result<Downloaded> {
         let go = with(|l| {
             let running = l.items.iter().filter(|i| i.state == State::Running).count();
             match l.items.iter_mut().find(|i| i.id == id) {
-                Some(i) if i.state == State::Waiting && running < AT_ONCE => {
+                Some(i) if i.state == State::Waiting && running < at_once(None) => {
                     i.state = State::Running;
                     Some(true)
                 }
@@ -323,13 +336,17 @@ fn download(id: u64, changed: &dyn Fn()) -> Result<Downloaded> {
         change(id, |i| i.state = State::Done);
         return Ok(result(&item));
     }
-    if crate::gamebanana::is(&item.source.domain) {
+    if !nexus::is(&item.source.domain) {
         let s = &item.source;
-        let d = crate::gamebanana::download(s.mod_id, s.file_id)?;
+        let (d, site) = match () {
+            _ if crate::github::is(&s.domain) => (crate::github::download(s.mod_id, s.file_id)?, crate::github::DOMAIN),
+            _ if crate::catalog::is(&s.domain) => (crate::catalog::download(&s.domain, s.mod_id, s.file_id)?, s.domain.as_str()),
+            _ => (crate::gamebanana::download(s.mod_id, s.file_id)?, crate::gamebanana::DOMAIN),
+        };
         let source = NexusSource { version: d.version, ..s.clone() };
-        // Both sites number their files from 1.
-        let path = dir().join(format!("gamebanana-{}", s.file_id)).join(&d.file_name);
-        let want = Expected { size: d.size, md5: d.md5, ..Default::default() };
+        // Every site numbers its files from 1.
+        let path = dir().join(format!("{site}-{}", s.file_id)).join(&d.file_name);
+        let want = Expected { size: d.size, md5: d.md5, sha256: d.sha256, ..Default::default() };
         return bring(id, Found { name: d.mod_name, path, source, want, url: &|| Ok(d.url.clone()) }, changed);
     }
     let key = nexus::load_key().ok_or_else(|| anyhow!("{}", tr!("the Nexus API key is missing: see Settings", "falta a chave da API do Nexus: veja em Configurações")))?;

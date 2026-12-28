@@ -1,0 +1,11 @@
+{
+  "name": "linmods",
+  "author": "linmods",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["mods"],
+    "description": "Changes the profile of a game and turns its mods on and off, with linmods.",
+    "image": "https://raw.githubusercontent.com/LinCastr/linmods/main/assets/linmods.svg"
+  }
+}

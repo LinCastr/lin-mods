@@ -1,16 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.2.5
 
 - **The app is now called linmods** (it was lin-mods). Settings, mods, profiles and downloads move
   over the first time it opens.
+- **0.2.4 and older can't update themselves to this version**: they say that it can't be verified, because the address of the
+  downloads changed with the name. Download it by hand this time, from the
+  [releases page](https://github.com/LinCastr/linmods/releases).
 - More than 150 new games, among them GTA IV and V, Helldivers 2, Armored Core VI, Fallout 76, DOOM Eternal, PAYDAY 2,
   Silent Hill 2, Far Cry, God of War, STAR WARS Jedi, XCOM 2, Civilization VI, Kenshi, Factorio and Celeste. The list is in
   the README. Not tried in the games themselves.
 - The versions for Linux of Baldur's Gate 3 (the Steam Deck's), XCOM 2, Civilization VI, Total War: WARHAMMER III and THREE
   KINGDOMS: the mods go to the folders that they read, which aren't the Windows ones. Not tried in the games themselves.
-- Persona 5 Royal and Persona 4 Golden, with Reloaded-II, which the app gets by itself as in Persona 3 Reload. Not tried in the
-  games themselves.
+- Persona 5 Royal and Persona 4 Golden, with Reloaded-II, which the app gets by itself as in Persona 3 Reload. Tried in
+  Persona 5 Royal, up to the menu.
 - Skyrim and Fallout: installing a mod with a plugin of the script extender says when Visual C++ is missing, and "Install
   Visual C++" only shows in games with a mod that uses it. The preloader of SSE Engine Fixes loads in Proton.
 - "Problems" says why the game closed by itself, first of all which mod the file named in the report is from. It reads Crash
@@ -19,6 +22,22 @@
   So are .dll mods in the versions of games made for Linux.
 - Titanfall 2 (Northstar), WEBFISHING (GDWeave), Resonite (BepisLoader), Voices of the Void, Astroneer, Goat Simulator 3 and other
   Unreal Engine games: mods from Thunderstore, with the loader that each one needs. Not tried in the games themselves.
+- Broforce, A Dance of Fire and Ice (Unity Mod Manager), Scrap Mechanic (Rivet) and MIO: Memories in Orbit: mods from Thunderstore, with
+  their loaders. Not tried in the games themselves.
+- Beat Saber: the mods of BeatMods for the version of the game that is installed, with what each one needs and the loader (BSIPA),
+  whose `IPA.exe` doesn't have to run. Songs and sabers go to their folders too. Not tried in the game.
+- Fields of Mistria: "Play" runs Mods of Mistria Installer, which the app downloads, when the mods or the game changed. Without
+  mods, the game's own archive comes back. The first Mass Effect and the third one too. Not tried in the games themselves.
+- Diablo II: Resurrected: a mod goes to the folder with its name, and the app shows the launch option that starts the game with it.
+  The ones for D2RMM go to its folder, and it shows in the Tools tab. The same for Forger in Assassin's Creed Origins, Odyssey and
+  Valhalla. Also XCOM: Enemy Unknown and the three Final Fantasy XIII. When a mod only goes in with a program (Nova Chrysalia,
+  PatcherGUI, TexMod, Mass Effect Modder), the app says which. Not tried in the games themselves.
+- Divinity: Original Sin 2: mods for its first edition are refused, with the reason, and "Mod Manager Download" works from both pages.
+- A package for Nix (`nix run github:LinCastr/linmods`), and the AppImage says where its next version is, for Gear Lever and
+  AppImageUpdate.
+- "Mod Manager Download" works for the mods of Fallout: London, which go in Fallout 4.
+- A profile can follow the list of a friend: import it by the address of its file (`.r2z`), or by the code of a profile that Gale
+  keeps in sync, and the app says when it changes. "Update from the list…", in the menu of the profile, shows what is new and brings it.
 - "Play once without mods", in the menu of the profile and as `linmods play <game> --without-mods`: the mods and their loader go
   off for that start, and come back as they were when the game closes.
 - Skyrim, Fallout and the others of the same engine, in Proton: links with the other spellings of the folders of `Data`, so that
@@ -27,6 +46,89 @@
 - [Hexium](https://hexium.gg), a site with mods for Valheim, Risk of Rain 2 and a dozen other games, in the Browse tab: search, install
   with what each mod needs (also from Thunderstore), updates, versions and what changed.
 - Thunderstore's list of Valheim opens again in the Browse tab: it had grown past what the app could read.
+- 207 more games have their mods from Thunderstore in the Browse tab, among them Blue Prince, Cairn and Among Us 3D: the site keeps
+  the number of these games in another place of its list.
+- "When the game starts", in the Tools tab and as `linmods start`: GameMode, MangoHud and Gamescope for each game. The app makes the
+  launch option, which you paste in Steam.
+- "Only its own files", in the same list: a mod is a program, and this starts the game where it and its mods don't see your
+  documents, the browser or your keys, and can't change the system. For games in Proton, with bubblewrap. Tried with Proton itself
+  (four versions of it, inside Steam's container), and not yet with games.
+- "Play with the log", in the same tab and as `linmods play <game> --log`: one start with Proton's log, which opens when the game closes.
+- `linmods --json <command>` answers for other programs, and `linmods open <game> [profile]` opens the window on it.
+- "Compare with another…", in the menu of the profile and as `linmods profiles <game> compare`: what is missing, what is extra and what
+  has another version, against a profile, a code or a file.
+- Groups of mods can be inside others: `Looks/Hats`.
+- "Installer options…", in the menu of a mod: its installer (FOMOD) opens again with what you chose, also when it is updated.
+- A limit of speed, and how many downloads go at once, in the Downloads page.
+- Skyrim, Fallout 4 and Starfield: "Problems" says when the script extender, or a plugin of it, is for another version of the game.
+  Not tried in the games themselves.
+- What LOOT says about each plugin is beside it in the Plugins tab, and "Clean" opens xEdit on the ones that need it. Not tried with
+  the real xEdit.
+- A mod whose page was removed or hidden on the Nexus is pointed out in the list, with one notice. So is one whose file the
+  Nexus put in quarantine, because its antivirus found something in it.
+- Installing a mod of the Nexus says before the download which files of other mods it would replace, and which DLC its page asks for
+  and isn't installed. It needs no key, and `linmods conflicts <game> <address of the file>` does the same. Not for mods with an
+  installer of their own, which ask what goes in, nor for several at once. The DLC is known in 12 games, among them Skyrim, Fallout, The
+  Witcher 3 and Cyberpunk 2077.
+- "Update the game only when it is opened", in the Tools tab and as `linmods steam-updates`: Steam's own setting for each game, so
+  that an update doesn't stop the mods from one day to the next. With Steam open, the app opens the page of Steam that has it.
+- Cyberpunk 2077: mods made for REDmod go whole to `mods/`, sounds included. Before, one that came without that folder lost
+  everything but its archive. "Play" has REDmod prepare them when they change, and the app says when the free DLC or the launch
+  option `-modded` is missing. Tried with a program that stands for REDmod, not in the game itself.
+- The Yakuza series: 16 more games, from Yakuza 3 to Kiwami 3, with Judgment, Lost Judgment and Infinite Wealth. "Play" runs Shin Ryu Mod
+  Manager, which the app downloads, when the mods or their order changed, and puts its loader in the game. Tried with the real manager
+  and made-up mods, not in the games themselves.
+- tModLoader (Terraria): the mods that Steam keeps from the Workshop have a switch in the list of mods, and `linmods workshop <game> <mod> on|off`.
+  One goes on with what it needs, and off with what needs it, and each profile has its own list. Tried with
+  tModLoader's own server, which loaded Calamity and an addon from it, and not in the game itself.
+- Geometry Dash: the mods of Geode for the version of the game that is installed, with what each one needs and the loader. Not tried in
+  the game.
+- The games that Heroic 3.0 installs from Zoom, Humble and itch.io. Not tried with the real Heroic 3.0.
+- The Order and Conflicts tabs, and `linmods conflicts`, also show the conflicts inside `.bsa` and `.ba2`, and inside the `.pak` and
+  `.utoc` of the Unreal Engine, with the reason why one wins.
+- "Files of the mods", in the Tools tab, and `linmods check <game>`: which files are gone, or changed since they were installed.
+  Those of mods installed before this version have nothing to be compared with.
+- Mods from the releases of a repository on GitHub: paste its address in "Import a list", or `linmods gh install`. New versions show up
+  as the others do.
+- RimWorld: the app turns the mods on in the game's own list, each after what it needs. Not tried in the game itself.
+- OptiScaler and newer versions of DLSS, FSR 4 and XeSS, in the Tools tab, when the game's Proton knows them. Never in online games.
+- ReShade in the Tools tab, in games without a mod loader, with packs of effects to download. Not tried in a real game.
+- "In the Steam library", in the menu of the profile: a game of its own that opens with that profile, with its pictures. Steam has to
+  be closed. Not tried with the real Steam.
+- "Off" in the list of mods shows since when each one is, and filters by it. The settings have a search, "author:" in the Browse tab shows
+  the other mods of an author, and the file of a profile can carry its own saves.
+- Endorse and track a mod of the Nexus, from its menu or with `linmods endorse` and `linmods track`, and the mods you track as a list in the
+  Browse tab. Not tried with a real account.
+- With a key of the Nexus, the app knows what each file needs, with versions, and not only what the page says. When the Nexus doesn't
+  answer that, it goes by the page as before. Not tried with a real key.
+- "It worked" and "It didn't", in the Tools tab: a form on GitHub with the game filled in. The games that somebody confirmed are in
+  [docs/tested-games.md](docs/tested-games.md).
+- DynDOLOD, BodySlide and Synthesis in the Tools tab: Synthesis is downloaded, with the .NET it needs, and the other two open on their page of
+  the Nexus. What they make becomes a mod. Not tried with the real ones.
+- Packages with numbered folders (BAIN), as the ones for Wrye Bash: choose several of them.
+- ReShade also in games with a mod loader. Not tried in a real game.
+- Stellaris, Crusader Kings III, Hearts of Iron IV, Europa Universalis IV, Victoria 3 and Imperator: Rome: the app writes the list of mods
+  that the game loads. It needs a launch option, because Paradox's launcher writes over that list. Not tried in the games themselves.
+- RimWorld: the app says which mod took the place of one that was abandoned.
+- The mods that Steam keeps for a game (Steam Workshop), only to look, in the list of mods and as `linmods workshop`.
+- OpenMW: the plugins and archives of Morrowind's mods that are on go to its `openmw.cfg`. Not tried in the game itself.
+- Resident Evil, Monster Hunter and the other games of the RE Engine: mods made of loose files work without REFramework, because the app
+  makes a `.pak` of them. Not tried in the games themselves.
+- Conflicts inside the `.pak` of Baldur's Gate 3, Kingdom Come: Deliverance and the RE Engine.
+- Kerbal Space Program: mods from CKAN's list in the Browse tab, with what each one needs, what it clashes with, and updates. Not tried
+  in the game itself.
+- Satisfactory (ficsit.app) and Hollow Knight (Modlinks, with the Modding API), from the Browse tab. Hollow Knight's mods are for its version
+  1.5.78, which Steam has as a beta. Not tried in the games themselves.
+- theHunter: Call of the Wild, Neverwinter Nights 2, X Rebirth, Nioh 2, Avatar: Frontiers of Pandora, Horizon Forbidden West, Mass Effect 2
+  and Zoo Tycoon 2. Not tried in the games themselves.
+- Mod Organizer 2: drop its folder on the window, or paste its path in "Import a list", and the mods that are on in its profile are copied to a
+  new one here, in the same order. Its folder isn't changed. Tried only with a folder made for the test.
+- Nightreign and Armored Core VI: the tables, texts and events that several mods change are joined, as in ELDEN RING. Sekiro and Dark Souls
+  III start with me3, so they don't need Mod Engine. Experimental: not tried in the games.
+- A plugin for the Steam Deck's game mode ([Decky](decky/README.md)): change profile and turn mods on and off from the quick access menu. Not
+  tried on a real Deck.
+- French and German. No native speaker has read the texts yet: [corrections](docs/translating.md) are welcome.
+- [A tutorial with pictures](docs/tutorials.md) for some common games.
 - Hades II, Balatro and Risk of Rain Returns: mods from Thunderstore, with what they need (Hell2Modding included).
 - Fallout 76: the app writes the archives of the mods that are on to `Fallout76Custom.ini`.
 - Helldivers 2: the app numbers the patches of the mods, so that several work together, and asks for the options that
@@ -84,9 +186,9 @@
 - ELDEN RING, experimental: "Play" starts the game with me3, which the app downloads when you ask, instead of ModEngine 2 and
   Elden Mod Loader. When several mods change the tables (`regulation.bin`), the texts or the events, the app makes files
   with the changes of all of them, and says which values two mods change. Tables made for an older version of the game are
-  brought to yours with only what the mod changed. The game with mods has a save of its own. Nobody has tried it in the game
-  yet: tell us if something is wrong.
-- ELDEN RING NIGHTREIGN, in the same way, without joining the files.
+  brought to yours with only what the mod changed. The game with mods has a save of its own. Tried with two
+  small mods up to the first room, and not with joined events: tell us if something is wrong.
+- ELDEN RING NIGHTREIGN, in the same way. Not tried in the game itself.
 - "Include dependencies", next to the button of each mod of the Nexus in Browse: downloads what its page says that it
   needs too, and what those need. It is off, and can't be marked when the page lists nothing that you don't have. The
   Nexus doesn't say which ones are optional: the app goes by the notes of the author, also when it asks after an install.
@@ -96,6 +198,16 @@
 - Fixed: long notices were cut, and went under the scrollbar.
 - Fixed: SMAPI downloaded from the Nexus said that it had no manifest.json. Now it installs SMAPI.
 - Fixed: removing a mod after an update of the game brought back the old version of the game's files.
+- Fixed: the menu of a mod could close by itself right after a change, and the click did nothing.
+- Fixed: in Kingdom Come: Deliverance, RimWorld, Bannerlord, 7 Days to Die and others, a mod with an installer (FOMOD) that lays
+  out only its inside went loose to the folder of the mods, where the game didn't load it. Install these mods again.
+- Fixed: Kingdom Come: Deliverance puts the folder of the mods aside the first time it opens. Mods installed before that now load.
+- Fixed: in Kingdom Come: Deliverance, the Order tab changed nothing when the folder of a mod had a space in its name. Install
+  these mods again.
+- `linmods enable`, `disable`, `remove`, `files` and `order` take the name that `linmods mods` shows, not only the one in
+  parentheses.
+- Fixed: in The Witcher 3, with three or more mods that change the same script, the notice about the one that stays out could
+  name the wrong mod.
 - A new icon.
 
 ## 0.2.4
@@ -165,8 +277,8 @@
   Plugins, Enter takes a row and the arrows move it. A controller does the same, and screen readers say
   what everything is.
 - Lists of Wabbajack for Skyrim and Fallout: drop the `.wabbajack` file on the window. It becomes a new
-  profile with the list's mods, order, plugins and settings, without Mod Organizer. What the app can't
-  make (merged patches) is said before anything is downloaded.
+  profile with the list's mods, order, plugins and settings, without Mod Organizer. Plugins that the author merged
+  with zEdit are made too. What the app can't make is said before anything is downloaded.
 - A "Tools" tab: run xEdit, DynDOLOD, Pandora, BodySlide and others in the game's own prefix, with its
   Proton. What they create becomes a mod you can turn off.
 - Collections of the Nexus come whole: the author's options in the installers, which mod wins, patches,

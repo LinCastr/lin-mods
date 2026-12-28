@@ -12,14 +12,21 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 pub fn refresh(ui: &AppWindow, g: &Game) {
-    let own = records::load(g.steam.appid).own;
+    let recs = records::load(g.steam.appid);
+    let own = recs.own;
+    let follows = recs.follows.get(&recs.profile);
+    ui.set_profile_follows(follows.is_some());
+    if let Some(f) = follows {
+        super::import_list::watch(ui, g, &f.address);
+    }
     let state = |w| if !sets::known(g, w) { -1 } else { (own.of(w) != 0) as i32 };
     ui.set_own_settings(state(What::Settings));
     ui.set_own_saves(state(What::Saves));
     ui.set_profile_in_menu(profiles::in_menu(g));
+    ui.set_profile_in_steam(profiles::in_steam(g));
     let mut names = profiles::names(g);
     ui.set_profile(names[0].clone().into());
-    ui.set_has_collections(!crate::records::load(g.steam.appid).collections.is_empty());
+    ui.set_has_collections(!recs.collections.is_empty());
     names.sort_by_key(|n| n.to_lowercase());
     ui.set_profile_names(ModelRc::new(VecModel::from(names.into_iter().map(SharedString::from).collect::<Vec<_>>())));
 }
@@ -48,13 +55,20 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
         let mut st = st.borrow_mut();
         let Some(code) = st.game().map(by_code) else { return };
         let mut text = tr!("The list of the mods that are on, for another person to import.", "A lista dos mods ligados, para outra pessoa importar.");
+        let mut options = Vec::new();
         if code {
             text += &tr!(" A code is kept by Thunderstore, and works in r2modman too; whoever has it can see the settings that go along.", " O código fica guardado na Thunderstore e também funciona no r2modman; quem tiver ele consegue ver as configurações que vão junto.");
         }
         browse_tab::confirm(&ui, &mut st, &tr!("Share the profile {}", "Compartilhar o perfil {}", ui.get_profile()), &text, &if code { tr!("Share", "Compartilhar") } else { tr!("Save to a file", "Salvar em arquivo") }, Pending::Share);
         if code {
-            let options = [tr!("Code", "Código"), tr!("Code without settings", "Código sem configurações"), tr!("File", "Arquivo")];
-            ui.set_confirm_options(ModelRc::new(VecModel::from(options.map(SharedString::from).to_vec())));
+            options = vec![tr!("Code", "Código"), tr!("Code without settings", "Código sem configurações")];
+        }
+        options.push(tr!("File", "Arquivo"));
+        if st.game().is_some_and(|g| sets::known(g, What::Saves)) {
+            options.push(tr!("File, with your saves", "Arquivo, com os seus saves"));
+        }
+        if options.len() > 1 {
+            ui.set_confirm_options(ModelRc::new(VecModel::from(options.into_iter().map(SharedString::from).collect::<Vec<_>>())));
         }
     });
     let (weak, st) = (ui.as_weak(), state.clone());
@@ -67,12 +81,51 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
         versions_prompt::show(&ui, &mut st, &title, items, Pick::Merge(names));
     });
     let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_compare_profile(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        let mut st = st.borrow_mut();
+        let Some(mut names) = st.game().map(profiles::names) else { return };
+        let title = tr!("Compare {} with…", "Comparar {} com…", names.remove(0));
+        if names.is_empty() {
+            return compare(&ui, &mut st, None);
+        }
+        let mut items: Vec<PickItem> = names.iter().map(|n| PickItem { title: n.into(), ..Default::default() }).collect();
+        items.push(PickItem { title: tr!("The list of somebody else…", "A lista de outra pessoa…").into(), ..Default::default() });
+        versions_prompt::show(&ui, &mut st, &title, items, Pick::Compare(names));
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_update_list(move || {
+        if let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game().cloned()) {
+            super::import_list::update(&ui, g);
+        }
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_stop_following(move || {
+        let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game().cloned()) else { return };
+        match crate::follow::stop(&g) {
+            Ok(()) => set_msg(&ui, tr!("The profile doesn't follow the list any more. The mods stay as they are.", "O perfil não segue mais a lista. Os mods ficam como estão."), false),
+            Err(e) => set_msg(&ui, format!("{e:#}"), true),
+        }
+        refresh(&ui, &g);
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
     ui.on_toggle_menu_entry(move || {
         let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game().cloned()) else { return };
         let on = !profiles::in_menu(&g);
         match profiles::set_in_menu(&g, on) {
             Ok(()) if on => set_msg(&ui, tr!("{} ({}) is in the applications menu. It opens the game with this profile.", "{} ({}) está no menu de aplicativos. Ele abre o jogo com este perfil.", g.steam.name, ui.get_profile()), false),
             Ok(()) => set_msg(&ui, tr!("Taken off the applications menu.", "Tirado do menu de aplicativos."), false),
+            Err(e) => set_msg(&ui, format!("{e:#}"), true),
+        }
+        refresh(&ui, &g);
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_toggle_steam_entry(move || {
+        let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game().cloned()) else { return };
+        let on = !profiles::in_steam(&g);
+        match profiles::set_in_steam(&g, on) {
+            Ok(()) if on => set_msg(&ui, tr!("{} ({}) is in the Steam library. It opens the game with this profile.", "{} ({}) está na biblioteca da Steam. Ele abre o jogo com este perfil.", g.steam.name, ui.get_profile()), false),
+            Ok(()) => set_msg(&ui, tr!("Taken off the Steam library.", "Tirado da biblioteca da Steam."), false),
             Err(e) => set_msg(&ui, format!("{e:#}"), true),
         }
         refresh(&ui, &g);
@@ -158,14 +211,14 @@ pub fn own(ui: &AppWindow, state: &State, what: What, on: bool) {
 pub fn share(ui: &AppWindow, state: &State) {
     let Some(g) = state.game().cloned() else { return };
     // Without a Thunderstore community there is only the file.
-    let choice = if by_code(&g) { ui.get_confirm_choice() } else { 2 };
+    let choice = ui.get_confirm_choice().max(0) + if by_code(&g) { 0 } else { 2 };
     ui.set_busy(true);
     set_progress(ui, tr!("Preparing the profile…", "Preparando o perfil…"));
     let weak = ui.as_weak();
     std::thread::spawn(move || {
         let run = || -> Result<String> {
-            let (list, data) = profile_code::export(&g, choice != 1)?;
-            let mut msg = if choice == 2 {
+            let (list, data) = profile_code::export(&g, profile_code::With { settings: choice != 1, saves: choice == 3 })?;
+            let mut msg = if choice >= 2 {
                 let name: String = list.name.chars().map(|c| if c == '/' { '-' } else { c }).collect();
                 let Some(at) = rfd::FileDialog::new().set_title(tr!("Save the profile", "Salvar o perfil")).set_file_name(format!("{name}.r2z")).save_file() else { return Ok(String::new()) };
                 std::fs::write(&at, data)?;
@@ -188,6 +241,17 @@ pub fn share(ui: &AppWindow, state: &State) {
             }
         });
     });
+}
+
+/// What two profiles have of different. `None`: a list to import, whose dialog says it.
+pub fn compare(ui: &AppWindow, state: &mut State, name: Option<&String>) {
+    let Some(name) = name else { return super::import_list::ask(ui, state) };
+    let Some(g) = state.game() else { return };
+    match crate::compare::with_profile(g, name) {
+        Err(e) => set_msg(ui, format!("{e:#}"), true),
+        Ok(d) if d.missing.is_empty() => set_msg(ui, d.text(name), false),
+        Ok(d) => browse_tab::confirm(ui, state, &tr!("{} and {name}", "{} e {name}", ui.get_profile()), &d.text(name), &tr!("Turn on what is missing", "Ligar o que falta"), Pending::MergeProfile(name.clone())),
+    }
 }
 
 pub fn merge(ui: &AppWindow, state: &State, name: String) {

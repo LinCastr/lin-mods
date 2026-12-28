@@ -4,12 +4,15 @@ mod i18n;
 mod aliases;
 mod archive;
 mod backups;
+mod before;
 mod bethesda;
 mod bnd;
 mod bsa;
 mod broken;
 mod browse;
+mod catalog;
 mod collections;
+mod compare;
 mod config;
 mod crash;
 mod curated;
@@ -23,14 +26,17 @@ mod diagnose;
 mod downloads;
 mod dragonage;
 mod events;
+mod extender;
 mod fetch;
 mod files;
 mod folders;
+mod follow;
 mod fomod;
 mod gallery;
 mod gamebanana;
 mod games;
 mod generated;
+mod github;
 mod gui;
 mod hades;
 mod health;
@@ -38,6 +44,7 @@ mod hunt;
 mod install;
 mod ipc;
 mod join;
+mod json;
 mod labels;
 mod larian;
 mod launchers;
@@ -47,12 +54,20 @@ mod me3;
 mod meta;
 mod migrate;
 mod mod_settings;
+mod mistria;
 mod mods;
 mod news;
+mod needs;
 mod nexus;
+mod nexus_account;
 mod nexus_login;
+mod openmw;
 mod order;
+mod organizer;
+mod paradox;
+mod packs;
 mod patches;
+mod pe;
 mod play;
 mod plugins;
 mod problems;
@@ -62,13 +77,22 @@ mod proton;
 mod r2modman;
 mod rdr2;
 mod records;
+mod redmod;
 mod regulation;
 mod reloaded;
+mod repak;
+mod reshade;
+mod rimworld;
 mod sets;
+mod shinryu;
+mod shortcuts;
+mod start;
 mod steam;
+mod sums;
 mod texts;
 mod theme;
 mod thunderstore;
+mod tmod;
 mod tools;
 mod update;
 mod vdf;
@@ -77,12 +101,17 @@ mod wabbajack;
 mod web;
 mod without;
 mod witcher;
+mod worked;
+mod workshop;
 
 use anyhow::{Context, Result, bail};
 use std::path::Path;
 
 const USAGE: &str = "usage:
   linmods                        open the window
+  open <game> [profile]           open the window on a game, going to a profile first
+  --json <command>                the answer for other programs: games, mods, conflicts, profiles,
+                                  plugins and search
   update                          update the app itself (the builds from the releases page)
   --version                       show the version
 
@@ -99,11 +128,14 @@ Mods
   enable|disable <game> <mod>
   remove <game> <mod>             send it to the trash
   conflicts <game>                files that more than one mod has, and whose is in use
+  conflicts <game> <address>      what a file of the Nexus would replace, before downloading it,
+                                  and the DLC that it needs
   prefer <game> <mod> <other>     use the first mod's copies instead of the other's
   config <game> [<file> [<setting> <value>]]
                                   list or change the mods' settings
   order <game> [<mod> <place>]    list who wins (the first one), or move a mod
-  scripts <game> [join|apart]     The Witcher 3 (scripts) and ELDEN RING: list what was joined
+  scripts <game> [join|apart]     The Witcher 3 (scripts), ELDEN RING, Nightreign and
+                                  Armored Core VI: list what was joined
                                   from several mods, or say if it should be
   files <game> <mod>              list a mod's files
   files <game> <mod> on|off <file>
@@ -115,24 +147,47 @@ Mods
   profiles <game> use|delete <name>
   profiles <game> menu on|off     an entry in the applications menu that opens the game with the
                                   profile in use
+  profiles <game> steam on|off    the same in the Steam library, as a game of its own
+  profiles <game> compare <name>|<code>|<file.r2z>
+                                  what is on here and not there, and the other way around
+  profiles <game> follow [update|off]
+                                  what changed in the list that the profile was imported from,
+                                  when it came from an address; bring it, or stop following it
   play <game> [profile]           open the game, going to the profile first
   play <game> --without-mods      open it once without mods, which come back when it closes
+  play <game> --log               open it once with Proton's log on, and say where the log is
+  start <game> [<name> on|off]    what goes along when the game starts (GameMode, MangoHud,
+                                  Gamescope), and the launch option for Steam with it
+  steam-updates <game> [on-launch|default]
+                                  whether Steam only updates the game when it is opened
   profiles <game> rename <name> <new name>
   saves <game> [copy | use <n>]   list the copies of the saves, make one, or go back to one
   plugins <game>                  list the plugins (.esp, .esm, .esl) in load order
   plugins <game> on|off <plugin>  turn a plugin on or off
   plugins <game> sort|undo        put them in the order LOOT suggests, or as they were before it
+  plugins <game> notes            what LOOT says about the plugins that are on
+  plugins <game> clean <plugin>   take the leftovers out of a plugin with xEdit
   generated <game>                list the files that mods created while you played
+  check <game>                    find the files of the mods that are gone, or changed since
   restore <game>                  send everything the app installed to the trash
-  deps <game>                     list missing dependencies (SMAPI)
+  deps <game>                     list missing dependencies (SMAPI, and the Nexus with a key)
+  workshop <game>                 what Steam keeps for a game, from the Steam Workshop
+  workshop <game> <mod> on|off    turn a mod of the Workshop on or off (tModLoader)
+  worked <game> yes|no            print the address of a form to say that mods work in a game, or not
   updates <game>                  check the game's mods for new versions
   news <game> <mod>               what its author says that changed since the installed version
   keep <game> <mod> on|off        leave a mod in the version it is, without notices of new ones
-  search <game> <site> [words]    search mods on a site: nexus, ts (Thunderstore), gb (GameBanana) or hexium
+  endorse <game> <mod> on|off     endorse a mod of the Nexus with your account
+  track <game> <mod> on|off       track a mod of the Nexus with your account
+  search <game> <site> [words]    search mods on a site: nexus, ts (Thunderstore), gb (GameBanana), hexium,
+                                  or list (CKAN, ficsit.app, Modlinks, BeatMods or Geode, by the game)
   ts install <game> <package>     install a Thunderstore package and its dependencies
                                   (Owner-Name[-1.2.3], a thunderstore.io page or ror2mm:// link;
                                   hexium:Owner-Name or its page for the ones of Hexium)
   gb install <game> <mod> [file]  install a mod from GameBanana (its address or number)
+  gh install <game> <repository> [file]
+                                  install a mod from the releases of a repository on GitHub
+  list install <game> <name>      install a mod of the game's own list and what it needs
   tools <game> [get <name> | add <file> [options] | run <name> | remove <name>]
                                   programs that run in the game's Windows (xEdit, DynDOLOD...)
   collection <game> <address> [install]
@@ -140,9 +195,13 @@ Mods
   lists <game> [<name> get]       lists of Wabbajack's gallery for this game, or download one
   wabbajack <game> <file.wabbajack> [install]
                                   say what a list of Wabbajack has, or install it in a new profile
-  share <game> <file.r2z>         save the profile in use to a file for somebody else
-  profile <game> <code> [--new]   install the mods of a profile code or file (.r2z), here or in a
+  share <game> <file.r2z> [--saves]
+                                  save the profile in use to a file, for somebody else or, with
+                                  your saves, for another computer
+  profile <game> <code> [--new]   install the mods of a profile code, file or address (.r2z), here or in a
                                   new profile
+  mo2 <game> <folder> [import]    say what a folder of Mod Organizer 2 has on, or copy it to a new
+                                  profile (of the profile in use there, or of the folder of another)
   r2modman                        list r2modman profiles of installed games
   r2modman import <game> [profile]
                                   copy an r2modman profile (with BepInEx) into the game
@@ -166,6 +225,16 @@ Games
 
 fn game(q: &str) -> Result<games::Game> {
     games::find(q).with_context(|| format!("game not found (or it has no mod loader): {q}"))
+}
+
+/// The ID of the mod that somebody wrote, which may be the name that `mods` shows.
+fn mod_id(g: &games::Game, q: &str) -> String {
+    let all = mods::list(g);
+    let mut named = all.iter().filter(|m| m.name.eq_ignore_ascii_case(q));
+    match (all.iter().any(|m| m.id == q), named.next(), named.next()) {
+        (false, Some(m), None) => m.id.clone(),
+        _ => q.into(),
+    }
 }
 
 /// Without a launcher every list is empty; say why instead of printing nothing.
@@ -234,6 +303,30 @@ fn run(args: &[String]) -> Result<()> {
         }
         ("mods", [q, "--text"]) => print!("{}", mods::as_text(&game(q)?)),
         ("play", [q, "--without-mods"]) => without::play(&game(q)?, || {})?,
+        ("play", [q, "--log"]) => println!("{}", start::with_log(&game(q)?)?.display()),
+        ("start", [q]) => {
+            let g = game(q)?;
+            for e in start::extras(&g, &start::line(&g)) {
+                let there = if e.there { String::new() } else { tr!(" (not installed on this system)", " (não está instalado neste sistema)") };
+                println!("{}  {:<10} {}{there}", if e.on { "on " } else { "off" }, e.key, e.what);
+            }
+        }
+        ("start", [q, key, on @ ("on" | "off")]) => {
+            let g = game(q)?;
+            let line = start::with(&g, &start::line(&g), key, *on == "on")?;
+            if start::ours(&g) {
+                start::save(&g, &line)?;
+            } else {
+                println!("{}", tr!("Put this in the game's launch options on Steam:", "Coloque isto nas opções de inicialização do jogo na Steam:"));
+                println!("{line}");
+            }
+        }
+        ("steam-updates", [q]) => match game(q)?.steam.waits_to_update() {
+            Some(true) => println!("{}", tr!("Steam only updates it when it is opened.", "A Steam só atualiza quando ele é aberto.")),
+            Some(false) => println!("{}", tr!("Steam updates it by itself.", "A Steam atualiza ele sozinha.")),
+            None => println!("{}", tr!("Steam doesn't say when it updates it.", "A Steam não diz quando atualiza ele.")),
+        },
+        ("steam-updates", [q, how @ ("on-launch" | "default")]) => start::wait_to_update(&game(q)?, *how == "on-launch")?,
         ("play", [q, name @ ..]) if name.len() < 2 => {
             let g = game(q)?;
             let done = play::with_profile(&g, name.first().copied().unwrap_or(&profiles::names(&g)[0]));
@@ -241,6 +334,7 @@ fn run(args: &[String]) -> Result<()> {
             done.inspect_err(|e| gui::tell(&format!("{}: {e:#}", g.steam.name)))?;
         }
         ("profiles", [q, "menu", on @ ("on" | "off")]) => profiles::set_in_menu(&game(q)?, *on == "on")?,
+        ("profiles", [q, "steam", on @ ("on" | "off")]) => profiles::set_in_steam(&game(q)?, *on == "on")?,
         ("install", [_, _, ..]) => {
             let mut how = install::How::default();
             let mut options = Vec::new();
@@ -267,7 +361,7 @@ fn run(args: &[String]) -> Result<()> {
                 let install = |how: &install::How| install::install_archive(&g, Path::new(f), None, None, how);
                 let mut result = install(&how);
                 if let Some(c) = result.as_ref().err().and_then(|e| e.downcast_ref::<fomod::Choose>()) {
-                    let choices = c.module.choose(&options, &|f| install::has_file(&g, f))?;
+                    let choices = c.module.choose(&c.before, &options, &|f| install::has_file(&g, f))?;
                     println!("{}", tr!("Options: {}", "Opções: {}", c.module.describe(&choices).join(", ")));
                     result = install(&install::How { choices: Some(choices), ..how.clone() });
                 }
@@ -290,6 +384,7 @@ fn run(args: &[String]) -> Result<()> {
         }
         ("enable" | "disable", [q, id]) => {
             let g = game(q)?;
+            let id = &mod_id(&g, id);
             let around = if cmd == "disable" { around(&g, id) } else { Default::default() };
             if let Some(w) = mods::set_enabled(&g, id, cmd == "enable")? {
                 println!("{}", tr!("Warning: {w}", "Aviso: {w}"));
@@ -299,6 +394,7 @@ fn run(args: &[String]) -> Result<()> {
         }
         ("remove", [q, id]) => {
             let g = game(q)?;
+            let id = &mod_id(&g, id);
             let others = profiles::with_mod(&g, id);
             let around = around(&g, id);
             println!("{} was moved to the trash", mods::uninstall(&g, id)?);
@@ -319,7 +415,8 @@ fn run(args: &[String]) -> Result<()> {
         },
         ("saves", [q, "use", n]) => backups::restore(&game(q)?, n.parse().context("the number of the copy")?)?,
         ("files", [q, id]) => {
-            for (f, used) in files::list(&game(q)?, id)?.list {
+            let g = game(q)?;
+            for (f, used) in files::list(&g, &mod_id(&g, id))?.list {
                 match used {
                     files::Use::Here => println!("on   {f}"),
                     files::Use::Off => println!("off  {f}"),
@@ -328,7 +425,8 @@ fn run(args: &[String]) -> Result<()> {
             }
         }
         ("files", [q, id, on @ ("on" | "off"), rel]) => {
-            if let Some(w) = files::set(&game(q)?, id, rel, *on == "on")? {
+            let g = game(q)?;
+            if let Some(w) = files::set(&g, &mod_id(&g, id), rel, *on == "on")? {
                 println!("{}", tr!("Warning: {w}", "Aviso: {w}"));
             }
         }
@@ -375,9 +473,14 @@ fn run(args: &[String]) -> Result<()> {
             println!("{}", tr!("Visual C++ installed.", "Visual C++ instalado."));
         }
         ("conflicts", [q]) => {
-            let list = mods::contests(&game(q)?);
-            if list.is_empty() {
+            let g = game(q)?;
+            let (list, inside) = (mods::contests(&g), packs::contests(&g));
+            if list.is_empty() && inside.is_empty() {
                 println!("{}", tr!("No conflicts.", "Nenhum conflito."));
+            }
+            for i in &inside {
+                println!("{} {}", tr!("{} wins over {}:", "{} vence {}:", i.contest.winner, i.contest.loser), i.why);
+                i.contest.files.iter().for_each(|f| println!("  {f}"));
             }
             for c in list {
                 println!("{}", tr!("{} wins over {}:", "{} vence {}:", c.winner, c.loser));
@@ -385,6 +488,19 @@ fn run(args: &[String]) -> Result<()> {
                     println!("  {f}");
                 }
             }
+        }
+        ("conflicts", [q, page]) => {
+            let g = game(q)?;
+            let file = nexus::page_of(page).filter(|(domain, ..)| g.matches_nexus(domain));
+            let Some((domain, mod_id, Some(file_id))) = file else {
+                bail!("{}", tr!("it has to be the address of a file of this game on the Nexus, with \"file_id=\"", "tem que ser o endereço de um arquivo deste jogo no Nexus, com \"file_id=\""));
+            };
+            let found = before::look(&g, "", &records::NexusSource { domain, mod_id, file_id, version: None })?;
+            if found.taken.is_empty() {
+                println!("{}", tr!("No conflicts.", "Nenhum conflito."));
+            }
+            found.taken.iter().for_each(|(f, owner)| println!("{f}  ({owner})"));
+            found.about_dlc().into_iter().for_each(|t| println!("{t}"));
         }
         ("config", [q]) => mod_settings::files(&game(q)?).iter().for_each(|f| println!("{}  ({})", f.path, f.name)),
         ("config", [q, file]) => {
@@ -416,7 +532,8 @@ fn run(args: &[String]) -> Result<()> {
         }
         ("order", [q, id, place]) => {
             let place: usize = place.parse().context("the place is a number")?;
-            order::move_to(&game(q)?, id, place.saturating_sub(1))?;
+            let g = game(q)?;
+            order::move_to(&g, &mod_id(&g, id), place.saturating_sub(1))?;
         }
         ("prefer", [q, name, over]) => {
             let n = mods::prefer(&game(q)?, name, over)?;
@@ -430,6 +547,31 @@ fn run(args: &[String]) -> Result<()> {
         ("profiles", [q, "own", what @ ("settings" | "saves"), on @ ("on" | "off")]) => {
             let what = if *what == "saves" { sets::What::Saves } else { sets::What::Settings };
             sets::set_own(&game(q)?, what, *on == "on")?;
+        }
+        ("profiles", [q, "compare", with]) => {
+            let g = game(q)?;
+            let list = if profile_code::is_code(with) { Some(profile_code::fetch(with)?) } else if let Some(a) = follow::address(with) { Some(follow::fetch(&a)?) } else if Path::new(with).is_file() { Some(profile_code::read_file(Path::new(with))?) } else { None };
+            let (d, whose) = match &list {
+                Some(p) => (compare::with_list(&g, p), p.name.as_str()),
+                None => (compare::with_profile(&g, with)?, *with),
+            };
+            println!("{}", d.text(whose));
+        }
+        ("profiles", [q, "follow", rest @ ..]) if rest.is_empty() || matches!(rest, ["update" | "off"]) => {
+            let g = game(q)?;
+            let f = follow::of(&g).with_context(|| tr!("this profile follows no list; import one by its address first", "este perfil não segue nenhuma lista; importe uma pelo endereço antes"))?;
+            println!("{}  {}", f.name, f.address);
+            if *rest == ["off"] {
+                follow::stop(&g)?;
+            } else if let Some(p) = follow::news(&g)? {
+                println!("{}", follow::describe(&g, &p));
+                if !rest.is_empty() {
+                    let r = profile_code::install(&g, &p, false, |step| println!("{}", tr!("installing {step}…", "instalando {step}…")))?;
+                    println!("{}", profile_code::report_text(&p, &r));
+                }
+            } else {
+                println!("{}", tr!("The list didn't change.", "A lista não mudou."));
+            }
         }
         ("profiles", [q, "rename", name, new]) => profiles::rename(&game(q)?, name, new)?,
         ("profiles", [q, what @ ("new" | "use" | "delete" | "merge"), rest @ ..]) => {
@@ -458,6 +600,20 @@ fn run(args: &[String]) -> Result<()> {
             0 => println!("{}", tr!("Already in LOOT's order.", "Já está na ordem do LOOT.")),
             n => println!("{}", tr!("{n} plugins changed place.", "{n} plugins mudaram de lugar.")),
         },
+        ("plugins", [q, "notes"]) => {
+            let g = game(q)?;
+            let notes = plugins::notes(&g)?;
+            for p in plugins::list(&g)? {
+                let Some(n) = notes.get(&p.name.to_lowercase()) else { continue };
+                println!("{}{}", p.name, if n.dirty { tr!("  (can be cleaned)", "  (dá para limpar)") } else { String::new() });
+                for (level, text) in &n.list {
+                    println!("  {} {text}", ["-", "!", "!!"][*level as usize]);
+                }
+            }
+        }
+        ("plugins", [q, "clean", name]) => {
+            println!("{}", if plugins::clean(&game(q)?, name)? { tr!("{name} is clean.", "{name} está limpo.") } else { tr!("xEdit closed without changing {name}.", "O xEdit fechou sem mudar {name}.") });
+        }
         ("plugins", [q, "undo"]) => plugins::undo_sort(&game(q)?)?,
         ("plugins", [q, on @ ("on" | "off"), name]) => plugins::set_active(&game(q)?, name, *on == "on")?,
         ("plugins", [q, "move", name, place]) => {
@@ -474,12 +630,16 @@ fn run(args: &[String]) -> Result<()> {
             for t in tools::list(&g) {
                 println!("{}  {} {}", t.name, t.path.display(), tools::join(&t.args));
             }
-            for o in tools::offers(&g) {
-                println!("{}", tr!("{}  (not here yet: tools <game> get {})", "{}  (ainda não está aqui: tools <jogo> get {})", o.name, o.name));
+            for name in tools::offers(&g).iter().map(|o| o.name).chain(reshade::offers(&g).iter().map(|o| o.name)) {
+                println!("{}", tr!("{}  (not here yet: tools <game> get {})", "{}  (ainda não está aqui: tools <jogo> get {})", name, name));
             }
         }
         ("tools", [q, "get", name]) => {
             let g = game(q)?;
+            if let Some(o) = reshade::offers(&g).into_iter().find(|o| o.name.eq_ignore_ascii_case(name)) {
+                println!("{}", reshade::get(&g, o.name, &mut |_, _| ())?);
+                return Ok(());
+            }
             let o = tools::offers(&g).into_iter().find(|o| o.name.eq_ignore_ascii_case(name));
             let o = o.with_context(|| tr!("the app can't get this program for this game: {name}", "o app não sabe baixar este programa para este jogo: {name}"))?;
             println!("{}", tools::get(&g, &o, &mut |_, _| ())?.path.display());
@@ -528,7 +688,7 @@ fn run(args: &[String]) -> Result<()> {
                 "melonloader" => games::Loader::MelonLoader,
                 "bepinex" => games::Loader::BepInEx,
                 "smapi" if defs::find(&g).is_some_and(|d| d.loader == games::Loader::Smapi) => games::Loader::Smapi,
-                _ => bail!("loader: melonloader, bepinex, (Stardew Valley) smapi or (ELDEN RING and Nightreign) me3"),
+                _ => bail!("loader: melonloader, bepinex, (Stardew Valley) smapi or (games of FromSoftware) me3"),
             };
             let file = loaders::install(&g, loader, |_, _| {})?;
             println!("{file} installed in {}", g.dir.display());
@@ -540,6 +700,13 @@ fn run(args: &[String]) -> Result<()> {
             {
                 println!("{}", tr!("Proton still has to be told to load it: {e:#}. Then run `linmods fix`.", "Falta avisar o Proton para carregar ele: {e:#}. Depois rode `linmods fix`."));
             }
+        }
+        ("check", [q]) => {
+            let (damage, note) = health::verify(&game(q)?);
+            for d in &damage {
+                println!("{}: {}", d.name, d.text());
+            }
+            println!("{note}");
         }
         ("problems", [q]) => {
             let g = game(q)?;
@@ -617,6 +784,39 @@ fn run(args: &[String]) -> Result<()> {
                 hunt::Step::NotOne => println!("{}", tr!("No mod alone causes it: it may be two together, or the game itself. The mods are as they were.", "Nenhum mod sozinho causa isso: podem ser dois juntos, ou o próprio jogo. Os mods estão como antes.")),
             }
         }
+        ("workshop", [q]) => {
+            let g = game(q)?;
+            // Without the names, the numbers.
+            if workshop::is_due(&g)
+                && let Err(e) = workshop::learn(&g)
+            {
+                eprintln!("{e:#}");
+            }
+            let all = workshop::list(&g);
+            if all.is_empty() {
+                println!("{}", tr!("Steam has nothing from the Workshop for {}.", "A Steam não tem nada da Oficina para {}.", g.steam.name));
+            }
+            for i in all {
+                let old = if i.old { tr!(" (there is a newer version, which Steam didn't download yet)", " (há uma versão mais nova, que a Steam ainda não baixou)") } else { String::new() };
+                let on = match i.switch {
+                    Some((_, on)) => if on { "on   " } else { "off  " },
+                    None => "",
+                };
+                println!("{on}{}{old}  {}", i.name, workshop::page(i.id));
+            }
+        }
+        ("workshop", [q, id, on @ ("on" | "off")]) => {
+            let g = game(q)?;
+            let same = |t: &str| t.to_lowercase() == id.to_lowercase();
+            let i = workshop::list(&g).into_iter().find(|i| same(&i.name) || same(&i.id.to_string()) || i.switch.as_ref().is_some_and(|(n, _)| same(n)));
+            let i = i.with_context(|| tr!("mod not found: {id}", "mod não encontrado: {id}"))?;
+            let (name, _) = i.switch.with_context(|| tr!("only the mods of tModLoader are turned on and off here: in the other games it is in the game itself", "só os mods do tModLoader são ligados e desligados por aqui: nos outros jogos é no próprio jogo"))?;
+            println!("{}", workshop::said(&tmod::switch(&g, &name, *on == "on")?, *on == "on"));
+        }
+        ("worked", [q, how @ ("yes" | "no")]) => {
+            let g = game(q)?;
+            println!("{}", worked::form(&g, *how == "yes"));
+        }
         ("updates", [q]) => updates(&game(q)?)?,
         ("news", [q, id]) => {
             let m = mods::list(&game(q)?).into_iter().find(|m| m.id == *id || m.name == *id);
@@ -633,20 +833,20 @@ fn run(args: &[String]) -> Result<()> {
             let m = m.with_context(|| tr!("mod not found: {id}", "mod não encontrado: {id}"))?;
             labels::pin(&g, &[m.id], *on == "on")?;
         }
+        (cmd @ ("endorse" | "track"), [q, id, on @ ("on" | "off")]) => {
+            let m = mods::list(&game(q)?).into_iter().find(|m| m.id == *id || m.name == *id);
+            let m = m.with_context(|| tr!("mod not found: {id}", "mod não encontrado: {id}"))?;
+            let (domain, page) = m.nexus_key.filter(|(d, _)| nexus::is(d)).with_context(|| tr!("this mod isn't from the Nexus", "este mod não é do Nexus"))?;
+            match cmd {
+                "endorse" => nexus_account::endorse(&domain, page, &m.version.unwrap_or_default(), *on == "on")?,
+                _ => nexus_account::track(&domain, page, *on == "on")?,
+            }
+        }
         ("search", [q, site, words @ ..]) => {
             let g = game(q)?;
             let query = words.join(" ");
             let installed = mods::list(&g);
-            let list = match *site {
-                "nexus" => browse::nexus_search(&g.nexus_domain(), &query, &Default::default(), false)?.0,
-                "ts" | "thunderstore" | "hexium" => {
-                    let store = if *site == "hexium" { thunderstore::Store::Hexium } else { thunderstore::Store::Thunderstore };
-                    browse::ts_search(store, &thunderstore::community_of(store, &g.steam)?, &query, browse::Sort::Popular, false, false)?
-                }
-                "gb" | "gamebanana" => gamebanana::search(&g, &query, browse::Sort::Popular, false, false)?,
-                _ => bail!("search: nexus, ts, gb or hexium"),
-            };
-            for l in list.iter().take(15) {
+            for l in search(&g, site, &query)?.iter().take(15) {
                 let state = match browse::match_installed(l, &installed) {
                     browse::Match::Installed { newer: true } => " [update]".to_string(),
                     browse::Match::Installed { .. } => " [installed]".to_string(),
@@ -656,20 +856,53 @@ fn run(args: &[String]) -> Result<()> {
                 println!("{:>9}  {} {} — {}{state}", l.downloads, l.name, l.version, l.author);
             }
         }
-        ("gb", ["install", q, link, file @ ..]) if file.len() < 2 => {
+        ("list", ["install", q, name @ ..]) if !name.is_empty() => {
             let g = game(q)?;
-            let id = gamebanana::parse_id(link).context(tr!("not the address of a mod on GameBanana", "não é o endereço de um mod no GameBanana"))?;
-            let mut files: Vec<_> = gamebanana::versions(id, None)?;
-            let of = |v: &versions::Version| if let versions::From::Nexus { source, .. } = &v.from { source.file_id } else { 0 };
-            match file.first() {
-                Some(f) => files.retain(|v| of(v).to_string() == *f),
-                None => files = gamebanana::to_get(id, None)?,
+            let site = catalog::of(&g).with_context(|| tr!("{} has no list of mods that the app reads", "{} não tem uma lista de mods que o app leia", g.steam.name))?.domain();
+            let name = name.join(" ");
+            let found = catalog::search(&g, &name, browse::Sort::Popular)?;
+            let l = found.iter().find(|l| l.name.eq_ignore_ascii_case(&name)).or(found.first().filter(|_| found.len() == 1));
+            let Some(l) = l else {
+                found.iter().for_each(|l| println!("{} {}", l.name, l.version));
+                bail!("{}", tr!("no mod has this name: {name}", "nenhum mod tem este nome: {name}"));
+            };
+            let id: u64 = l.id.parse()?;
+            for id in catalog::all_needed(&g, site, &[id])?.into_iter().map(|(id, _)| id).chain([id]) {
+                for v in catalog::to_get(&g, site, id)? {
+                    let versions::From::Nexus { source, .. } = v.from else { continue };
+                    let link = nexus::NxmLink { domain: source.domain, mod_id: id, file_id: source.file_id, key: None, expires: None };
+                    let d = downloads::run(downloads::add(g.steam.appid, &g.steam.name, link), &|| ())?;
+                    let rec = install::install_archive(&g, &d.path, Some(d.mod_name), Some(d.source), &Default::default())?;
+                    downloads::installed(&d.path);
+                    println!("{}", tr!("Installed: {}", "Instalado: {}", rec.name));
+                    if let Some(w) = rec.warning {
+                        println!("{w}");
+                    }
+                }
             }
+        }
+        (site @ ("gb" | "gh"), ["install", q, link, file @ ..]) if file.len() < 2 => {
+            let g = game(q)?;
+            let on_github = site == "gh";
+            let id = if on_github {
+                github::find(&github::parse(link, true).context(tr!("not the address of a repository on GitHub", "não é o endereço de um repositório no GitHub"))?)?.0
+            } else {
+                gamebanana::parse_id(link).context(tr!("not the address of a mod on GameBanana", "não é o endereço de um mod no GameBanana"))?
+            };
+            let of = |v: &versions::Version| if let versions::From::Nexus { source, .. } = &v.from { source.file_id } else { 0 };
+            let mut files = match (file.is_empty(), on_github) {
+                (true, true) => github::to_get(id, None)?,
+                (true, false) => gamebanana::to_get(id, None)?,
+                (false, true) => github::versions(id, None)?,
+                (false, false) => gamebanana::versions(id, None)?,
+            };
+            files.retain(|v| file.first().is_none_or(|f| of(v).to_string() == *f));
             let [v] = files.as_slice() else {
                 files.iter().for_each(|v| println!("{:>9}  {} {}", of(v), v.number, v.name));
                 bail!("{}", tr!("choose the file by its number", "escolha o arquivo pelo número"));
             };
-            let link = nexus::NxmLink { domain: gamebanana::DOMAIN.into(), mod_id: id, file_id: of(v), key: None, expires: None };
+            let domain = if on_github { github::DOMAIN } else { gamebanana::DOMAIN };
+            let link = nexus::NxmLink { domain: domain.into(), mod_id: id, file_id: of(v), key: None, expires: None };
             let d = downloads::run(downloads::add(g.steam.appid, &g.steam.name, link), &|| ())?;
             let rec = install::install_archive(&g, &d.path, Some(d.mod_name), Some(d.source), &Default::default())?;
             downloads::installed(&d.path);
@@ -677,16 +910,17 @@ fn run(args: &[String]) -> Result<()> {
         }
         ("deps", [q]) => {
             let g = game(q)?;
-            let mut list: Vec<_> = deps::smapi_missing(&g).into_iter().collect();
+            let mut list: Vec<_> = deps::missing(&g).into_iter().collect();
             list.sort_by(|a, b| a.0.cmp(&b.0));
             if list.is_empty() {
                 println!("{}", tr!("No missing dependencies.", "Nenhuma dependência faltando."));
             }
+            let domain = g.nexus_domain();
             for (m, missing) in list {
                 let names: Vec<String> = missing
                     .iter()
                     .map(|d| match d.nexus_id {
-                        Some(id) => format!("{} ({})", d.name, nexus::mod_page(&g.nexus_domain(), id)),
+                        Some(id) => format!("{} ({})", d.name, nexus::mod_page(if d.site.is_empty() { &domain } else { &d.site }, id)),
                         None => d.name.clone(),
                     })
                     .collect();
@@ -739,8 +973,8 @@ fn run(args: &[String]) -> Result<()> {
             defs::add_unreal(&g)?;
             println!("{}", tr!("{} is in the list now.", "{} já está na lista.", g.name));
         }
-        ("share", [q, file]) => {
-            let (list, data) = profile_code::export(&game(q)?, true)?;
+        ("share", [q, file, rest @ ..]) if rest.is_empty() || *rest == ["--saves"] => {
+            let (list, data) = profile_code::export(&game(q)?, profile_code::With { settings: true, saves: !rest.is_empty() })?;
             std::fs::write(file, data).with_context(|| file.to_string())?;
             if !list.others.is_empty() {
                 println!("{}", tr!("Left out, no site known: {}", "Ficaram de fora, sem site conhecido: {}", list.others.join(", ")));
@@ -748,7 +982,7 @@ fn run(args: &[String]) -> Result<()> {
         }
         ("profile", [q, code, rest @ ..]) if rest.is_empty() || *rest == ["--new"] => {
             let g = game(q)?;
-            let p = if profile_code::is_code(code) { profile_code::fetch(code)? } else { profile_code::read_file(Path::new(code))? };
+            let p = if profile_code::is_code(code) { profile_code::fetch(code)? } else if let Some(a) = follow::address(code) { follow::fetch(&a)? } else { profile_code::read_file(Path::new(code))? };
             if !rest.is_empty() {
                 profile_code::start(&g, &p)?;
             }
@@ -765,6 +999,15 @@ fn run(args: &[String]) -> Result<()> {
             println!("{} {} ({})\n{}", l.name, l.version, l.author, l.describe());
             if !rest.is_empty() {
                 wabbajack::install(&g, &l, &|s| println!("{s}"))?.iter().for_each(|n| println!("{n}"));
+            }
+        }
+        ("mo2", [q, folder, rest @ ..]) if rest.is_empty() || *rest == ["import"] => {
+            let g = game(q)?;
+            let s = organizer::read(Path::new(folder))?;
+            organizer::check(&g, &s)?;
+            println!("{}\n{}", s.name, s.describe());
+            if !rest.is_empty() {
+                organizer::import(&g, &s, &|s| println!("{s}"))?.iter().for_each(|n| println!("{n}"));
             }
         }
         ("lists", [q]) => {
@@ -834,6 +1077,31 @@ fn run(args: &[String]) -> Result<()> {
     Ok(())
 }
 
+fn search(g: &games::Game, site: &str, query: &str) -> Result<Vec<browse::Listing>> {
+    Ok(match site {
+        "nexus" => browse::nexus_search(&g.nexus_domain(), query, &Default::default(), false)?.0,
+        "ts" | "thunderstore" | "hexium" => {
+            let store = if site == "hexium" { thunderstore::Store::Hexium } else { thunderstore::Store::Thunderstore };
+            browse::ts_search(store, &thunderstore::community_of(store, &g.steam)?, query, browse::Sort::Popular, false, false)?
+        }
+        "gb" | "gamebanana" => gamebanana::search(g, query, browse::Sort::Popular, false, false)?,
+        "list" => catalog::search(g, query, browse::Sort::Popular)?,
+        _ => bail!("search: nexus, ts, gb, hexium or list"),
+    })
+}
+
+/// `open <game> [profile]`: in the window that is open, or in a new one.
+fn open_on(q: &str, profile: Option<&str>) -> Result<()> {
+    let g = game(q)?;
+    if let Some(p) = profile
+        && let Some(w) = profiles::switch_to(&g, p)?
+    {
+        eprintln!("{w}");
+    }
+    let msg = format!("{}{}", gui::OPEN, g.steam.appid);
+    if ipc::send(&msg) { Ok(()) } else { gui::run(Some(msg)) }
+}
+
 fn versions_of(q: &str, id: &str) -> Result<(games::Game, Vec<versions::Version>)> {
     let g = game(q)?;
     let m = mods::list(&g).into_iter().find(|m| m.id == id || m.name.eq_ignore_ascii_case(id));
@@ -885,29 +1153,42 @@ fn tell_around(a: &deps::Around) {
 
 fn updates(g: &games::Game) -> Result<()> {
     let pinned = records::load(g.steam.appid).labels.pinned;
-    let (bananas, list): (Vec<_>, Vec<_>) = mods::list(g).into_iter().filter(|m| m.nexus_key.is_some() && !pinned.contains(&m.id)).partition(|m| m.source == mods::Source::GameBanana);
-    if list.is_empty() && bananas.is_empty() {
+    let all = mods::list(g).into_iter().filter(|m| m.nexus_key.is_some() && !pinned.contains(&m.id));
+    let (others, list): (Vec<_>, Vec<_>) = all.partition(|m| m.source != mods::Source::Nexus);
+    if list.is_empty() && others.is_empty() {
         println!("{}", tr!("None of these mods has a link to a site to check.", "Nenhum destes mods tem link de um site para conferir."));
         return Ok(());
     }
-    let ids: Vec<u64> = bananas.iter().filter_map(|m| m.nexus_key.as_ref()).map(|k| k.1).collect();
-    let pages = gamebanana::pages(&ids)?;
-    let old: Vec<_> = bananas.iter().filter_map(|m| {
-        let p = pages.iter().find(|p| m.nexus_key.as_ref().is_some_and(|k| k.1 == p.id))?;
-        Some((m, p.newer(m.version.as_deref(), m.nexus.as_ref().map(|n| n.file_id))?))
-    }).collect();
-    for (m, v) in &old {
-        println!("{}  {} → {v}", m.name, m.version.as_deref().unwrap_or("?"));
+    let id = |m: &mods::Mod| m.nexus_key.as_ref().map_or(0, |k| k.1);
+    let pages = gamebanana::pages(&others.iter().filter(|m| m.source == mods::Source::GameBanana).map(id).collect::<Vec<_>>())?;
+    let mut old = 0;
+    for m in &others {
+        let (version, file) = (m.version.as_deref(), m.nexus.as_ref().map(|n| n.file_id));
+        let new = match m.source {
+            mods::Source::GitHub => github::newer(id(m), version, file)?,
+            mods::Source::Catalog => match &m.nexus_key {
+                Some((domain, id)) => catalog::newer(g, domain, *id, file)?,
+                None => None,
+            },
+            _ => pages.iter().find(|p| p.id == id(m)).and_then(|p| p.newer(version, file)),
+        };
+        if let Some(v) = new {
+            old += 1;
+            println!("{}  {} → {v}", m.name, version.unwrap_or("?"));
+        }
     }
     if list.is_empty() {
-        if old.is_empty() {
-            println!("{}", tr!("All {} mods with a site link are up to date.", "Os {} mods com link de site estão atualizados.", bananas.len()));
+        if old == 0 {
+            println!("{}", tr!("All {} mods with a site link are up to date.", "Os {} mods com link de site estão atualizados.", others.len()));
         }
         return Ok(());
     }
     let mut info = meta::load_info();
     nexus::refresh_info(&mut info, &list, false)?;
     let mut newer = 0;
+    for (m, what) in list.iter().filter_map(|m| Some((m, meta::of(&info, m)?.mark(m)?))) {
+        println!("{}: {what}", m.name);
+    }
     for m in &list {
         let Some(v) = meta::of(&info, m).and_then(|i| i.newer(m)) else { continue };
         newer += 1;
@@ -936,7 +1217,7 @@ fn main() {
         std::process::exit(1);
     }
     let is_link = |a: &str| a.starts_with("nxm://") || a.starts_with("ror2mm://");
-    if args.is_empty() || is_link(&args[0]) {
+    if args.is_empty() || is_link(&args[0]) || args[0] == "open" {
         gui::prefer_x11();
     } else {
         // Error texts from the core follow the language too.
@@ -944,6 +1225,8 @@ fn main() {
     }
     let result = match args.as_slice() {
         [] => gui::run(None),
+        [open, game, profile @ ..] if open == "open" && profile.len() < 2 => open_on(game, profile.first().map(String::as_str)),
+        [json, rest @ ..] if json == "--json" => json::of(&rest.iter().map(String::as_str).collect::<Vec<_>>()).map(|v| println!("{v:#}")),
         // "Mod Manager Download" click: hand the link to the open window, or open one.
         [url] if is_link(url) => {
             let shown = match url.starts_with("nxm://") {

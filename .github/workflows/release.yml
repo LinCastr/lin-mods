@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: System libraries
-        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libfontconfig1-dev pkg-config
+        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libfontconfig1-dev pkg-config zsync
       - uses: dtolnay/rust-toolchain@stable
       - name: Build
         # Marks the copies that update themselves (src/update.rs).
@@ -36,6 +36,9 @@ jobs:
           mkdir dist
           cp target/release/linmods dist/linmods-x86_64
           packaging/appimage.sh target/release/linmods dist/linmods-x86_64.AppImage
+          # The plugin for the Steam Deck's game mode (decky/).
+          packaging/decky.sh dist/linmods-decky.zip
+          grep -a -q "^URL: linmods-x86_64.AppImage" dist/linmods-x86_64.AppImage.zsync
           # Installed copies look for the names the app had: lincast-mods (0.2.2) and lin-mods (0.2.4).
           for end in x86_64 x86_64.AppImage; do for old in lincast-mods lin-mods; do cp dist/linmods-$end dist/$old-$end; done; done
           cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
@@ -71,7 +74,7 @@ jobs:
       # Proves that the files were built here, from this repository.
       - uses: actions/attest-build-provenance@v2
         with:
-          subject-path: "dist/lin*-mods*"
+          subject-path: "dist/lin*mods*"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

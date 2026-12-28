@@ -1,17 +1,14 @@
-//! Mods made for an older version of ELDEN RING carry all of its older tables: compared with the ones of today, every
+//! Mods made for an older version of the game carry all of its older tables: compared with the ones of today, every
 //! change of the game since looks like one of the mod. Smithbox (GPL-3.0-or-later) has what changed in the tables from
 //! each version to the next, from 1.00 on. With that, this goes back from the game's own file to the one that the mod
 //! was made from, finds what the mod changed, and takes that to today's version one step at a time.
 
-use super::{Field, Regulation, Row, Table, fields};
+use super::{Field, Kit, Regulation, Row, Table, fields};
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
-
-/// A line for each step: the two versions, and the changes. See `packaging/eldenring.py`.
-const STEPS: &[u8] = include_bytes!("../../assets/eldenring-versions.zst");
 
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase", default)]
@@ -71,8 +68,9 @@ struct Move {
     to: String,
 }
 
-fn steps(from: u64, to: u64) -> Result<Vec<Step>> {
-    let text = zstd::decode_all(STEPS)?;
+/// The kit has a line for each step: the two versions, and the changes.
+fn steps(kit: &Kit, from: u64, to: u64) -> Result<Vec<Step>> {
+    let text = zstd::decode_all(kit.versions)?;
     let mut out: Vec<Step> = Vec::new();
     for l in std::str::from_utf8(&text)?.lines() {
         let mut parts = l.splitn(3, ' ');
@@ -138,8 +136,8 @@ struct Layout {
 }
 
 impl Layout {
-    fn new(kind: &str, version: u64, size: usize) -> Result<Layout> {
-        let fields = fields(kind, version, size).with_context(|| tr!("the app doesn't know its fields", "o app não conhece os campos dela"))?;
+    fn new(kit: &'static Kit, kind: &str, version: u64, size: usize) -> Result<Layout> {
+        let fields = fields(kit, kind, version, size).with_context(|| tr!("the app doesn't know its fields", "o app não conhece os campos dela"))?;
         let mut seen: HashMap<&str, usize> = HashMap::new();
         let mut by = HashMap::new();
         for (i, f) in fields.iter().enumerate() {
@@ -207,9 +205,9 @@ fn is_from(t: &Table, c: &Change) -> bool {
 }
 
 /// The table as it was before a step.
-fn before(newer: &Rc<Table>, c: &Change, step: &Step) -> Result<Rc<Table>> {
-    let old = Layout::new(&c.param_type, step.from_version, c.from_row_size)?;
-    let new = Layout::new(&newer.kind, step.to_version, c.to_row_size)?;
+fn before(kit: &'static Kit, newer: &Rc<Table>, c: &Change, step: &Step) -> Result<Rc<Table>> {
+    let old = Layout::new(kit, &c.param_type, step.from_version, c.from_row_size)?;
+    let new = Layout::new(kit, kit.kind(&newer.kind, &c.name), step.to_version, c.to_row_size)?;
     let (map, still) = pairs(&old, &new, &c.field_moves);
     if still && c.added_rows.is_empty() && c.removed_rows.is_empty() && c.changed_rows.is_empty() && c.order.is_none() {
         return Ok(newer.clone());
@@ -259,9 +257,9 @@ fn before(newer: &Rc<Table>, c: &Change, step: &Step) -> Result<Rc<Table>> {
 
 /// What the mod changed in the older table, over the newer one. `kept`: values that the game changed too, where the
 /// one of the mod stays.
-fn after(theirs: &Table, older: &Table, newer: &Table, c: &Change, step: &Step, kept: &mut HashSet<String>) -> Result<Table> {
-    let old = Layout::new(&c.param_type, step.from_version, c.from_row_size)?;
-    let new = Layout::new(&newer.kind, step.to_version, c.to_row_size)?;
+fn after(kit: &'static Kit, theirs: &Table, older: &Table, newer: &Table, c: &Change, step: &Step, kept: &mut HashSet<String>) -> Result<Table> {
+    let old = Layout::new(kit, &c.param_type, step.from_version, c.from_row_size)?;
+    let new = Layout::new(kit, kit.kind(&newer.kind, &c.name), step.to_version, c.to_row_size)?;
     let (map, still) = pairs(&old, &new, &c.field_moves);
     let theirs_by = theirs.index();
     let (older_by, newer_by) = (older.index(), newer.index());
@@ -339,7 +337,7 @@ pub struct Upgraded {
     pub out: Vec<(String, String)>,
 }
 
-fn table(base: &Table, theirs: &[u8], name: &str, steps: &[Step], kept: &mut HashSet<String>) -> Result<Option<Table>> {
+fn table(kit: &'static Kit, base: &Table, theirs: &[u8], name: &str, steps: &[Step], kept: &mut HashSet<String>) -> Result<Option<Table>> {
     // The older tables, from today's to the one that the mod was made from.
     let mut all: Vec<Rc<Table>> = vec![Rc::new(base.clone().of_size(steps.iter().rev().find_map(|s| Some(s.change(name)?.to_row_size)).unwrap_or(base.size)))];
     for s in steps.iter().rev() {
@@ -350,7 +348,7 @@ fn table(base: &Table, theirs: &[u8], name: &str, steps: &[Step], kept: &mut Has
         }
         let c = s.change(name).filter(|c| all.len() > 1 || is_from(&all[0], c));
         let c = c.with_context(|| tr!("the game's own regulation.bin was changed", "o regulation.bin do próprio jogo foi alterado"))?;
-        let older = before(&all[all.len() - 1], c, s)?;
+        let older = before(kit, &all[all.len() - 1], c, s)?;
         all.push(older);
     }
     let first = &all[all.len() - 1];
@@ -364,7 +362,7 @@ fn table(base: &Table, theirs: &[u8], name: &str, steps: &[Step], kept: &mut Has
         return Ok(None);
     }
     for (s, pair) in steps.iter().zip(all.windows(2).rev()) {
-        now = after(&now, &pair[1], &pair[0], s.change(name).context("bad step")?, s, kept)?;
+        now = after(kit, &now, &pair[1], &pair[0], s.change(name).context("bad step")?, s, kept)?;
     }
     Ok(Some(now))
 }
@@ -376,7 +374,7 @@ impl Step {
 }
 
 pub fn upgrade(base: &Regulation, theirs: &Regulation) -> Result<Upgraded> {
-    go(base, theirs, &steps(theirs.version, base.version)?)
+    go(base, theirs, &steps(base.kit, theirs.version, base.version)?)
 }
 
 fn go(base: &Regulation, theirs: &Regulation, steps: &[Step]) -> Result<Upgraded> {
@@ -389,7 +387,7 @@ fn go(base: &Regulation, theirs: &Regulation, steps: &[Step]) -> Result<Upgraded
             continue;
         }
         let name = base.title(at);
-        match Table::read(base.data(at)).and_then(|t| table(&t, theirs.data(*p), &name, steps, &mut kept)) {
+        match Table::read(base.data(at)).and_then(|t| table(base.kit, &t, theirs.data(*p), &name, steps, &mut kept)) {
             Ok(None) => good = true,
             Ok(Some(t)) => {
                 good = true;
@@ -472,8 +470,10 @@ mod tests {
 
     #[test]
     fn the_steps_can_be_read() {
-        let all = steps(10_000_092, 11_730_034).unwrap();
-        assert!(all.windows(2).all(|w| w[0].to_version == w[1].from_version));
-        assert!(steps(1, 11_730_034).is_err() && steps(10_000_092, 99_999_999).is_err());
+        for (kit, first, last) in [(0, 10_000_092, 11_730_034), (1, 10_000_000, 10_350_000), (2, 10_100_129, 10_910_042)] {
+            let all = steps(&super::super::KITS[kit], first, last).unwrap();
+            assert!(all.windows(2).all(|w| w[0].to_version == w[1].from_version));
+            assert!(steps(&super::super::KITS[kit], 1, last).is_err() && steps(&super::super::KITS[kit], first, 99_999_999).is_err());
+        }
     }
 }

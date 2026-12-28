@@ -701,3 +701,120 @@ msgstr "Jogar uma vez sem mods"
 
 msgid "Bring the mods back"
 msgstr "Trazer os mods de volta"
+
+msgid "When the game starts"
+msgstr "Quando o jogo abre"
+
+msgid "Not installed on this system"
+msgstr "Não está instalado neste sistema"
+
+msgid "Steam doesn't have this yet"
+msgstr "A Steam ainda não tem isto"
+
+msgid "The launch options have to be empty"
+msgstr "As opções de inicialização têm que ficar vazias"
+
+msgid "Copy and open Steam"
+msgstr "Copiar e abrir a Steam"
+
+msgid "Proton's log"
+msgstr "Log do Proton"
+
+msgid "Opens the game once writing down what happens, to find out why it closes or doesn't open"
+msgstr "Abre o jogo uma vez anotando o que acontece, para descobrir por que ele fecha ou não abre"
+
+msgid "Open the last one"
+msgstr "Abrir o último"
+
+msgid "Play with the log"
+msgstr "Jogar com o log"
+
+msgid "Compare with another…"
+msgstr "Comparar com outro…"
+
+msgid "Installer options…"
+msgstr "Opções do instalador…"
+
+msgid "At the same time"
+msgstr "Ao mesmo tempo"
+
+msgid "Speed limit"
+msgstr "Limite de velocidade"
+
+msgid "No limit"
+msgstr "Sem limite"
+
+msgid "Clean"
+msgstr "Limpar"
+
+msgid "Inside archives"
+msgstr "Dentro de pacotes"
+
+msgid "Files of the mods"
+msgstr "Arquivos dos mods"
+
+msgid "Compares each one with what was installed, to find what is gone or changed"
+msgstr "Compara cada um com o que foi instalado, para achar o que sumiu ou mudou"
+
+msgid "Check"
+msgstr "Conferir"
+
+msgid "In the Steam library"
+msgstr "Na biblioteca da Steam"
+
+msgid "Mods by {}"
+msgstr "Mods de {}"
+
+msgid "Endorse on the Nexus"
+msgstr "Endossar no Nexus"
+
+msgid "Track on the Nexus"
+msgstr "Seguir no Nexus"
+
+msgid "Track"
+msgstr "Seguir"
+
+msgid "Tracked"
+msgstr "Seguindo"
+
+msgid "Show all mods"
+msgstr "Mostrar todos os mods"
+
+msgid "Only the ones I track"
+msgstr "Só os que eu sigo"
+
+msgid "Do mods work in this game?"
+msgstr "Os mods funcionam neste jogo?"
+
+msgid "Somebody said yes in {}. The buttons open a form on GitHub, which you send or not."
+msgstr "Alguém disse que sim em {}. Os botões abrem um formulário no GitHub, que você envia ou não."
+
+msgid "Nobody said yet. The buttons open a form on GitHub, which you send or not."
+msgstr "Ninguém disse ainda. Os botões abrem um formulário no GitHub, que você envia ou não."
+
+msgid "It worked"
+msgstr "Funcionou"
+
+msgid "It didn't"
+msgstr "Não funcionou"
+
+msgid "Steam didn't download the new version yet"
+msgstr "A Steam ainda não baixou a versão nova"
+
+msgid "From the Steam Workshop"
+msgstr "Da Oficina Steam"
+
+msgid "Steam downloads these and keeps them up to date. To take one out, unsubscribe on its page."
+msgstr "A Steam baixa e atualiza estes. Para tirar um, cancele a inscrição na página dele."
+
+msgid "Update from the list…"
+msgstr "Atualizar pela lista…"
+
+msgid "Stop following the list"
+msgstr "Parar de seguir a lista"
+
+msgid "Update the game only when it is opened"
+msgstr "Atualizar o jogo só quando ele for aberto"
+
+msgid "Steam stops doing it by itself, so mods don't stop working from one day to the next. Opening the game still updates it first"
+msgstr "A Steam para de fazer isso sozinha, e os mods não param de funcionar de um dia para o outro. Abrir o jogo ainda atualiza ele antes"

@@ -3,10 +3,11 @@
 
 # One more at each change of this file: installed copies read the list of the repository, and
 # leave it out when it is older than the one they came with.
-revision = 6
+revision = 10
 
 [[game]]
 name = "Stardew Valley"
+tried = "2026-12"
 steam = [413150]
 loader = "smapi"
 nexus = "stardewvalley"
@@ -26,9 +27,11 @@ nexus = "bloonstd6"
 
 [[game]]
 name = "The Witcher 3: Wild Hunt"
+tried = "2026-12"
 steam = [292030]
 loader = "files"
 nexus = "witcher3"
+dlc = { "Hearts of Stone" = ["dlc/ep1", "dlc-tombstones/ep1"], "Blood and Wine" = ["dlc/bob", "dlc-tombstones/bob"] }
 mods = "Mods"
 roots = ["Mods", "DLC", "bin"]
 marker = "content"
@@ -47,6 +50,7 @@ mods = "Mods"
 roots = ["Mods"]
 marker = "mod.manifest"
 saves = ["Saved Games/kingdomcome/saves"]
+tried = "2026-12"
 # The settings of the engine, and old mods that are a file for its folder of data.
 beside = { "user.cfg" = "" }
 loose = { pak = "Data" }
@@ -69,6 +73,7 @@ name = "Cyberpunk 2077"
 steam = [1091500]
 loader = "files"
 nexus = "cyberpunk2077"
+dlc = { "Phantom Liberty" = ["archive/pc/ep1"], "REDmod" = ["tools/redmod/bin/redMod.exe"] }
 mods = ""
 roots = ["archive", "bin", "engine", "mods", "r6", "red4ext"]
 loose = { archive = "archive/pc/mod", xl = "archive/pc/mod", reds = "r6/scripts" }
@@ -78,6 +83,7 @@ needs = [
     { name = "Cyber Engine Tweaks", mods = "bin/x64/plugins/cyber_engine_tweaks/mods/", has = ["bin/x64/plugins/cyber_engine_tweaks.asi"], page = "https://www.nexusmods.com/cyberpunk2077/mods/107" },
     { name = "redscript", mods = "r6/scripts/", has = ["engine/tools/scc.exe"], page = "https://www.nexusmods.com/cyberpunk2077/mods/1511" },
     { name = "RED4ext", mods = "red4ext/plugins/", has = ["red4ext/RED4ext.dll"], page = "https://www.nexusmods.com/cyberpunk2077/mods/2380" },
+    { name = "REDmod", mods = "mods/", has = ["tools/redmod/bin/redMod.exe"], page = "https://store.steampowered.com/app/2060310/" },
     { name = "ArchiveXL", mods = "*.xl", has = ["red4ext/plugins/ArchiveXL/ArchiveXL.dll"], page = "https://www.nexusmods.com/cyberpunk2077/mods/4198" },
     { name = "TweakXL", mods = "r6/tweaks/", has = ["red4ext/plugins/TweakXL/TweakXL.dll"], page = "https://www.nexusmods.com/cyberpunk2077/mods/4197" },
 ]
@@ -104,6 +110,7 @@ name = "The Elder Scrolls V: Skyrim"
 steam = [72850]
 loader = "files"
 nexus = "skyrim"
+dlc = { "Dawnguard" = ["Data/Dawnguard.esm"], "Hearthfire" = ["Data/HearthFires.esm"], "Dragonborn" = ["Data/Dragonborn.esm"] }
 mods = "Data"
 plugins = "skyrim"
 roots = ["Data"]
@@ -121,6 +128,8 @@ name = "Fallout 4"
 steam = [377160]
 loader = "files"
 nexus = "fallout4"
+dlc = { "Automatron" = ["Data/DLCRobot.esm"], "Wasteland Workshop" = ["Data/DLCworkshop01.esm"], "Far Harbor" = ["Data/DLCCoast.esm"], "Contraptions Workshop" = ["Data/DLCworkshop02.esm"], "Vault-Tec Workshop" = ["Data/DLCworkshop03.esm"], "Nuka World" = ["Data/DLCNukaWorld.esm"] }
+nexus_too = ["fallout4london"]
 mods = "Data"
 plugins = "fallout4"
 roots = ["Data"]
@@ -138,6 +147,7 @@ name = "Fallout: New Vegas"
 steam = [22380]
 loader = "files"
 nexus = "newvegas"
+dlc = { "Dead Money" = ["Data/DeadMoney.esm"], "Honest Hearts" = ["Data/HonestHearts.esm"], "Old World Blues" = ["Data/OldWorldBlues.esm"], "Lonesome Road" = ["Data/LonesomeRoad.esm"], "Gun Runners' Arsenal" = ["Data/GunRunnersArsenal.esm"] }
 mods = "Data"
 plugins = "falloutnv"
 roots = ["Data"]
@@ -155,6 +165,7 @@ name = "Fallout 3"
 steam = [22300, 22370]
 loader = "files"
 nexus = "fallout3"
+dlc = { "Operation: Anchorage" = ["Data/Anchorage.esm"], "The Pitt" = ["Data/ThePitt.esm"], "Broken Steel" = ["Data/BrokenSteel.esm"], "Point Lookout" = ["Data/PointLookout.esm"], "Mothership Zeta" = ["Data/Zeta.esm"] }
 mods = "Data"
 plugins = "fallout3"
 roots = ["Data"]
@@ -172,10 +183,11 @@ name = "The Elder Scrolls III: Morrowind"
 steam = [22320]
 loader = "files"
 nexus = "morrowind"
+dlc = { "Tribunal" = ["Data Files/Tribunal.esm"], "Bloodmoon" = ["Data Files/Bloodmoon.esm"] }
 mods = "Data Files"
 plugins = "morrowind"
 roots = ["Data Files"]
-inside = ["*.esp", "*.esm", "*.bsa", "meshes", "textures", "icons", "bookart", "fonts", "sound", "music", "splash", "video", "mwse", "shaders", "distantland"]
+inside = ["*.esp", "*.esm", "*.bsa", "*.omwaddon", "*.omwscripts", "meshes", "textures", "icons", "bookart", "fonts", "sound", "music", "splash", "video", "mwse", "shaders", "distantland", "l10n"]
 beside = { "MWSE.dll" = "", "MGEXEgui.exe" = "" }
 dlls = ["d3d8.dll", "dinput8.dll"]
 
@@ -184,6 +196,7 @@ name = "The Elder Scrolls IV: Oblivion"
 steam = [22330]
 loader = "files"
 nexus = "oblivion"
+dlc = { "Shivering Isles" = ["Data/DLCShiveringIsles.esp"], "Knights of the Nine" = ["Data/Knights.esp"], "Mehrune's Razor" = ["Data/DLCMehrunesRazor.esp"] }
 mods = "Data"
 plugins = "oblivion"
 roots = ["Data"]
@@ -201,6 +214,7 @@ name = "Starfield"
 steam = [1716740]
 loader = "files"
 nexus = "starfield"
+dlc = { "Shattered Space" = ["Data/ShatteredSpace.esm"] }
 mods = "Data"
 plugins = "starfield"
 roots = ["Data"]
@@ -234,9 +248,11 @@ linux = [
 
 [[game]]
 name = "ELDEN RING"
+tried = "2026-12"
 steam = [1245620]
 loader = "files"
 nexus = "eldenring"
+dlc = { "Shadow of the Erdtree" = ["Game/DLC.bdt"] }
 me3 = "eldenring"
 needs = [
     { name = "Elden Mod Loader", mods = "Game/mods/", has = ["Game/dinput8.dll"], page = "https://www.nexusmods.com/eldenring/mods/117" },
@@ -318,6 +334,7 @@ launch = [
 
 [[game]]
 name = "Red Dead Redemption 2"
+tried = "2026-12"
 steam = [1174180]
 loader = "files"
 nexus = "reddeadredemption2"
@@ -333,7 +350,8 @@ needs = [
     { name = "ScriptHookRDR2 .NET", mods = "scripts/", has = ["ScriptHookRDRDotNet.asi", "ScriptHookRDRNetAPI.dll"], page = "https://www.nexusmods.com/reddeadredemption2/mods/70" },
 ]
 
-# Capcom's RE Engine: REFramework (dinput8.dll) makes the games read loose files from "natives".
+# Capcom's RE Engine: REFramework (dinput8.dll) makes the games read loose files from "natives". Without it, the app
+# puts them in a .pak (src/patches.rs).
 
 [[game]]
 name = "Resident Evil 2"
@@ -513,11 +531,22 @@ roots = ["nativePC"]
 beside = { "dinput8.dll" = "" }
 dlls = ["dinput8.dll"]
 
+# A program puts the mods in the game's archive (see src/mistria.rs).
+[[game]]
+name = "Fields of Mistria"
+steam = [2142790]
+loader = "files"
+nexus = "fieldsofmistria"
+mods = "mods"
+marker = "manifest.toml"
+saves = ["AppData/Local/FieldsOfMistria"]
+
 [[game]]
 name = "RimWorld"
 steam = [294100]
 loader = "files"
 nexus = "rimworld"
+dlc = { "Royalty" = ["Data/Royalty"] }
 mods = "Mods"
 marker = "About"
 saves = ["~/.config/unity3d/Ludeon Studios/RimWorld by Ludeon Studios/Saves"]
@@ -592,7 +621,8 @@ name = "Sekiro: Shadows Die Twice"
 steam = [814380]
 loader = "files"
 nexus = "sekiro"
-# Mod Engine reads the files of mods from "mods".
+me3 = "sekiro"
+# me3 and Mod Engine read the files of mods from "mods".
 mods = "mods"
 dlls = ["dinput8.dll", "d3d11.dll"]
 needs = [{ name = "Mod Engine", mods = "mods/", has = ["dinput8.dll"], page = "https://www.nexusmods.com/sekiro/mods/6" }]
@@ -632,7 +662,8 @@ name = "DARK SOULS III"
 steam = [374320]
 loader = "files"
 nexus = "darksouls3"
-# Mod Engine reads the files of mods from "mod".
+me3 = "darksouls3"
+# me3 and Mod Engine read the files of mods from "mod".
 mods = "Game/mod"
 roots = ["Game"]
 dlls = ["Game/dinput8.dll", "Game/d3d11.dll"]
@@ -744,6 +775,7 @@ unreal = true
 
 [[game]]
 name = "Persona 3 Reload"
+tried = "2026-12"
 steam = [2161700]
 loader = "files"
 nexus = "persona3reload"
@@ -1368,6 +1400,7 @@ markers = [{ has = "Manifest.xml", to = "Win64/ovldata" }]
 
 [[game]]
 name = "The Witcher 2: Assassins of Kings Enhanced Edition"
+tried = "2026-12"
 steam = [20920]
 loader = "files"
 nexus = "witcher2"
@@ -1391,6 +1424,7 @@ name = "XCOM 2"
 steam = [268500]
 loader = "files"
 nexus = "xcom2"
+dlc = { "War of the Chosen" = ["XCom2-WarOfTheChosen"] }
 mods = "XCom2-WarOfTheChosen/XComGame/Mods"
 roots = ["XCom2-WarOfTheChosen", "XComGame"]
 markers = [{ has = "*.XComMod", to = "XCom2-WarOfTheChosen/XComGame/Mods" }]
@@ -1405,6 +1439,8 @@ name = "Divinity: Original Sin 2 - Definitive Edition"
 steam = [435150]
 loader = "files"
 nexus = "divinityoriginalsin2definitiveedition"
+# The page of the first edition, where many mods have a file for this one too.
+nexus_too = ["divinityoriginalsin2"]
 user = "Documents/Larian Studios/Divinity Original Sin 2 Definitive Edition"
 mods = ".linmods-user/Mods"
 roots = ["DefEd"]
@@ -1592,10 +1628,180 @@ beside = { "dinput8.dll" = "", "winmm.dll" = "", "version.dll" = "", "dxgi.dll" 
 dlls = ["dinput8.dll", "winmm.dll", "version.dll", "dxgi.dll", "d3d12.dll"]
 
 [[game]]
+name = "theHunter: Call of the Wild"
+steam = [518790]
+loader = "files"
+nexus = "thehuntercallofthewild"
+mods = "dropzone"
+roots = ["dropzone"]
+inside = ["settings", "global", "editor", "environment", "animations", "models", "text", "ui"]
+launch = [{ name = "The mods in \"dropzone\"", has = "dropzone", args = "--vfs-fs dropzone --vfs-archive patch_win64 --vfs-archive archives_win64 --vfs-archive dlc_win64 --vfs-fs ." }]
+
+# The mods go to the player's folder, and the game reads "override" with all that is in it.
+[[game]]
+name = "Neverwinter Nights 2: Enhanced Edition"
+steam = [2738630, 2760]
+loader = "files"
+nexus = "neverwinter2"
+user = "Documents/Neverwinter Nights 2"
+mods = ".linmods-user/override"
+markers = [{ has = "Campaign.cam", to = ".linmods-user/campaigns" }, { has = "module.ifo", to = ".linmods-user/modules" }]
+beside = { "override/" = ".linmods-user", "modules/" = ".linmods-user", "hak/" = ".linmods-user", "campaigns/" = ".linmods-user", "tlk/" = ".linmods-user", "ui/" = ".linmods-user" }
+saves = ["Documents/Neverwinter Nights 2/saves"]
+
+[game.loose]
+mod = ".linmods-user/modules"
+hak = ".linmods-user/hak"
+tlk = ".linmods-user/tlk"
+"dialog*.tlk" = ".linmods-user"
+mdb = ".linmods-user/override"
+gr2 = ".linmods-user/override"
+dds = ".linmods-user/override"
+tga = ".linmods-user/override"
+2da = ".linmods-user/override"
+uti = ".linmods-user/override"
+utc = ".linmods-user/override"
+ncs = ".linmods-user/override"
+xml = ".linmods-user/override"
+
+[[game]]
+name = "X Rebirth"
+steam = [2870]
+loader = "files"
+nexus = "xrebirth"
+mods = "extensions"
+roots = ["extensions"]
+markers = [{ has = "content.xml", to = "extensions" }]
+
+[[game]]
+name = "Nioh 2 – The Complete Edition"
+steam = [1325200]
+loader = "files"
+nexus = "nioh2"
+mods = "Mods"
+roots = ["Mods", "ShaderFixes"]
+markers = [{ has = "*.ini", to = "Mods" }]
+beside = { "d3d11.dll" = "", "d3dx.ini" = "" }
+dlls = ["d3d11.dll"]
+needs = [
+    { name = "Nioh 2 Mod Enabler", mods = "Mods/", has = ["d3d11.dll"], page = "https://www.nexusmods.com/nioh2/mods/18" },
+]
+
+[[game]]
+name = "Avatar: Frontiers of Pandora"
+steam = [2840770]
+loader = "files"
+nexus = "avatarfrontiersofpandora"
+roots = ["blue", "baked_animsys"]
+beside = { "dinput8.dll" = "" }
+dlls = ["dinput8.dll"]
+needs = [
+    { name = "Universal Snowdrop Modloader", mods = "blue/", has = ["dinput8.dll"], page = "https://www.nexusmods.com/avatarfrontiersofpandora/mods/20" },
+]
+
+# What changes the .stream files needs HFW Mod Manager, a program for Windows.
+[[game]]
+name = "Horizon Forbidden West Complete Edition"
+steam = [2420110]
+loader = "files"
+nexus = "horizonforbiddenwest"
+roots = ["LocalCacheWinGame"]
+beside = { "winhttp.dll" = "", "winmm.dll" = "", "mod_config.ini" = "", "plugins/" = "" }
+loose = { "mod_*.ini" = "" }
+dlls = ["winhttp.dll", "winmm.dll"]
+
+[[game]]
+name = "Mass Effect 2 (2010)"
+steam = [24980]
+loader = "files"
+nexus = "masseffect2"
+mods = "BioGame/DLC"
+roots = ["BioGame"]
+markers = [{ has = "CookedPC", to = "BioGame/DLC" }]
+loose = { "Coalesced*.ini" = "BioGame/Config/PC/Cooked" }
+
+[[game]]
+name = "Mass Effect 3 (2012)"
+steam = [1238020]
+loader = "files"
+nexus = "masseffect3"
+mods = "BioGame/DLC"
+roots = ["BioGame", "Binaries"]
+markers = [{ has = "CookedPCConsole", to = "BioGame/DLC" }]
+loose = { "Coalesced*.bin" = "BioGame/CookedPCConsole" }
+beside = { "binkw32.dll" = "Binaries/Win32", "binkw23.dll" = "Binaries/Win32", "dinput8.dll" = "Binaries/Win32" }
+dlls = ["Binaries/Win32/binkw32.dll", "Binaries/Win32/dinput8.dll"]
+needs = [
+    { name = "DLC patcher (binkw32.dll)", mods = "BioGame/DLC/", has = ["Binaries/Win32/binkw23.dll"], page = "https://www.nexusmods.com/masseffect3/mods/373" },
+]
+
+[[game]]
+name = "Mass Effect (2007)"
+steam = [17460]
+loader = "files"
+nexus = "masseffect"
+mods = "DLC"
+roots = ["BioGame", "Binaries", "DLC"]
+markers = [{ has = "AutoLoad.ini", to = "DLC" }]
+beside = { "dinput8.dll" = "Binaries", "d3d9.dll" = "Binaries" }
+dlls = ["Binaries/dinput8.dll", "Binaries/d3d9.dll"]
+
+[[game]]
+name = "Zoo Tycoon 2"
+loader = "files"
+nexus = "zootycoon2"
+loose = { "z2f" = "" }
+
+[[game]]
+name = "Satisfactory"
+steam = [526870]
+loader = "files"
+nexus = "satisfactory"
+catalog = "ficsit"
+unreal = true
+mods = "FactoryGame/Mods"
+needs = [
+    { name = "Satisfactory Mod Loader", mods = "*.uplugin", has = ["FactoryGame/Mods/SML/SML.uplugin"], page = "https://ficsit.app/mod/SML" },
+]
+
+# The mods are for the Modding API, which takes the place of some of the game's files.
+[[game]]
+name = "Hollow Knight"
+steam = [367520]
+loader = "files"
+nexus = "hollowknight"
+catalog = "modlinks"
+mods = "hollow_knight_Data/Managed/Mods"
+roots = ["hollow_knight_Data"]
+inside = ["*.dll"]
+wrap = true
+needs = [
+    { name = "Modding API", mods = "*.dll", has = ["hollow_knight_Data/Managed/MMHOOK_Assembly-CSharp.dll"], page = "https://github.com/hk-modding/api" },
+]
+
+# BeatMods has a list for each version of the game. BSIPA is its loader.
+[[game]]
+name = "Beat Saber"
+steam = [620980]
+loader = "files"
+nexus = "beatsaber"
+catalog = "beatmods"
+mods = "Plugins"
+roots = ["Plugins", "Libs", "IPA", "Beat Saber_Data", "UserData", "CustomAvatars", "CustomCampaigns", "CustomNotes", "CustomPlatforms", "CustomSabers", "Playlists"]
+inside = ["*.dll"]
+markers = [{ has = "Info.dat", to = "Beat Saber_Data/CustomLevels", all = true }]
+loose = { "saber" = "CustomSabers", "avatar" = "CustomAvatars", "plat" = "CustomPlatforms", "bloq" = "CustomNotes" }
+dlls = ["winhttp.dll"]
+needs = [
+    { name = "BSIPA", mods = "*.dll", has = ["Beat Saber_Data/Managed/IPA.Loader.dll"], page = "https://beatmods.com" },
+]
+
+[[game]]
 name = "Kerbal Space Program"
 steam = [220200]
 loader = "files"
 nexus = "kerbalspaceprogram"
+catalog = "ckan"
 mods = "GameData"
 roots = ["GameData", "Ships"]
 markers = [
@@ -1762,6 +1968,103 @@ loader = "files"
 nexus = "dragonagetheveilguard"
 beside = { "dxgi.dll" = "", "dinput8.dll" = "", "winmm.dll" = "", "version.dll" = "" }
 dlls = ["dxgi.dll", "dinput8.dll", "winmm.dll", "version.dll"]
+
+[[game]]
+name = "Diablo II: Resurrected"
+steam = [2536520]
+loader = "files"
+nexus = "diablo2resurrected"
+# The game starts with one mod, which it only reads in "mods/Name/Name.mpq". D2RMM makes one of many, which are scripts:
+# it reads them in the folder "mods" beside it, and writes "mods/D2RMM/D2RMM.mpq".
+markers = [
+    { has = "*.mpq", to = "mods", named = true },
+    { has = "mod.json", to = "D2RMM/mods" },
+]
+beside = { "D2RMM.exe" = "D2RMM" }
+launch = [{ name = "The mod in \"mods\"", has = "mods/*/*.mpq", args = "-mod * -txt" }]
+needs = [
+    { name = "D2RMM", mods = "D2RMM/mods/", has = ["D2RMM/D2RMM.exe"], page = "https://www.nexusmods.com/diablo2resurrected/mods/169", opens = true },
+]
+
+[[game]]
+name = "Assassin's Creed Origins"
+steam = [582160]
+loader = "files"
+nexus = "assassinscreedorigins"
+roots = ["ForgerPatches", "videos"]
+# Forger changes the game's archives, with the patches that are in its folder. Some mods are an archive (.forge) whole.
+beside = { "Forger.exe" = "", "*.forger2" = "ForgerPatches", "dxgi.dll" = "", "d3d11.dll" = "", "dinput8.dll" = "", "version.dll" = "" }
+loose = { "forge" = "" }
+dlls = ["dxgi.dll", "d3d11.dll", "dinput8.dll", "version.dll"]
+needs = [
+    { name = "Forger", mods = "ForgerPatches/", has = ["Forger.exe"], page = "https://www.nexusmods.com/assassinscreedodyssey/mods/42", opens = true },
+]
+
+[[game]]
+name = "Assassin's Creed Odyssey"
+steam = [812140]
+loader = "files"
+nexus = "assassinscreedodyssey"
+roots = ["ForgerPatches", "videos"]
+# Forger changes the game's archives, with the patches that are in its folder. Some mods are an archive (.forge) whole.
+beside = { "Forger.exe" = "", "*.forger2" = "ForgerPatches", "dxgi.dll" = "", "d3d11.dll" = "", "dinput8.dll" = "", "version.dll" = "" }
+loose = { "forge" = "" }
+dlls = ["dxgi.dll", "d3d11.dll", "dinput8.dll", "version.dll"]
+needs = [
+    { name = "Forger", mods = "ForgerPatches/", has = ["Forger.exe"], page = "https://www.nexusmods.com/assassinscreedodyssey/mods/42", opens = true },
+]
+
+[[game]]
+name = "Assassin's Creed Valhalla"
+steam = [2208920]
+loader = "files"
+nexus = "assassinscreedvalhalla"
+roots = ["ForgerPatches", "videos"]
+# Forger changes the game's archives, with the patches that are in its folder. Some mods are an archive (.forge) whole.
+beside = { "Forger.exe" = "", "*.forger2" = "ForgerPatches", "dxgi.dll" = "", "d3d11.dll" = "", "dinput8.dll" = "", "version.dll" = "" }
+loose = { "forge" = "" }
+dlls = ["dxgi.dll", "d3d11.dll", "dinput8.dll", "version.dll"]
+needs = [
+    { name = "Forger", mods = "ForgerPatches/", has = ["Forger.exe"], page = "https://www.nexusmods.com/assassinscreedodyssey/mods/42", opens = true },
+]
+
+[[game]]
+name = "XCOM: Enemy Unknown"
+steam = [200510]
+loader = "files"
+nexus = "xcom"
+roots = ["XEW", "XComGame", "Binaries", "Engine"]
+beside = { "CharSkins/" = "XEW/XComGame/CookedPCConsole", "Voice/" = "XEW/XComGame/CookedPCConsole" }
+dlls = ["XEW/Binaries/Win32/d3d9.dll", "Binaries/Win32/d3d9.dll"]
+linux = [{ lowercase = true }]
+
+[[game]]
+name = "FINAL FANTASY XIII"
+steam = [292120]
+loader = "files"
+nexus = "finalfantasy13"
+# What isn't beside the program goes in with Nova Chrysalia.
+roots = ["white_data"]
+beside = { "d3d9.dll" = "white_data/prog/win/bin", "hd_textures/" = "white_data/prog/win/bin" }
+dlls = ["white_data/prog/win/bin/d3d9.dll"]
+
+[[game]]
+name = "FINAL FANTASY XIII-2"
+steam = [292140]
+loader = "files"
+nexus = "finalfantasyxiii2"
+roots = ["alba_data"]
+beside = { "d3d9.dll" = "alba_data/prog/win/bin", "hd_textures/" = "alba_data/prog/win/bin" }
+dlls = ["alba_data/prog/win/bin/d3d9.dll"]
+
+[[game]]
+name = "LIGHTNING RETURNS: FINAL FANTASY XIII"
+steam = [345350]
+loader = "files"
+nexus = "lightningreturnsfinalfantasy13"
+roots = ["weiss_data"]
+beside = { "d3d9.dll" = "", "mod_data/" = "" }
+dlls = ["d3d9.dll"]
 
 [[game]]
 name = "Mass Effect: Andromeda"
@@ -1931,6 +2234,7 @@ unreal = true
 
 [[game]]
 name = "Manor Lords"
+tried = "2026-12"
 steam = [1363080]
 loader = "files"
 nexus = "manorlords"
@@ -2246,23 +2550,150 @@ mods = "Mods"
 roots = ["Mods"]
 markers = [{ has = "Definition.json", to = "Mods" }, { has = "Definitions.json", to = "Mods" }, { has = "Info.json", to = "Mods" }]
 
+# Its mods are in the Workshop, and the list of the ones that are on is in the player's folder (see src/tmod.rs).
+[[game]]
+name = "tModLoader"
+steam = [1281930]
+loader = "files"
+tmod = true
+user = "~/.local/share/Terraria/tModLoader"
+mods = ".linmods-user/Mods"
+loose = { tmod = ".linmods-user/Mods" }
+saves = ["~/.local/share/Terraria/tModLoader/Players", "~/.local/share/Terraria/tModLoader/Worlds"]
+settings = ["~/.local/share/Terraria/tModLoader/ModConfigs"]
+
+[[game]]
+name = "Geometry Dash"
+steam = [322170]
+loader = "files"
+nexus = "geometrydash"
+catalog = "geode"
+mods = "geode/mods"
+loose = { geode = "geode/mods" }
+beside = { "Geode.dll" = "" }
+dlls = ["XInput1_4.dll"]
+needs = [
+    { name = "Geode", mods = "*.geode", has = ["Geode.dll"], page = "https://geode-sdk.org/install" },
+]
+
 [[game]]
 name = "Yakuza 0"
 steam = [638970]
 loader = "files"
 nexus = "yakuza0"
-mods = "media/mods"
-roots = ["media"]
-# Folders of the game's own data: one mod each, for Shin Ryu Mod Manager.
-markers = [
-    { has = "mod-meta.yaml", to = "media/mods" }, { has = "2dpar", to = "media/mods" }, { has = "hact", to = "media/mods" }, { has = "chara", to = "media/mods" },
-    { has = "motion_w64", to = "media/mods" }, { has = "scenario", to = "media/mods" }, { has = "fontpar", to = "media/mods" }, { has = "stage", to = "media/mods" }, { has = "bootpar", to = "media/mods" },
-]
-beside = { "dxgi.dll" = "media", "*.asi" = "media" }
-dlls = ["media/dxgi.dll", "media/winmm.dll", "media/dinput8.dll"]
-needs = [
-    { name = "Shin Ryu Mod Manager", mods = "media/mods/", has = ["media/ShinRyuModManager.exe", "media/RyuModManager.exe"], page = "https://github.com/SRMM-Studio/ShinRyuModManager/releases" },
-]
+srmm = "media"
+
+[[game]]
+name = "Yakuza 0 Director's Cut"
+steam = [2988580]
+loader = "files"
+nexus = "yakuza0directorscut"
+srmm = "runtime/media"
+
+[[game]]
+name = "Yakuza Kiwami (Legacy)"
+steam = [834530]
+loader = "files"
+nexus = "yakuzakiwami"
+srmm = "media"
+
+[[game]]
+name = "Yakuza Kiwami"
+steam = [3717330]
+loader = "files"
+nexus = "yakuzakiwami2025"
+srmm = "runtime/media"
+
+[[game]]
+name = "Yakuza Kiwami 2 (Legacy)"
+steam = [927380]
+loader = "files"
+nexus = "yakuzakiwami2"
+srmm = ""
+
+[[game]]
+name = "Yakuza Kiwami 2"
+steam = [3717340]
+loader = "files"
+nexus = "yakuzakiwami22025"
+srmm = "runtime/media"
+
+[[game]]
+name = "Yakuza 3 Remastered"
+steam = [1088710]
+loader = "files"
+nexus = "yakuza3remastered"
+srmm = ""
+
+[[game]]
+name = "Yakuza 4 Remastered"
+steam = [1105500]
+loader = "files"
+nexus = "yakuza4remastered"
+srmm = ""
+
+[[game]]
+name = "Yakuza 5 Remastered"
+steam = [1105510]
+loader = "files"
+nexus = "yakuza5remastered"
+srmm = "main"
+
+[[game]]
+name = "Yakuza 6: The Song of Life"
+steam = [1388590]
+loader = "files"
+nexus = "yakuza6"
+srmm = ""
+
+[[game]]
+name = "Yakuza: Like a Dragon"
+steam = [1235140]
+loader = "files"
+nexus = "yakuzalikeadragon"
+srmm = "runtime/media"
+
+[[game]]
+name = "Judgment"
+steam = [2058180]
+loader = "files"
+nexus = "judgment"
+srmm = "runtime/media"
+
+[[game]]
+name = "Lost Judgment"
+steam = [2058190]
+loader = "files"
+nexus = "lostjudgment"
+srmm = "runtime/media"
+
+[[game]]
+name = "Like a Dragon Gaiden: The Man Who Erased His Name"
+steam = [2375550]
+loader = "files"
+nexus = "likeadragongaiden"
+srmm = "runtime/media"
+
+[[game]]
+name = "Like a Dragon: Infinite Wealth"
+steam = [2072450]
+loader = "files"
+nexus = "likeadragoninfinitewealth"
+srmm = "runtime/media"
+
+[[game]]
+name = "Like a Dragon: Pirate Yakuza in Hawaii"
+steam = [3061810]
+loader = "files"
+nexus = "likeadragonpirateyakuzainhawaii"
+srmm = "runtime/media"
+
+[[game]]
+name = "Yakuza Kiwami 3 & Dark Ties"
+steam = [3937550]
+loader = "files"
+nexus = "yakuzakiwami3"
+srmm = "runtime/media"
 
 [[game]]
 name = "Need for Speed Heat"
@@ -2554,6 +2985,7 @@ roots = ["pc"]
 # Atlus' older engine: the mods are Reloaded-II's, and nothing else is copied.
 [[game]]
 name = "Persona 5 Royal"
+tried = "2026-12"
 steam = [1687950]
 loader = "files"
 nexus = "persona5royal"
@@ -2598,6 +3030,73 @@ dlls = ["winmm.dll"]
 dotnet = "8.0"
 needs = [
     { name = "GDWeave", mods = "GDWeave/mods/", has = ["winmm.dll"], page = "https://thunderstore.io/c/webfishing/p/NotNet/GDWeave/" },
+]
+
+[[game]]
+name = "Broforce"
+steam = [274190]
+loader = "files"
+nexus = "broforce"
+mods = "UMM/Mods"
+markers = [
+    { has = "Info.json", to = "UMM/Mods" },
+    # The bros of BroMaker.
+    { has = "*.mod.json", to = "UMM/BroMaker_Storage" },
+]
+roots = ["UMM"]
+# Unity Mod Manager, in the version that Thunderstore has.
+packages = { "" = "UMM/Mods/*", "UMM/" = "UMM", "doorstop_libs/" = "doorstop_libs", "doorstop_config.ini" = "", ".doorstop_version" = "", "run_umm.sh" = "", "winhttp.dll" = "" }
+dlls = ["winhttp.dll"]
+needs = [
+    { name = "Unity Mod Manager", mods = "UMM/Mods/", has = ["UMM/Core/UnityModManager.dll"], page = "https://thunderstore.io/c/broforce/p/UMM/UMM/" },
+]
+# Without `has`: whenever the game doesn't run in Proton.
+linux = [{ launch = [{ name = "Unity Mod Manager", has = "run_umm.sh", before = "run_umm.sh" }] }]
+
+[[game]]
+name = "A Dance of Fire and Ice"
+steam = [977950]
+loader = "files"
+nexus = "adanceoffireandice"
+mods = "UMM/Mods"
+marker = "Info.json"
+roots = ["UMM"]
+# Unity Mod Manager, in the version that Thunderstore has.
+packages = { "" = "UMM/Mods/*", "UMM/" = "UMM", "doorstop_libs/" = "doorstop_libs", "doorstop_config.ini" = "", ".doorstop_version" = "", "run_umm.sh" = "", "winhttp.dll" = "" }
+dlls = ["winhttp.dll"]
+needs = [
+    { name = "Unity Mod Manager", mods = "UMM/Mods/", has = ["UMM/Core/UnityModManager.dll"], page = "https://thunderstore.io/c/a-dance-of-fire-and-ice/p/ADOFAI_Modding/UMM_ADOFAI/" },
+]
+# Without `has`: whenever the game doesn't run in Proton.
+linux = [{ launch = [{ name = "Unity Mod Manager", has = "run_umm.sh", before = "run_umm.sh" }] }]
+
+[[game]]
+name = "Scrap Mechanic"
+steam = [387990]
+loader = "files"
+nexus = "scrapmechanic"
+mods = "Release/Rivet/Mods"
+roots = ["Data", "Survival", "ChallengeData", "Release"]
+# Rivet, which loads .dll mods and goes beside the program. The game's own mods come from the Workshop.
+packages = { "" = "Release/Rivet/Mods/*", "RivetPack/" = "Release" }
+dlls = ["Release/version.dll"]
+launch = [{ name = "Rivet", has = "Release/Rivet/Loader.dll", args = "-rivetEnable -rivetTarget Rivet/Loader.dll -rivetDirectory Rivet/Mods" }]
+needs = [
+    { name = "Rivet", mods = "Release/Rivet/Mods/", has = ["Release/Rivet/Loader.dll"], page = "https://thunderstore.io/c/scrap-mechanic/p/ReDoIngMods/Rivet/" },
+]
+
+[[game]]
+name = "MIO: Memories in Orbit"
+steam = [1672810]
+loader = "files"
+mods = "mods"
+marker = "mod.json"
+roots = ["mio-mod-loader"]
+beside = { "winhttp.dll" = "" }
+packages = { "" = "mods/*", "MioModLoader/" = "" }
+dlls = ["winhttp.dll"]
+needs = [
+    { name = "MIO Mod Loader", mods = "mods/", has = ["mio-mod-loader/MioModLoader.dll"], page = "https://github.com/MIO-Modding/mod-loader/releases" },
 ]
 
 [[game]]
@@ -2701,3 +3200,70 @@ steam = [544750]
 loader = "files"
 nexus = "soulcaliburvi"
 unreal = true
+
+# The strategy games of Paradox: folders in the player's folder and a list (see src/paradox.rs).
+[[game]]
+name = "Stellaris"
+steam = [281990]
+loader = "files"
+nexus = "stellaris"
+paradox = "dlc_load.json"
+user = "Documents/Paradox Interactive/Stellaris"
+saves = ["Documents/Paradox Interactive/Stellaris/save games"]
+launch = [{ name = "Stellaris", has = "stellaris.exe", program = "dowser.exe", with = "stellaris.exe" }]
+linux = [{ user = "~/.local/share/Paradox Interactive/Stellaris", saves = ["~/.local/share/Paradox Interactive/Stellaris/save games"], launch = [{ name = "Stellaris", has = "stellaris", program = "dowser", with = "stellaris" }] }]
+
+[[game]]
+name = "Crusader Kings III"
+steam = [1158310]
+loader = "files"
+nexus = "crusaderkings3"
+paradox = "dlc_load.json"
+user = "Documents/Paradox Interactive/Crusader Kings III"
+saves = ["Documents/Paradox Interactive/Crusader Kings III/save games"]
+launch = [{ name = "Crusader Kings III", has = "binaries/ck3.exe", program = "dowser.exe", with = "binaries/ck3.exe" }]
+linux = [{ user = "~/.local/share/Paradox Interactive/Crusader Kings III", saves = ["~/.local/share/Paradox Interactive/Crusader Kings III/save games"], launch = [{ name = "Crusader Kings III", has = "binaries/ck3", program = "dowser", with = "binaries/ck3" }] }]
+
+[[game]]
+name = "Hearts of Iron IV"
+steam = [394360]
+loader = "files"
+nexus = "heartsofironiv"
+paradox = "dlc_load.json"
+user = "Documents/Paradox Interactive/Hearts of Iron IV"
+saves = ["Documents/Paradox Interactive/Hearts of Iron IV/save games"]
+launch = [{ name = "Hearts of Iron IV", has = "hoi4.exe", program = "dowser.exe", with = "hoi4.exe" }]
+linux = [{ user = "~/.local/share/Paradox Interactive/Hearts of Iron IV", saves = ["~/.local/share/Paradox Interactive/Hearts of Iron IV/save games"], launch = [{ name = "Hearts of Iron IV", has = "hoi4", program = "dowser", with = "hoi4" }] }]
+
+[[game]]
+name = "Europa Universalis IV"
+steam = [236850]
+loader = "files"
+nexus = "europauniversalisiv"
+paradox = "dlc_load.json"
+user = "Documents/Paradox Interactive/Europa Universalis IV"
+saves = ["Documents/Paradox Interactive/Europa Universalis IV/save games"]
+launch = [{ name = "Europa Universalis IV", has = "eu4.exe", program = "dowser.exe", with = "eu4.exe" }]
+linux = [{ user = "~/.local/share/Paradox Interactive/Europa Universalis IV", saves = ["~/.local/share/Paradox Interactive/Europa Universalis IV/save games"], launch = [{ name = "Europa Universalis IV", has = "eu4", program = "dowser", with = "eu4" }] }]
+
+[[game]]
+name = "Victoria 3"
+steam = [529340]
+loader = "files"
+nexus = "victoria3"
+paradox = "content_load.json"
+user = "Documents/Paradox Interactive/Victoria 3"
+saves = ["Documents/Paradox Interactive/Victoria 3/save games"]
+launch = [{ name = "Victoria 3", has = "binaries/victoria3.exe", program = "dowser.exe", with = "binaries/victoria3.exe" }]
+linux = [{ user = "~/.local/share/Paradox Interactive/Victoria 3", saves = ["~/.local/share/Paradox Interactive/Victoria 3/save games"], launch = [{ name = "Victoria 3", has = "binaries/victoria3", program = "dowser", with = "binaries/victoria3" }] }]
+
+[[game]]
+name = "Imperator: Rome"
+steam = [859580]
+loader = "files"
+nexus = "imperatorrome"
+paradox = "dlc_load.json"
+user = "Documents/Paradox Interactive/Imperator"
+saves = ["Documents/Paradox Interactive/Imperator/save games"]
+launch = [{ name = "Imperator: Rome", has = "binaries/imperator.exe", program = "dowser.exe", with = "binaries/imperator.exe" }]
+linux = [{ user = "~/.local/share/Paradox Interactive/Imperator", saves = ["~/.local/share/Paradox Interactive/Imperator/save games"], launch = [{ name = "Imperator: Rome", has = "binaries/imperator", program = "dowser", with = "binaries/imperator" }] }]

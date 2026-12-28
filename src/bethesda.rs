@@ -127,9 +127,21 @@ pub fn swapped_in(g: &Game) -> Vec<String> {
 
 /// The launch option that is missing for the extender to load.
 pub fn missing_option(g: &Game) -> Option<(&'static str, String)> {
+    if let Some(o) = crate::redmod::missing_option(g) {
+        return Some(o);
+    }
     let def = g.def.filter(|_| g.loader == crate::games::Loader::Files && !crate::me3::starts(g))?;
+    if def.paradox.is_some() && !crate::paradox::in_use(g) {
+        return None;
+    }
+    if let Some((l, names)) = def.launch.iter().map(|l| (l, l.names(g.dir()))).find(|(_, n)| !n.is_empty()) {
+        let args = |n: &String| l.args.replace('*', n);
+        let set = crate::steam::launch_options(g.steam.appid).iter().any(|o| names.iter().any(|n| o.to_lowercase().contains(&args(n).to_lowercase())));
+        return (g.steam.other.is_none() && !set).then(|| (l.name.as_str(), format!("%command% {}", args(&names[0]))));
+    }
     if let Some(l) = def.launch.iter().find(|l| g.dir().join(&l.has).is_file()) {
         let (sign, option) = match l.with.is_empty() {
+            true if !l.before.is_empty() => (&l.before, format!("./{} %command%", l.before)),
             true => (&l.args, format!("%command% {}", l.args)),
             false => (&l.with, swap(&l.program, &l.with, &l.args)),
         };
@@ -161,17 +173,29 @@ pub fn not_started(g: &Game) -> Option<&'static str> {
 /// Brings the launcher and the .ini in line with the mods that are on. The caller holds the
 /// game's lock.
 pub fn sync(g: &Game) -> Result<()> {
+    crate::mistria::undo(g)?;
+    crate::redmod::undo(g)?;
+    crate::shinryu::sync(g)?;
     if crate::reloaded::applies(g) {
         crate::reloaded::sync(g)?;
     }
     if crate::larian::applies(g) {
         return crate::larian::sync(g);
     }
+    if crate::paradox::applies(g) {
+        return crate::paradox::sync(g);
+    }
+    if crate::tmod::applies(g) {
+        return crate::tmod::sync(g);
+    }
     if crate::dragonage::applies(g) {
         return crate::dragonage::sync(g);
     }
     if crate::patches::applies(g) {
         return crate::patches::sync(g);
+    }
+    if crate::rimworld::applies(g) {
+        return crate::rimworld::sync(g);
     }
     if crate::folders::applies(g) {
         return crate::folders::sync(g);
@@ -186,6 +210,9 @@ pub fn sync(g: &Game) -> Result<()> {
         return list_archives(g);
     }
     let Some(k) = kind(g) else { return Ok(()) };
+    if let Err(e) = crate::openmw::sync(g) {
+        crate::log::line(&format!("openmw.cfg: {e:#}"));
+    }
     // Only speed: not every disk takes links.
     if let Err(e) = crate::aliases::sync(g) {
         crate::log::line(&format!("links in {}: {e:#}", g.steam.name));
@@ -229,7 +256,7 @@ pub fn tidy(g: &Game) {
 
 /// `sync` for who doesn't hold the lock.
 pub fn prepare(g: &Game) -> Result<()> {
-    if !crate::reloaded::applies(g) && kind(g).is_none() && !is_76(g) && !crate::larian::applies(g) && !crate::dragonage::applies(g) && !crate::patches::applies(g) && !crate::folders::applies(g) && !crate::hades::applies(g) && !crate::me3::is_for(g) {
+    if !crate::reloaded::applies(g) && kind(g).is_none() && !is_76(g) && !crate::larian::applies(g) && !crate::paradox::applies(g) && !crate::tmod::applies(g) && !crate::dragonage::applies(g) && !crate::patches::applies(g) && !crate::folders::applies(g) && !crate::rimworld::applies(g) && !crate::hades::applies(g) && !crate::me3::is_for(g) {
         return Ok(());
     }
     let _lock = records::lock(g.steam.appid)?;

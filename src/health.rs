@@ -19,6 +19,8 @@ pub struct Damage {
     pub name: String,
     pub gone: Vec<String>,
     pub taken: Vec<String>,
+    /// Not what was installed (`sums`).
+    pub changed: Vec<String>,
 }
 
 impl Damage {
@@ -34,6 +36,11 @@ impl Damage {
             0 => {}
             1 => out.push(tr!("The file {} is gone.", "O arquivo {} sumiu.", self.gone[0])),
             n => out.push(tr!("{n} files are gone ({}).", "{n} arquivos sumiram ({}).", few(&self.gone))),
+        }
+        match self.changed.len() {
+            0 => {}
+            1 => out.push(tr!("The file {} isn't as it was installed.", "O arquivo {} não está como foi instalado.", self.changed[0])),
+            n => out.push(tr!("{n} files aren't as they were installed ({}).", "{n} arquivos não estão como foram instalados ({}).", few(&self.changed))),
         }
         out.join(" ")
     }
@@ -91,7 +98,7 @@ pub fn check(g: &Game) -> Vec<Damage> {
         // Nobody misses settings and texts.
         let gone: Vec<String> = r.files.iter().filter(mine).filter(|f| !there(f) && !Path::new(f).extension().is_some_and(is_setting)).cloned().collect();
         // The list of the other loaders is what is in their folder: a mod that isn't there was deleted on purpose.
-        if g.loader != Loader::Files && gone.len() == r.files.iter().filter(mine).count() {
+        if g.loader != Loader::Files && !crate::reshade::is_ours(r) && gone.len() == r.files.iter().filter(mine).count() {
             continue;
         }
         let taken: Vec<String> = in_place(&recs, i)
@@ -99,14 +106,39 @@ pub fn check(g: &Game) -> Vec<Damage> {
             .map(|(f, _)| f.clone())
             .collect();
         if !gone.is_empty() || !taken.is_empty() {
-            out.push(Damage { id: id(g, r), name: r.name.clone(), gone, taken });
+            out.push(Damage { id: id(g, r), name: r.name.clone(), gone, taken, changed: Vec::new() });
         }
     }
     out
 }
 
+/// The same, comparing also what is in each file with what was installed; and what to say about it. Reads everything.
+pub fn verify(g: &Game) -> (Vec<Damage>, String) {
+    let mut out = check(g);
+    let recs = records::load(g.steam.appid);
+    let (changed, unknown) = crate::sums::changed(g);
+    for (i, list) in changed {
+        let r = &recs.mods[i];
+        let id = id(g, r);
+        let at = out.iter().position(|d| d.id == id && d.name == r.name).unwrap_or_else(|| {
+            out.push(Damage { id, name: r.name.clone(), gone: Vec::new(), taken: Vec::new(), changed: Vec::new() });
+            out.len() - 1
+        });
+        // What Steam put back is said already.
+        out[at].changed = list.into_iter().filter(|f| !out[at].taken.contains(f)).collect();
+    }
+    out.retain(|d| !(d.gone.is_empty() && d.taken.is_empty() && d.changed.is_empty()));
+    let mut note = if out.is_empty() { tr!("The files of the mods are as they were installed.", "Os arquivos dos mods estão como foram instalados.") } else { tr!("A tool that you used can have changed a file, and then it is fine. If not, install the mod again.", "Uma ferramenta que você usou pode ter mudado um arquivo, e aí está certo. Se não, instale o mod de novo.") };
+    match unknown {
+        0 => {}
+        1 => note += &tr!(" 1 mod was installed before the app kept what to compare with.", " 1 mod foi instalado antes de o app guardar com o que comparar."),
+        n => note += &tr!(" {n} mods were installed before the app kept what to compare with.", " {n} mods foram instalados antes de o app guardar com o que comparar."),
+    }
+    (out, note)
+}
+
 /// What the list calls the mod of this record.
 fn id(g: &Game, r: &Record) -> String {
     let unit = || r.files.iter().find_map(|f| f.strip_prefix(g.mods_rel())?.strip_prefix('/').map(|u| u.split('/').next().unwrap_or(u).to_string()));
-    if g.loader == Loader::Files { crate::mods::id_of(r) } else { unit().unwrap_or_else(|| r.name.clone()) }
+    if g.loader == Loader::Files || crate::reshade::is_ours(r) { crate::mods::id_of(r) } else { unit().unwrap_or_else(|| r.name.clone()) }
 }

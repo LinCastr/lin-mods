@@ -4,7 +4,7 @@
 
 use crate::deploy::{Deploy, exists};
 use crate::games::{Game, Loader};
-use crate::{desktop, mods, sets};
+use crate::{desktop, mods, sets, shortcuts};
 use crate::records::{self, Records, is_safe};
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
@@ -23,6 +23,9 @@ pub struct Profile {
     /// The game's plugins in load order, and which are on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     plugins: Option<Vec<(String, bool)>>,
+    /// tModLoader's own list, with the mods of the Workshop (see `tmod`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    tmods: Option<BTreeSet<String>>,
     #[serde(default, skip_serializing_if = "sets::Own::is_shared")]
     pub own: sets::Own,
 }
@@ -32,6 +35,11 @@ impl Profile {
     pub fn without(&self, g: &Game, recs: &Records, ids: &[String]) -> Profile {
         let off: BTreeSet<String> = units(g, recs).into_iter().filter(|u| ids.contains(&u.id)).map(|u| u.key).collect();
         Profile { on: self.on.difference(&off).cloned().collect(), ..self.clone() }
+    }
+
+    /// The same, without the mods of the Workshop.
+    pub fn without_workshop(self) -> Profile {
+        Profile { tmods: self.tmods.map(|_| BTreeSet::new()), ..self }
     }
 
     /// The same, with the mods of `now` that are on and weren't there then (`known`, ids).
@@ -49,7 +57,7 @@ struct Unit {
     key: String,
     id: String,
     on: bool,
-    /// Its record, in a game without a loader.
+    /// Its record, when it goes on and off file by file.
     record: Option<usize>,
 }
 
@@ -58,7 +66,7 @@ fn units(g: &Game, recs: &Records) -> Vec<Unit> {
         let unit = |(i, r): (usize, &records::Record)| Unit { key: format!("#{}", r.uid), id: mods::id_of(r), on: r.off.is_none(), record: Some(i) };
         return recs.mods.iter().enumerate().map(unit).collect();
     }
-    mods::list(g).into_iter().map(|m| Unit { key: m.id.clone(), id: m.id, on: m.enabled, record: None }).collect()
+    mods::list(g).into_iter().map(|m| Unit { record: mods::by_files(g, recs, &m.id), key: m.id.clone(), id: m.id, on: m.enabled }).collect()
 }
 
 /// Gives a number to the records that have none.
@@ -85,7 +93,7 @@ pub fn current(g: &Game, recs: &mut Records) -> Profile {
     number(recs);
     let files: BTreeSet<&String> = recs.mods.iter().flat_map(|r| r.replaced.keys()).collect();
     let stacks = files.into_iter().filter_map(|f| Some((f.clone(), stack(recs, f)?.into_iter().map(|i| recs.mods[i].uid).collect()))).collect();
-    Profile { on: units(g, recs).into_iter().filter(|u| u.on).map(|u| u.key).collect(), stacks, order: recs.mods.iter().map(|r| r.uid).collect(), plugins: crate::plugins::order(g), own: recs.own }
+    Profile { on: units(g, recs).into_iter().filter(|u| u.on).map(|u| u.key).collect(), stacks, order: recs.mods.iter().map(|r| r.uid).collect(), plugins: crate::plugins::order(g), tmods: crate::tmod::enabled(g), own: recs.own }
 }
 
 /// Puts the copies of the files that several mods have in the order the profile had them.
@@ -142,6 +150,7 @@ fn enter(g: &Game, mut recs: Records, to: String, keep: bool) -> Result<Option<S
                 None if on && left.on.contains(&u.key) => continue,
                 None => mods::move_unit(g, &mut tx, &u.id, on)?,
             }
+            recs.labels.turned(&u.id, on);
             moved.push(u);
         }
     }
@@ -162,8 +171,12 @@ fn enter(g: &Game, mut recs: Records, to: String, keep: bool) -> Result<Option<S
         mods::prune_unit(g, &recs, u.record, &u.id);
     }
     sets::discard(g, gone);
+    let listed = target.tmods.as_ref().map_or(Ok(()), |l| crate::tmod::set(g, l));
     crate::bethesda::tidy(g);
     crate::plugins::tidy(g);
+    if let Err(e) = listed {
+        return Ok(Some(format!("{e:#}")));
+    }
     let plugins = crate::plugins::turn_on_new(g, &before).and_then(|()| target.plugins.map_or(Ok(()), |p| crate::plugins::set_order(g, &p)));
     Ok(plugins.err().map(|e| tr!("the mods changed, but the plugins aren't as this profile had them: {e:#}", "os mods mudaram, mas os plugins não ficaram como neste perfil: {e:#}")))
 }
@@ -239,7 +252,7 @@ pub fn create(g: &Game, name: &str, empty: bool) -> Result<Option<String>> {
     let mut recs = records::load(g.steam.appid);
     let name = new_name(&recs, name)?;
     if empty {
-        recs.profiles.insert(name.clone(), Profile::default());
+        recs.profiles.insert(name.clone(), Profile { tmods: crate::tmod::enabled(g).map(|_| BTreeSet::new()), ..Profile::default() });
         return enter(g, recs, name, true);
     }
     let now = current(g, &mut recs);
@@ -272,6 +285,9 @@ pub fn merge(g: &Game, other: &str) -> Result<Option<String>> {
     for (f, s) in from.stacks {
         to.stacks.entry(f).or_insert(s);
     }
+    if let (Some(ours), Some(theirs)) = (&mut to.tmods, from.tmods) {
+        ours.extend(theirs);
+    }
     if let (Some(ours), Some(theirs)) = (&mut to.plugins, from.plugins) {
         for (name, on) in theirs {
             match ours.iter_mut().find(|(n, _)| n.eq_ignore_ascii_case(&name)) {
@@ -297,10 +313,16 @@ pub fn rename(g: &Game, name: &str, new: &str) -> Result<()> {
         Some(p) => _ = recs.profiles.insert(new.clone(), p),
         None => recs.profile = new.clone(),
     }
+    if let Some(f) = recs.follows.remove(&key) {
+        recs.follows.insert(new.clone(), f);
+    }
     records::save(g.steam.appid, &recs)?;
     if desktop::has_profile(g, &key) {
         desktop::remove_profile(g, &key)?;
         desktop::add_profile(g, &new, &new)?;
+    }
+    if shortcuts::has(g, &key) {
+        shortcuts::remove(g, &key).and_then(|()| shortcuts::add(g, &new, &new)).with_context(still_in_steam)?;
     }
     Ok(())
 }
@@ -310,17 +332,31 @@ pub fn delete(g: &Game, name: &str) -> Result<Option<String>> {
     let _lock = records::lock(g.steam.appid)?;
     let mut recs = records::load(g.steam.appid);
     let key = find(&recs, name)?;
+    recs.follows.remove(&key);
     if key == recs.profile {
         let to = recs.profiles.keys().next().cloned().with_context(|| tr!("this is the only profile", "este é o único perfil"))?;
         let warning = enter(g, recs, to, false)?;
         desktop::remove_profile(g, &key)?;
+        shortcuts::remove(g, &key).with_context(still_in_steam)?;
         return Ok(warning);
     }
     let own = recs.profiles.remove(&key).map(|p| p.own).unwrap_or_default();
     records::save(g.steam.appid, &recs)?;
     sets::discard(g, own);
     desktop::remove_profile(g, &key)?;
+    shortcuts::remove(g, &key).with_context(still_in_steam)?;
     Ok(None)
+}
+
+/// Ids of the mods that are on in a profile.
+pub fn on_in(g: &Game, name: &str) -> Result<BTreeSet<String>> {
+    let recs = records::load(g.steam.appid);
+    let key = find(&recs, name)?;
+    let all = units(g, &recs).into_iter();
+    Ok(match recs.profiles.get(&key) {
+        Some(p) => all.filter(|u| p.on.contains(&u.key)).map(|u| u.id).collect(),
+        None => all.filter(|u| u.on).map(|u| u.id).collect(),
+    })
 }
 
 /// Is there an entry in the applications menu that opens the game with the profile in use?
@@ -331,6 +367,20 @@ pub fn in_menu(g: &Game) -> bool {
 pub fn set_in_menu(g: &Game, on: bool) -> Result<()> {
     let key = records::load(g.steam.appid).profile;
     if on { desktop::add_profile(g, &key, &label(&key)) } else { desktop::remove_profile(g, &key) }
+}
+
+/// Is it in the Steam library, as a game of its own?
+pub fn in_steam(g: &Game) -> bool {
+    shortcuts::has(g, &records::load(g.steam.appid).profile)
+}
+
+pub fn set_in_steam(g: &Game, on: bool) -> Result<()> {
+    let key = records::load(g.steam.appid).profile;
+    if on { shortcuts::add(g, &key, &label(&key)) } else { shortcuts::remove(g, &key) }
+}
+
+fn still_in_steam() -> String {
+    tr!("done, but its entry in the Steam library still has the old name: take it off there", "feito, mas a entrada dele na biblioteca da Steam ainda tem o nome antigo: tire ela por lá")
 }
 
 /// The other profiles that have this mod on.

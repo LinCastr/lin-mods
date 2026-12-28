@@ -262,11 +262,47 @@ fn priorities(old: &str, gone: &[String], mods: &[String], first: &[String]) -> 
     write(all, end)
 }
 
+/// What Kingdom Come writes in its folder the first time it opens. Without it, the game takes the mods for the ones of
+/// an older version: it renames `Mods` to `mods_old`, and loads none.
+const STATUS: (&str, &str) = ("mod_status.xml", "<ModStatus>\r\n  <modFolderWasMoved>true</modFolderWasMoved>\r\n  <playerWasNotified>true</playerWasNotified>\r\n</ModStatus>\r\n");
+
+fn keep_folder(g: &Game) -> Result<()> {
+    let at = g.dir().join(STATUS.0);
+    if at.exists() {
+        return Ok(());
+    }
+    let tmp = records::data_dir().join(format!("{}.status.tmp", g.steam.appid));
+    fs::write(&tmp, STATUS.1)?;
+    let mut tx = Deploy::new(g.dir());
+    let copied = tx.copy(&tmp, &at);
+    let _ = fs::remove_file(&tmp);
+    copied?;
+    tx.commit();
+    Ok(())
+}
+
+/// Kingdom Come takes the spaces out of the names in its list, and then doesn't find the folder: the ones that the app
+/// installs have none.
+pub fn plain_names(g: &Game, files: &mut [(PathBuf, PathBuf)]) {
+    if kind(g) != Some(Kind::KingdomCome) {
+        return;
+    }
+    for (_, to) in files {
+        let parts: Vec<String> = to.iter().map(|c| c.to_string_lossy().to_string()).collect();
+        if parts.len() > 2 && same(&parts[0], "mods") && parts[1].contains(' ') {
+            *to = [parts[0].clone(), parts[1].replace(' ', "")].iter().chain(&parts[2..]).collect();
+        }
+    }
+}
+
 /// The game loads the folders by name when there is no list. With one, it leaves out what isn't in it.
 fn kingdom_come(g: &Game) -> Result<()> {
     let recs = records::load(g.steam.appid);
     let mut mine = mine(&recs);
     mine.reverse();
+    if !mine.is_empty() {
+        keep_folder(g)?;
+    }
     let Some((dir, names)) = there(g) else { return Ok(()) };
     let at = dir.join("mod_order.txt");
     let old = match fs::read_to_string(&at) {
@@ -439,8 +475,9 @@ fn order_list(old: Option<&str>, own: bool, before: &[String], mine: &[String], 
         None => {
             let mut by_name = mine.to_vec();
             by_name.sort_by_key(|n| n.to_lowercase());
-            // Names with spaces or dots may not be read as they are: better the game's own order than a mod that doesn't load.
-            let plain = |n: &String| n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+            // Tried in version 1.9.8: it takes the spaces out of the names, `#` starts a comment, and "ç" isn't found.
+            // Better the game's own order than a mod that doesn't load.
+            let plain = |n: &String| n.chars().all(|c| c.is_ascii_graphic() && c != '#');
             if by_name == mine || !names.iter().all(plain) {
                 return None;
             }
@@ -628,7 +665,10 @@ mod tests {
         assert_eq!(order_list(None, false, &[], &v(&["beta", "alpha"]), &names).unwrap(), "byhand\nbeta\nalpha");
         // Back to it: the app's list goes away.
         assert_eq!(order_list(Some("byhand\nbeta\nalpha"), true, &v(&["beta", "alpha"]), &v(&["alpha", "beta"]), &names), None);
-        assert_eq!(order_list(None, false, &[], &v(&["beta", "alpha"]), &v(&["alpha", "beta", "by hand"])), None);
+        for name in ["by hand", "by#hand", "mão"] {
+            assert_eq!(order_list(None, false, &[], &v(&["beta", "alpha"]), &v(&["alpha", "beta", name])), None);
+        }
+        assert_eq!(order_list(None, false, &[], &v(&["beta", "alpha"]), &v(&["alpha", "beta", "It's-1.8 (x)".replace(' ', "").as_str()])).unwrap(), "It's-1.8(x)\nbeta\nalpha");
         // Someone else's list stays, and the app's mods go in it: without that they don't load.
         assert_eq!(order_list(Some("byhand\r\nnot_here\r\n"), false, &[], &v(&["alpha"]), &names).unwrap(), "byhand\r\nnot_here\r\nalpha\r\n");
         assert_eq!(order_list(Some("byhand\r\nnot_here\r\nalpha\r\n"), false, &v(&["alpha"]), &[], &names).unwrap(), "byhand\r\nnot_here\r\n");

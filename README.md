@@ -42,7 +42,8 @@ belongs, remembers what came from where, and tells you when something won't load
    GameBanana need none.
 3. Pick a game on the left, open **Browse**, choose mods, and press **Play**.
 
-The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profiles, collections, tools.
+The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profiles, collections, tools. The
+[tutorials](docs/tutorials.md) take Stardew Valley, Skyrim, Cyberpunk 2077 and Lethal Company from start to end.
 
 ## What it does
 
@@ -67,6 +68,7 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
 - **Browse** tab in every game: search the **Nexus**, **Thunderstore**, **GameBanana** or **[Hexium](https://hexium.gg)** without
   leaving the app. Results show what you already have, what has a newer version, and the same mod installed
   from another site. The Nexus can be filtered by date, category, language and tags.
+- **Mods from GitHub**: paste the address of the repository in "Import a list". New releases show up as the other updates do.
 - The website buttons, Nexus **"Mod Manager Download"** and Thunderstore **"Install with Mod
   Manager"**, open straight in linmods.
 - **Updates** one by one or all at once. Mods of the Nexus come without opening the site for Premium
@@ -75,7 +77,8 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
   one another in a window of the app, and what you don't click today waits in the list.
 - **What changed** in the new version, in the author's words, before you update. **Keep this version** leaves a mod
   as it is, without notices.
-- **Downloads** in a queue you can pause, resume and cancel, checked before they are used. The files
+- **Downloads** in a queue you can pause, resume and cancel, with a limit of speed and how many at once, checked before
+  they are used. The files
   are kept, to install again or go back to an older version.
 
 </details>
@@ -89,19 +92,27 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
   installed, and keeps what other mods still use.
 - When two mods have the same file, the app says so and asks. The other copy is kept, and the
   **Order** or **Conflicts** tab changes who wins without reinstalling.
-- **FOMOD installers** open their own steps, with pictures.
+- **Conflicts inside archives** (`.bsa`, `.ba2`, the `.pak` and `.utoc` of the Unreal Engine, and the `.pak` of Baldur's Gate 3, Kingdom Come and the RE Engine): which mod wins, and why.
+- **FOMOD installers** open their own steps, with pictures, and what you chose the last time is marked.
 - **Versions**: change to another version of a mod. Updating keeps the settings you edited.
-- See the files of a mod and turn single ones off; select several mods at once; put them in groups and
-  write notes.
+- See the files of a mod and turn single ones off; select several mods at once; put them in groups, one inside
+  another if you want, and write notes.
 - **Mod settings** tab: change the settings of BepInEx, MelonLoader and SMAPI mods, and other `.ini`
   files, without opening them.
 - After the game closes, the app says **which mods didn't load and why**, from the log of SMAPI, BepInEx or
   MelonLoader.
 - **The Witcher 3**: the scripts that several mods change are joined, without Script Merger. Mods made for another version
   of the game are pointed out as soon as they are installed.
-- **ELDEN RING** (experimental): the game starts with me3, and the tables, texts and events that several mods change are
+- **ELDEN RING**, **Nightreign** and **Armored Core VI** (experimental): the game starts with me3, and the tables, texts and events that several mods change are
   joined. Tables made for an older version of the game are brought up to date.
 - **Play once without mods** (the menu of the profile): they go off for that start, and come back when the game closes.
+- **When the game starts** (Tools tab): GameMode, MangoHud and Gamescope for each game, as the launch option to paste in Steam, and
+  one start with Proton's log, to find out why the game closes.
+- **OptiScaler, and newer versions of DLSS, FSR 4 and XeSS** (Tools tab), when the game's Proton knows them (GE-Proton,
+  Proton-CachyOS). Never in online games.
+- **Only its own files** (Tools tab, in "When the game starts"): the game and its mods run without seeing your documents, the
+  browser or your keys. For games in Proton, with bubblewrap. Experimental.
+- **ReShade** (Tools tab), with packs of effects.
 - **Find a broken mod**: half of the mods go off at a time, you say whether the problem is still there,
   and the app narrows it down to one. Then everything goes back as it was.
 - **Restore to vanilla** sends every mod the app installed, and the loader if the app installed it, to
@@ -114,17 +125,21 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
 
 - **Profiles**: several lists of mods for one game, each with its order and, if you want, its own
   settings and saves. The mods are on disk once.
-- **A profile in the applications menu**: an entry that opens the game with it. `linmods play <game> [profile]`
-  does the same.
+- **A profile in the applications menu**, or in the **Steam library** as a game of its own, for the game mode:
+  an entry that opens the game with it. `linmods play <game> [profile]` does the same.
+- **Compare** a profile with another, or with somebody else's code or file: what is missing, what is extra and what has another
+  version.
 - **Copies of the saves** every time the mods change, to go back to when a mod breaks one. Almost 10,000 games of
   Steam, with the places from [Ludusavi](https://github.com/mtkennerly/ludusavi-manifest) and PCGamingWiki.
 - **Share** a profile as a code or a file. Codes from r2modman and the Thunderstore app work here, and
   the ones made here work there.
+- **Follow a friend's list**, from the address of its file or a profile that Gale keeps in sync: the app says when it
+  changes, and shows what is new before bringing it.
 - **Nexus collections** the way their author made them: options, order, patches and plugins. Premium
   accounts install everything at once; free ones get the pages one at a time, because the Nexus asks
   for a click.
-- **Wabbajack** lists for Skyrim and Fallout, chosen from its gallery, without Mod Organizer. Merged patches are the exception,
-  and the app says so before downloading.
+- **Wabbajack** lists for Skyrim and Fallout, chosen from its gallery, without Mod Organizer. What the app
+  can't make is said before downloading.
 - **Import an r2modman profile** into the game folder, so the game runs modded straight from Steam.
 
 </details>
@@ -133,7 +148,7 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
 <summary><b>Skyrim, Fallout, Oblivion and Starfield</b></summary>
 
 - **Plugins** turned on with their mod, in load order, with the ones that need a missing file marked,
-  and sorted by LOOT's own library and lists.
+  and sorted by LOOT's own library and lists. What LOOT says about each one is beside it, and xEdit cleans the ones that need it.
 - **Script extenders** (SKSE, F4SE, NVSE and the others) start with the game, from Steam too, and loose
   textures work with no .ini to edit.
 - **Tools** tab: xEdit, DynDOLOD, BodySlide and others run in the game's prefix. The app downloads xEdit
@@ -148,9 +163,12 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
 - Icons, names, versions and authors, and a mark for where each mod came from.
 - **Update check** for the mods of the Nexus, Thunderstore, GameBanana and Hexium. On the Nexus it goes by the file you have, so a
   change of number on the page alone is not an update.
+- Warns when the page of an installed mod was removed or hidden on the Nexus.
 - **Missing dependencies**, with the pages to get them, or downloaded with the mod. Thunderstore's install by themselves.
 - **Turning off or removing** a mod that others need says which ones stop working, and which mods nobody needs any more.
 - Warns when a mod is installed twice, or was made for a different loader.
+- **Check the files of the mods** (Tools tab): which ones are gone or changed since they were installed.
+- Warns when an update of Skyrim, Fallout 4 or Starfield left the script extender, or one of its plugins, for another version.
 - Warns when Proton will ignore the mod loader and **fixes it in one click**, in the game's own prefix.
   Installs the Visual C++ runtime through protontricks when it is missing (Steam games).
 - Installs **MelonLoader** or **BepInEx** in Unity games.
@@ -163,8 +181,8 @@ The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profile
 - Dark and minimal, with the game art from your Steam library.
 - Optional colors from your wallpaper (wallust or pywal palette), updated live.
 - Works with a **controller**, a finger or the keyboard alone, and with screen readers. Full screen in
-  the Steam Deck's game mode.
-- English, Brazilian Portuguese and Spanish, following the system language
+  the Steam Deck's game mode, and [a plugin for Decky](decky/README.md) to change profiles and mods from its menu.
+- English, Brazilian Portuguese, Spanish, French and German, following the system language
   ([add yours](docs/translating.md)).
 
 <img src="docs/screenshots/wallust.png" alt="linmods with the colors of the wallpaper" width="720">
@@ -196,7 +214,7 @@ the pages come one after the other, already on the right file.
 ## Supported games
 
 Any game from Steam (native or Flatpak, every library folder), Heroic (Epic, GOG, Amazon,
-sideloaded), Lutris, Bottles or Faugus Launcher that has, or can get, one of:
+Zoom, Humble, itch.io, sideloaded), Lutris, Bottles or Faugus Launcher that has, or can get, one of:
 
 | Loader | Games | Install from the app |
 | --- | --- | --- |
@@ -209,8 +227,8 @@ Games without a loader work too when the app knows where their mods go:
 - **Skyrim** (and VR), **Enderal**, **Fallout** 3, New Vegas and 4 (and VR), **Morrowind**, **Oblivion** (and
   Remastered), **Starfield**
 - **Mount & Blade II: Bannerlord**, **Blade and Sorcery**, **7 Days to Die**, **No Man's Sky**, **Dragon
-  Age: Origins**, **Sekiro**, **Dark Souls III**
-- **Baldur's Gate 3**, **Elden Ring** and **Nightreign** (through [me3](https://github.com/garyttierney/me3),
+  Age: Origins**
+- **Baldur's Gate 3**, **Elden Ring**, **Nightreign**, **Sekiro** and **Dark Souls III** (through [me3](https://github.com/garyttierney/me3),
   experimental), **Cyberpunk 2077**, **The Witcher 3**, **Kingdom Come:
   Deliverance** I and II
 - **Resident Evil** 2, 3, 4, 7, Village and Requiem, **Monster Hunter** Rise, Wilds and World, **Devil
@@ -222,20 +240,25 @@ Games without a loader work too when the app knows where their mods go:
   **Jagged Alliance 3**, **Daggerfall Unity**
 - **Hades** and **Hades II** (mods with a `modfile.txt`, without Mod Importer; the ones for Hell2Modding come from
   Thunderstore, in the Browse tab)
-- **Titanfall 2** (with Northstar), **WEBFISHING** (GDWeave), **Resonite** (BepisLoader), **Voices of the Void**, **Astroneer**,
+- **Titanfall 2** (with Northstar), **WEBFISHING** (GDWeave), **Resonite** (BepisLoader), **Broforce** and **A Dance of Fire and Ice** (Unity Mod Manager),
+  **Scrap Mechanic** (Rivet), **MIO: Memories in Orbit**, **Voices of the Void**, **Astroneer**,
   **Goat Simulator 3**, **SOULCALIBUR VI**, **RV There Yet?**, **Panicore** and other Unreal Engine games of Thunderstore
 - **Balatro** and **Risk of Rain Returns** (also from Thunderstore), **Project Zomboid**, **Slay the Spire 2**, **RimWorld**, **The Sims** 3 and 4, **Celeste** (with
   Everest), **Factorio**, **Cities: Skylines**, **Kerbal Space Program**, **Starbound**, **Kenshi**, **BATTLETECH**,
-  **Darkest Dungeon**, **Planet Zoo**, **My Summer Car** and **My Winter Car**, **Lobotomy Corporation**
+  **Darkest Dungeon**, **Planet Zoo**, **Satisfactory**, **Hollow Knight**, **Beat Saber**, **Geometry Dash** (Geode), **tModLoader** (Terraria, with the mods of the Workshop), **Fields of Mistria**, **My Summer Car** and **My Winter Car**, **Lobotomy Corporation**
+- **Stellaris**, **Crusader Kings III**, **Hearts of Iron IV**, **Europa Universalis IV**, **Victoria 3** and **Imperator: Rome**
 - **Grand Theft Auto** IV and V (ScriptHookV, ASI, .NET scripts and `mods`; what goes inside an `.rpf` needs OpenIV),
   **Red Dead Redemption**
 - **Helldivers 2** (patches are numbered by the app), **Armored Core VI** (with me3), **Dark Souls** Prepare to Die,
   Remastered and II, **Resident Evil** 5 and 6, **Dragon's Dogma**, **NieR:Automata**, **Granblue Fantasy: Relink**
   (with Reloaded-II), **Final Fantasy XV**
 - **God of War**, **Ghost of Tsushima**, **Horizon Zero Dawn**, **Batman: Arkham Knight**, **Dying Light** 1 and 2,
-  **Prey**, **State of Decay** 1 and 2, **Crimson Desert** (`.asi` mods), **inZOI**
+  **Prey**, **State of Decay** 1 and 2, **Crimson Desert** (`.asi` mods), **inZOI**, **theHunter: Call of the Wild**, **Neverwinter Nights 2**, **X Rebirth**, **Nioh 2**,
+  **Avatar: Frontiers of Pandora**, **Horizon Forbidden West**, the first three **Mass Effect** (2007, 2010 and 2012), **Zoo Tycoon 2**
 - **STAR WARS Jedi** Fallen Order and Survivor, **Ace Combat 7**, **Kingdom Hearts III**, **Code Vein**, **Sifu**,
   **Lies of P**, **WUCHANG**, **MechWarrior 5**, **DRAGON BALL** Z: Kakarot and Sparking! ZERO
+- **Diablo II: Resurrected** (one mod at a time, or many with D2RMM), **Assassin's Creed** Origins, Odyssey and Valhalla (with
+  Forger), **XCOM: Enemy Unknown**
 - **The Witcher** 1 and 2, **Knights of the Old Republic** I and II, **Dragon Age II**, **Vampire: Bloodlines**, **Divinity:
   Original Sin 2**, **Pillars of Eternity II**, **Grim Dawn**, **XCOM 2** (War of the Chosen), **X4**, **Anno 1800**,
   **Jurassic World Evolution** 1 to 3, **Mount & Blade: Warband**, **Total War** WARHAMMER III, THREE KINGDOMS and ATTILA
@@ -243,13 +266,15 @@ Games without a loader work too when the app knows where their mods go:
   **Halo: The Master Chief Collection**, **Borderlands** 3 and 4, **Space Marine 2**, **Civilization VI**, **Teardown**,
   **Derail Valley**, **Railroader**
 - **Far Cry** 3 and 4, **Watch_Dogs** 1 and 2, **Assassin's Creed IV**, **Mafia II**, **Bully**, **GTA: The Trilogy**,
-  **Yakuza 0**, **Days Gone**, **The Last of Us Part II**, **God of War Ragnarök**, **CONTROL**, **Dishonored**,
+  **Days Gone**, **The Last of Us Part II**, **God of War Ragnarök**, **CONTROL**, **Dishonored**,
   **Shadow of War**, **Atomic Heart**
+- **Yakuza** 0, 3 to 6, Kiwami 1 to 3 and Like a Dragon (the versions of 2025 too), **Judgment** and **Lost Judgment**, **Like a Dragon** Gaiden, Infinite Wealth
+  and Pirate Yakuza in Hawaii (with Shin Ryu Mod Manager, which the app gets and runs)
 - **Batman** Arkham Asylum, City and Origins, **Gotham Knights**, **Midnight Suns**, **Mortal Kombat 1**, **JoJo's Bizarre
   Adventure: All-Star Battle R**, **NARUTO** Storm 4 and Storm Connections, **METAL GEAR RISING**
 - **Silent Hill 2** and **f**, **Resident Evil** HD Remaster and 4 (2005), **Onimusha: Way of the Sword**, **Tomb Raider**
   (2013) and I-III Remastered
-- **Final Fantasy** X/X-2, XII and XVI, **Dragon Quest XI S**, **Tales of Arise**, **Bloodstained**
+- **Final Fantasy** X/X-2, XII, XIII (the three of them; most mods need Nova Chrysalia) and XVI, **Dragon Quest XI S**, **Tales of Arise**, **Bloodstained**
 - **The Outer Worlds** 1 and 2, **Avowed**, **Pillars of Eternity**, **GreedFall**, **Divinity: Original Sin**, **Gothic 1
   Remake**, **The Blood of Dawnwalker**, **REMNANT II**
 - **Manor Lords**, **Subnautica 2**, **Coral Island**, **Abiotic Factor**, **Bellwright**, **Half Sword**, **Windrose**,
@@ -283,6 +308,8 @@ What the app writes, keeps and undoes is in [docs/how-it-works.md](docs/how-it-w
 
 The releases page also has the program alone (`linmods-x86_64`). Both need glibc 2.35 or newer (Ubuntu 22.04, Debian 12,
 Fedora 36, Arch) and update themselves.
+
+With Nix, `nix run github:LinCastr/linmods` starts it, and `nix profile install github:LinCastr/linmods` keeps it.
 
 On Arch, [packaging/aur/PKGBUILD](packaging/aur/PKGBUILD) builds a package with `makepkg -si`. To build
 it yourself anywhere, with Rust and the headers of dbus and fontconfig:
@@ -326,7 +353,7 @@ The app is young. Most games were tested with made-up mods, so a report from a r
 [Amethyst Mod Manager](https://github.com/ChrisDKN/Amethyst-Mod-Manager) was a great
 reference for how the Nexus links and loaders behave on Linux. Plugins are read and sorted by
 [libloot](https://github.com/loot/libloot) and libloadorder, with the lists of the
-[LOOT](https://loot.github.io) team. The tables of ELDEN RING are joined after the way of
+[LOOT](https://loot.github.io) team. The tables of ELDEN RING, Nightreign and Armored Core VI are joined after the way of
 [Smithbox](https://github.com/vawser/Smithbox), with its definitions, its list of what changed in each version of the
 game and its keys of the archives (GPL-3.0). The formats of the game's files were learned from
 [SoulsFormats](https://github.com/JKAnderson/SoulsFormats) and [fstools-rs](https://github.com/soulsmods/fstools-rs),

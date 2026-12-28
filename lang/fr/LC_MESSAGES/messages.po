@@ -1,0 +1,2905 @@
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "to play with {}, put this in the game's launch options on Steam: {}"
+msgstr "pour jouer avec {}, mettez ceci dans les options de lancement du jeu sur Steam : {}"
+
+msgid "open {game} once so it writes its settings; from then on, Play here starts it with {name}"
+msgstr "ouvrez {game} une fois pour qu'il écrive ses réglages ; ensuite, Jouer le lancera ici avec {name}"
+
+msgid "close {} first"
+msgstr "fermez d'abord {}"
+
+msgid "opening {}"
+msgstr "ouverture de {}"
+
+msgid "saving {}"
+msgstr "enregistrement de {}"
+
+msgid "{} has no {LIST}"
+msgstr "{} n'a pas de {LIST}"
+
+msgid "couldn't reach the Nexus"
+msgstr "Nexus n'a pas répondu"
+
+msgid "couldn't reach Thunderstore"
+msgstr "Thunderstore n'a pas répondu"
+
+msgid "collection not found on the Nexus"
+msgstr "collection introuvable sur Nexus"
+
+msgid "the archive has no collection.json"
+msgstr "l'archive n'a pas de collection.json"
+
+msgid "options of 1 installer"
+msgstr "options d'un installateur"
+
+msgid "options of {chosen} installers"
+msgstr "options de {chosen} installateurs"
+
+msgid "which mod wins"
+msgstr "quel mod l'emporte"
+
+msgid "1 patch"
+msgstr "1 correctif"
+
+msgid "{patches} patches"
+msgstr "{patches} correctifs"
+
+msgid "the plugins"
+msgstr "les plugins"
+
+msgid "The author's choices go along: {}."
+msgstr "Les choix de l'auteur viennent avec : {}."
+
+msgid "the collection's patch wasn't applied: {err:#}"
+msgstr "le correctif de la collection n'a pas été appliqué : {err:#}"
+
+msgid "the mod doesn't have it"
+msgstr "le mod ne l'a pas"
+
+msgid "it isn't the version the patch is for"
+msgstr "ce n'est pas la version pour laquelle le correctif est fait"
+
+msgid "{} is complete."
+msgstr "{} est complète."
+
+msgid "Installing {} ({}/{})…"
+msgstr "Installation de {} ({}/{})…"
+
+msgid "Applying the author's choices…"
+msgstr "Application des choix de l'auteur…"
+
+msgid "not in the archive"
+msgstr "absent de l'archive"
+
+msgid "order of the mods"
+msgstr "ordre des mods"
+
+msgid "record"
+msgstr "registre"
+
+msgid "{d:?} has to be a path inside the game folder"
+msgstr "{d:?} doit être un chemin dans le dossier du jeu"
+
+msgid "{p:?} has to be a path inside the user's folder"
+msgstr "{p:?} doit être un chemin dans le dossier de l'utilisateur"
+
+msgid "invalid `launch`: {}"
+msgstr "`launch` invalide : {}"
+
+msgid "invalid Nexus name: {n:?}"
+msgstr "nom Nexus invalide : {n:?}"
+
+msgid "{} isn't an Unreal Engine game"
+msgstr "{} n'est pas un jeu Unreal Engine"
+
+msgid "creating {}"
+msgstr "création de {}"
+
+msgid "moving {} to {}"
+msgstr "déplacement de {} vers {}"
+
+msgid "copying to {}"
+msgstr "copie vers {}"
+
+msgid "path of the program"
+msgstr "chemin du programme"
+
+msgid "the program path has characters a desktop entry can't hold: {exe}"
+msgstr "le chemin du programme a des caractères qu'une entrée de menu n'accepte pas : {exe}"
+
+msgid "xdg-mime failed (is the xdg-utils package installed?)"
+msgstr "xdg-mime a échoué (le paquet xdg-utils est-il installé ?)"
+
+msgid "the Nexus API key is missing: see Settings"
+msgstr "la clé API de Nexus manque : voir les Paramètres"
+
+msgid "the app can't write in {}"
+msgstr "l'application ne peut pas écrire dans {}"
+
+msgid "the download was stopped"
+msgstr "le téléchargement a été arrêté"
+
+msgid "couldn't download the file"
+msgstr "le fichier n'a pas pu être téléchargé"
+
+msgid "the connection dropped"
+msgstr "la connexion a été coupée"
+
+msgid "the file arrived damaged; download it again"
+msgstr "le fichier est arrivé abîmé ; téléchargez-le à nouveau"
+
+msgid "mod not found: {id}"
+msgstr "mod introuvable : {id}"
+
+msgid "enable the mod first"
+msgstr "activez d'abord le mod"
+
+msgid "this mod has no file {rel}"
+msgstr "ce mod n'a pas de fichier {rel}"
+
+msgid "this file is the mod itself: turn the mod off instead"
+msgstr "ce fichier est le mod lui-même : désactivez plutôt le mod"
+
+msgid "the file is on, but the plugin is off: {e:#}"
+msgstr "le fichier est actif, mais le plugin est désactivé : {e:#}"
+
+msgid "{rel} is not there any more"
+msgstr "{rel} n'est plus là"
+
+msgid "What to install"
+msgstr "Que faut-il installer"
+
+msgid "reading the mod's installer"
+msgstr "lecture de l'installateur du mod"
+
+msgid "the installer has no option {g}={o}"
+msgstr "l'installateur n'a pas d'option {g}={o}"
+
+msgid "the installer asks for {}, which is not in the archive"
+msgstr "l'installateur demande {}, qui n'est pas dans l'archive"
+
+msgid "the installer has a path outside the mod: {p}"
+msgstr "l'installateur a un chemin hors du mod : {p}"
+
+msgid "this mod asks what to install"
+msgstr "ce mod demande ce qu'il faut installer"
+
+msgid "Game folder"
+msgstr "Dossier du jeu"
+
+msgid "{dir} folder"
+msgstr "Dossier {dir}"
+
+msgid "{} is not installed: mods won't load."
+msgstr "{} n'est pas installé : les mods ne se chargeront pas."
+
+msgid "Proton will ignore {}: mods won't load."
+msgstr "Proton va ignorer {} : les mods ne se chargeront pas."
+
+msgid "The game starts without {name}: the mods that need it won't work."
+msgstr "Le jeu démarre sans {name} : les mods qui en ont besoin ne marcheront pas."
+
+msgid "The game starts without {name}: it needs a launch option on Steam."
+msgstr "Le jeu démarre sans {name} : il faut une option de lancement sur Steam."
+
+msgid "1 file"
+msgstr "1 fichier"
+
+msgid "{} files"
+msgstr "{} fichiers"
+
+msgid "{} of {total}"
+msgstr "{} sur {total}"
+
+msgid "1 mod · {on} enabled"
+msgstr "1 mod · {on} actif"
+
+msgid "{total} mods · {on} enabled"
+msgstr "{total} mods · {on} actifs"
+
+msgid "Checking for updates…"
+msgstr "Recherche de mises à jour…"
+
+msgid "Revision {n} of {} is out: profile menu › Collections."
+msgstr "La révision {n} de {} est sortie : menu du profil › Collections."
+
+msgid "All {total} mods with a site link are up to date."
+msgstr "Les {total} mods liés à un site sont tous à jour."
+
+msgid "Status"
+msgstr "État"
+
+msgid "Enabled"
+msgstr "Activé"
+
+msgid "Disabled"
+msgstr "Désactivé"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "Author"
+msgstr "Auteur"
+
+msgid "Description"
+msgstr "Description"
+
+msgid "Size"
+msgstr "Taille"
+
+msgid "{} in {files} files"
+msgstr "{} dans {files} fichiers"
+
+msgid "Location"
+msgstr "Emplacement"
+
+msgid "Installed on"
+msgstr "Installé le"
+
+msgid "From file"
+msgstr "À partir du fichier"
+
+msgid "Also installed"
+msgstr "A aussi installé"
+
+msgid "{} not installed"
+msgstr "{} n'est pas installé"
+
+msgid "now"
+msgstr "à l'instant"
+
+msgid "{} min ago"
+msgstr "il y a {} min"
+
+msgid "{} h ago"
+msgstr "il y a {} h"
+
+msgid "{} days ago"
+msgstr "il y a {} jours"
+
+msgid "Nexus link: {e:#}"
+msgstr "Lien Nexus : {e:#}"
+
+msgid "The link is for \"{}\", which is not among the detected games with a mod loader."
+msgstr "Le lien est pour « {} », qui n'est pas parmi les jeux trouvés avec un chargeur de mods."
+
+msgid "Mod not installed"
+msgstr "Mod non installé"
+
+msgid "Installed in {game_name}"
+msgstr "Installé dans {game_name}"
+
+msgid "Download failed: {e:#}"
+msgstr "Le téléchargement a échoué : {e:#}"
+
+msgid "Installing…"
+msgstr "Installation…"
+
+msgid "{} installed, but {w}"
+msgstr "{} est installé, mais {w}"
+
+msgid "Installed: {}"
+msgstr "Installé : {}"
+
+msgid "It replaces files of other mods: choose in the window."
+msgstr "Il remplace des fichiers d'autres mods : choisissez dans la fenêtre."
+
+msgid "It asks what to install: choose in the window."
+msgstr "Il demande ce qu'il faut installer : choisissez dans la fenêtre."
+
+msgid "{}: {e:#} (the file was kept in {})"
+msgstr "{} : {e:#} (le fichier a été gardé dans {})"
+
+msgid "Thunderstore link: {e:#}"
+msgstr "Lien Thunderstore : {e:#}"
+
+msgid "{} is not for any of the detected games with BepInEx or MelonLoader."
+msgstr "{} n'est pour aucun des jeux trouvés avec BepInEx ou MelonLoader."
+
+msgid "Installing {step}…"
+msgstr "Installation de {step}…"
+
+msgid "Installed in {game_name}: {} (+{deps} dependencies)"
+msgstr "Installé dans {game_name} : {} (+{deps} dépendances)"
+
+msgid "Installed in {game_name}: {}"
+msgstr "Installé dans {game_name} : {}"
+
+msgid "{msg}, but {w}"
+msgstr "{msg}, mais {w}"
+
+msgid "Nothing to install: only loader packs."
+msgstr "Rien à installer : seulement des paquets de chargeurs."
+
+msgid "{}: {e:#}"
+msgstr "{} : {e:#}"
+
+msgid "It needs {}, which is not installed. Look for it on the mod's page."
+msgstr "Il a besoin de {}, qui n'est pas installé. Cherchez-le sur la page du mod."
+
+msgid "It needs {}, which is not installed. Open the download pages? On each one, click \"Mod Manager Download\"."
+msgstr "Il a besoin de {}, qui n'est pas installé. Ouvrir les pages de téléchargement ? Sur chacune, cliquez sur « Mod Manager Download »."
+
+msgid "{mod_name}: {text}"
+msgstr "{mod_name} : {text}"
+
+msgid "{mod_name} needs other mods"
+msgstr "{mod_name} a besoin d'autres mods"
+
+msgid "Open download pages"
+msgstr "Ouvrir les pages de téléchargement"
+
+msgid "Updating {step}…"
+msgstr "Mise à jour de {step}…"
+
+msgid "1 mod updated."
+msgstr "1 mod mis à jour."
+
+msgid "{done} mods updated."
+msgstr "{done} mods mis à jour."
+
+msgid "{done} updated; failed: {}"
+msgstr "{done} mis à jour ; échecs : {}"
+
+msgid "\"{name}\" from the Nexus is also installed: keep only one"
+msgstr "« {name} » de Nexus est aussi installé : n'en gardez qu'un"
+
+msgid "\"{name}\" from Thunderstore is also installed: keep only one"
+msgstr "« {name} » de Thunderstore est aussi installé : n'en gardez qu'un"
+
+msgid "\"{name}\" is also installed: keep only one"
+msgstr "« {name} » est aussi installé : n'en gardez qu'un"
+
+msgid "No key saved. Without it the website button can't download."
+msgstr "Aucune clé enregistrée. Sans elle, le bouton du site ne peut pas télécharger."
+
+msgid "A key is saved, but it didn't work: {e:#}"
+msgstr "Une clé est enregistrée, mais elle n'a pas marché : {e:#}"
+
+msgid "{}. Key saved {place}."
+msgstr "{}. Clé enregistrée {place}."
+
+msgid "The key works, but it couldn't be saved: {e:#}"
+msgstr "La clé marche, mais elle n'a pas pu être enregistrée : {e:#}"
+
+msgid "Key not accepted: {e:#}"
+msgstr "Clé refusée : {e:#}"
+
+msgid "Signed in as {name} · premium account"
+msgstr "Connecté en tant que {name} · compte premium"
+
+msgid "Signed in as {name} · free account"
+msgstr "Connecté en tant que {name} · compte gratuit"
+
+msgid "Open a game before dropping the file."
+msgstr "Ouvrez un jeu avant de déposer le fichier."
+
+msgid "{}: not a .zip, .7z or .rar file."
+msgstr "{} : ce n'est pas un fichier .zip, .7z ou .rar."
+
+msgid "Installing in {}…"
+msgstr "Installation dans {}…"
+
+msgid "{} is in the list now."
+msgstr "{} est maintenant dans la liste."
+
+msgid "This doesn't look like a Unity game: the loader won't work with it."
+msgstr "Ça ne ressemble pas à un jeu Unity : le chargeur ne marchera pas avec."
+
+msgid "Downloading {}…"
+msgstr "Téléchargement de {}…"
+
+msgid "Downloading {label}… {step}%"
+msgstr "Téléchargement de {label}… {step} %"
+
+msgid "Downloading {label}… {step} MB"
+msgstr "Téléchargement de {label}… {step} Mo"
+
+msgid "{label} installed. Start the game once so it can finish setting itself up."
+msgstr "{label} est installé. Démarrez le jeu une fois pour qu'il finisse de se préparer."
+
+msgid "Couldn't install {label}: {e:#}"
+msgstr "{label} n'a pas pu être installé : {e:#}"
+
+msgid "1 mod"
+msgstr "1 mod"
+
+msgid "{n} mods"
+msgstr "{n} mods"
+
+msgid "{} mods imported into {} from r2modman."
+msgstr "{} mods importés dans {} depuis r2modman."
+
+msgid " BepInEx was installed too."
+msgstr " BepInEx a été installé aussi."
+
+msgid "Import failed: {e:#}"
+msgstr "L'importation a échoué : {e:#}"
+
+msgid "Profile not found."
+msgstr "Profil introuvable."
+
+msgid "Choose the mod files"
+msgstr "Choisissez les fichiers des mods"
+
+msgid "Mod archives"
+msgstr "Archives de mods"
+
+msgid "{name} installed, but {w}"
+msgstr "{name} est installé, mais {w}"
+
+msgid "Failed — {}"
+msgstr "Échec — {}"
+
+msgid "{} mods installed"
+msgstr "{} mods installés"
+
+msgid "Accept in the page that opened in your browser."
+msgstr "Acceptez sur la page qui s'est ouverte dans votre navigateur."
+
+msgid "Not signed in: {e:#}"
+msgstr "Non connecté : {e:#}"
+
+msgid "Key deleted."
+msgstr "Clé supprimée."
+
+msgid "Done: the Nexus and Thunderstore download buttons now open here."
+msgstr "C'est fait : les boutons de téléchargement de Nexus et de Thunderstore s'ouvrent maintenant ici."
+
+msgid "Couldn't register: {e:#}"
+msgstr "L'enregistrement a échoué : {e:#}"
+
+msgid "{name}: not found on the Nexus; look for it on the mod's page."
+msgstr "{name} : introuvable sur Nexus ; cherchez-le sur la page du mod."
+
+msgid "Copied. Look it over before you post it."
+msgstr "Copié. Relisez-le avant de le publier."
+
+msgid "Couldn't copy (wl-copy or xclip is missing). In a terminal, use: linmods diagnose"
+msgstr "Copie impossible (il manque wl-copy ou xclip). Dans un terminal, utilisez : linmods diagnose"
+
+msgid "1 mod has a new version."
+msgstr "1 mod a une nouvelle version."
+
+msgid "{n} mods have a new version."
+msgstr "{n} mods ont une nouvelle version."
+
+msgid "{name} now wins over {over}."
+msgstr "{name} l'emporte maintenant sur {over}."
+
+msgid "Done: {} will load the next time you open {}."
+msgstr "C'est fait : {} se chargera la prochaine fois que vous ouvrirez {}."
+
+msgid "Not fixed: {e:#}."
+msgstr "Non corrigé : {e:#}."
+
+msgid "Not fixed: {e:#}. Or copy the option and paste it in Steam → Properties → Launch options."
+msgstr "Non corrigé : {e:#}. Ou copiez l'option et collez-la dans Steam → Propriétés → Options de lancement."
+
+msgid "Installing the Visual C++ runtime, this takes a few minutes…"
+msgstr "Installation de Visual C++, ça prend quelques minutes…"
+
+msgid "Visual C++ installed in {}."
+msgstr "Visual C++ est installé dans {}."
+
+msgid "Visual C++ not installed: {e:#}"
+msgstr "Visual C++ n'a pas été installé : {e:#}"
+
+msgid "Copied. Paste it in the game's launch options and restart the game."
+msgstr "Copié. Collez-le dans les options de lancement du jeu et redémarrez le jeu."
+
+msgid "Couldn't copy (wl-copy or xclip is missing). Use: {}"
+msgstr "Copie impossible (il manque wl-copy ou xclip). Utilisez : {}"
+
+msgid "Similar to \"{name}\", installed from the Nexus"
+msgstr "Proche de « {name} », installé depuis Nexus"
+
+msgid "Similar to \"{name}\", installed from Thunderstore"
+msgstr "Proche de « {name} », installé depuis Thunderstore"
+
+msgid "Similar to \"{name}\", already installed"
+msgstr "Proche de « {name} », déjà installé"
+
+msgid "Also installs {n}: {}"
+msgstr "Installe aussi {n} : {}"
+
+msgid "Search failed: {err}"
+msgstr "La recherche a échoué : {err}"
+
+msgid "Nothing found."
+msgstr "Rien trouvé."
+
+msgid "{note}. Download it anyway?"
+msgstr "{note}. Télécharger quand même ?"
+
+msgid "On the page, click \"Mod Manager Download\": the mod comes back here and installs."
+msgstr "Sur la page, cliquez sur « Mod Manager Download » : le mod revient ici et s'installe."
+
+msgid "Install"
+msgstr "Installer"
+
+msgid "Installing {}…"
+msgstr "Installation de {}…"
+
+msgid "{} of {}"
+msgstr "{} sur {}"
+
+msgid "Waiting"
+msgstr "En attente"
+
+msgid "Paused · {so_far}"
+msgstr "En pause · {so_far}"
+
+msgid "{} · installed"
+msgstr "{} · installé"
+
+msgid "{} · not installed"
+msgstr "{} · non installé"
+
+msgid "Downloading {}… {}"
+msgstr "Téléchargement de {}… {}"
+
+msgid "{} is not among the detected games."
+msgstr "{} n'est pas parmi les jeux trouvés."
+
+msgid "The site's link expired. Click the download button on the page that opened, and it continues here."
+msgstr "Le lien du site a expiré. Cliquez sur le bouton de téléchargement de la page qui s'est ouverte, et la suite se fait ici."
+
+msgid "{} freed."
+msgstr "{} libérés."
+
+msgid "Choose the folder for downloads"
+msgstr "Choisissez le dossier des téléchargements"
+
+msgid "{by} replaces it"
+msgstr "{by} le remplace"
+
+msgid "To turn single files off, the mod has to be on and installed by the app."
+msgstr "Pour désactiver des fichiers un par un, le mod doit être actif et installé par l'application."
+
+msgid "A file that is off stays off when the mod is updated."
+msgstr "Un fichier désactivé le reste quand le mod est mis à jour."
+
+msgid "choose one"
+msgstr "choisissez-en un"
+
+msgid "one or none"
+msgstr "un ou aucun"
+
+msgid "at least one"
+msgstr "au moins un"
+
+msgid "required"
+msgstr "obligatoire"
+
+msgid "recommended"
+msgstr "conseillé"
+
+msgid "not available"
+msgstr "indisponible"
+
+msgid "Import a list of mods into {}"
+msgstr "Importer une liste de mods dans {}"
+
+msgid "Import"
+msgstr "Importer"
+
+msgid "Reading the profile…"
+msgstr "Lecture du profil…"
+
+msgid "Reading the list…"
+msgstr "Lecture de la liste…"
+
+msgid "{} is installed, in a profile of its own."
+msgstr "{} est installée, dans un profil à elle."
+
+msgid "{} is installed, but:\n{}"
+msgstr "{} est installée, mais :\n{}"
+
+msgid "In a new profile"
+msgstr "Dans un nouveau profil"
+
+msgid "In {}"
+msgstr "Dans {}"
+
+msgid "The collection is for \"{}\", which is not among the detected games."
+msgstr "La collection est pour « {} », qui n'est pas parmi les jeux trouvés."
+
+msgid "Reading the collection…"
+msgstr "Lecture de la collection…"
+
+msgid "{} mods that this revision doesn't have will be turned off."
+msgstr "{} mods que cette révision n'a pas seront désactivés."
+
+msgid "The author's choices (options, order, patches) couldn't be read, so only the mods would be installed: {e:#}"
+msgstr "Les choix de l'auteur (options, ordre, correctifs) n'ont pas pu être lus, donc seuls les mods seraient installés : {e:#}"
+
+msgid "Collection: {e:#}"
+msgstr "Collection : {e:#}"
+
+msgid "{missing} mods to download"
+msgstr "{missing} mods à télécharger"
+
+msgid ", {there} already installed"
+msgstr ", {there} déjà installés"
+
+msgid ", {optional} optional left out"
+msgstr ", {optional} facultatifs laissés de côté"
+
+msgid " Not on the Nexus, so you have to get them yourself: {}."
+msgstr " Absents de Nexus, à trouver vous-même : {}."
+
+msgid "With a free account the Nexus asks for a click on each file. The pages open one at a time: click \"Slow download\", and the next one opens when the mod arrives here."
+msgstr "Avec un compte gratuit, Nexus demande un clic pour chaque fichier. Les pages s'ouvrent une par une : cliquez sur « Slow download », et la suivante s'ouvre quand le mod arrive ici."
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid " and their settings"
+msgstr " et leurs réglages"
+
+msgid " Get these yourself: {}."
+msgstr " À trouver vous-même : {}."
+
+msgid "The ones from the Nexus are downloaded with your account; with a free one, their pages open one at a time."
+msgstr "Ceux de Nexus sont téléchargés avec votre compte ; avec un compte gratuit, leurs pages s'ouvrent une par une."
+
+msgid "Use them"
+msgstr "Les utiliser"
+
+msgid "Open the first page"
+msgstr "Ouvrir la première page"
+
+msgid "{}: every mod is on."
+msgstr "{} : tous les mods sont actifs."
+
+msgid "revision {}"
+msgstr "révision {}"
+
+msgid " · not finished"
+msgstr " · pas terminée"
+
+msgid "Update or finish which collection?"
+msgstr "Quelle collection mettre à jour ou terminer ?"
+
+msgid "{}: {} of {total} mods installed"
+msgstr "{} : {} mods sur {total} installés"
+
+msgid ", {} waiting for your answer"
+msgstr ", {} attendent votre réponse"
+
+msgid "Not installed: {}"
+msgstr "Non installés : {}"
+
+msgid "{on} of {}"
+msgstr "{on} sur {}"
+
+msgid "New group"
+msgstr "Nouveau groupe"
+
+msgid "Create"
+msgstr "Créer"
+
+msgid "New group…"
+msgstr "Nouveau groupe…"
+
+msgid "No group"
+msgstr "Aucun groupe"
+
+msgid "Group of the mod"
+msgstr "Groupe du mod"
+
+msgid "Group of {} mods"
+msgstr "Groupe de {} mods"
+
+msgid "Note on {name}"
+msgstr "Note sur {name}"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Rename the group"
+msgstr "Renommer le groupe"
+
+msgid "Rename"
+msgstr "Renommer"
+
+msgid "over {}"
+msgstr "au-dessus de {}"
+
+msgid "under {}"
+msgstr "sous {}"
+
+msgid "{name} can't go there: {e:#}"
+msgstr "{name} ne peut pas aller là : {e:#}"
+
+msgid "Sorting the plugins…"
+msgstr "Tri des plugins…"
+
+msgid "The plugins are already in LOOT's order."
+msgstr "Les plugins sont déjà dans l'ordre de LOOT."
+
+msgid "Sorted: {n} plugins changed place."
+msgstr "Trié : {n} plugins ont changé de place."
+
+msgid "Not sorted: {e:#}"
+msgstr "Non trié : {e:#}"
+
+msgid "The mods stay installed once; each profile keeps which ones are on. Their settings and your saves are the same in all of them, until you give a profile its own in this menu."
+msgstr "Les mods ne sont installés qu'une fois ; chaque profil retient lesquels sont actifs. Leurs réglages et vos sauvegardes sont les mêmes dans tous, jusqu'à ce que vous en donniez à un profil dans ce menu."
+
+msgid "New profile"
+msgstr "Nouveau profil"
+
+msgid "With the mods that are on"
+msgstr "Avec les mods actifs"
+
+msgid "Empty"
+msgstr "Vide"
+
+msgid "The list of the mods that are on, for another person to import."
+msgstr "La liste des mods actifs, pour que quelqu'un d'autre l'importe."
+
+msgid " A code is kept by Thunderstore, and works in r2modman too; whoever has it can see the settings that go along."
+msgstr " Un code est gardé par Thunderstore et marche aussi dans r2modman ; qui l'a peut voir les réglages qui vont avec."
+
+msgid "Share the profile {}"
+msgstr "Partager le profil {}"
+
+msgid "Share"
+msgstr "Partager"
+
+msgid "Save to a file"
+msgstr "Enregistrer dans un fichier"
+
+msgid "Code"
+msgstr "Code"
+
+msgid "Code without settings"
+msgstr "Code sans les réglages"
+
+msgid "File"
+msgstr "Fichier"
+
+msgid "Turn on in {} the mods of…"
+msgstr "Activer dans {} les mods de…"
+
+msgid "Rename the profile"
+msgstr "Renommer le profil"
+
+msgid "Its mods stay installed. The game goes to the profile {}."
+msgstr "Ses mods restent installés. Le jeu passe au profil {}."
+
+msgid "Delete the profile {}?"
+msgstr "Supprimer le profil {} ?"
+
+msgid "Delete"
+msgstr "Supprimer"
+
+msgid "Settings only for {name}?"
+msgstr "Des réglages rien que pour {name} ?"
+
+msgid "They start as a copy of the ones in use. Changes made in this profile stay in it."
+msgstr "Ils commencent par une copie de ceux utilisés. Les changements faits dans ce profil y restent."
+
+msgid "Use its own"
+msgstr "Utiliser les siens"
+
+msgid "Saves only for {name}?"
+msgstr "Des sauvegardes rien que pour {name} ?"
+
+msgid "They start as a copy of the ones in use. Turn off the Steam Cloud for this game first (Properties › General in Steam), or it will mix the saves of the profiles."
+msgstr "Elles commencent par une copie de celles utilisées. Désactivez d'abord le Steam Cloud pour ce jeu (Propriétés › Général dans Steam), sinon il mélangera les sauvegardes des profils."
+
+msgid "Go back to the shared settings?"
+msgstr "Revenir aux réglages communs ?"
+
+msgid "The settings that only {name} has go to the trash."
+msgstr "Les réglages que seul {name} possède vont à la corbeille."
+
+msgid "Go back"
+msgstr "Revenir"
+
+msgid "Go back to the shared saves?"
+msgstr "Revenir aux sauvegardes communes ?"
+
+msgid "The saves that only {name} has go to the trash."
+msgstr "Les sauvegardes que seul {name} possède vont à la corbeille."
+
+msgid "Preparing the profile…"
+msgstr "Préparation du profil…"
+
+msgid "Save the profile"
+msgstr "Enregistrer le profil"
+
+msgid "Saved: {}"
+msgstr "Enregistré : {}"
+
+msgid "Code copied: {code}"
+msgstr "Code copié : {code}"
+
+msgid "Code: {code}"
+msgstr "Code : {code}"
+
+msgid ". Left out, the app doesn't know where they came from: {}"
+msgstr ". Laissés de côté, l'application ne sait pas d'où ils viennent : {}"
+
+msgid "Not shared: {e:#}"
+msgstr "Non partagé : {e:#}"
+
+msgid "Changing the profile…"
+msgstr "Changement de profil…"
+
+msgid "Profile in use: {}"
+msgstr "Profil utilisé : {}"
+
+msgid "Profile in use: {}, but {w}"
+msgstr "Profil utilisé : {}, mais {w}"
+
+msgid "The profile didn't change: {e:#}"
+msgstr "Le profil n'a pas changé : {e:#}"
+
+msgid "Not renamed: {e:#}"
+msgstr "Non renommé : {e:#}"
+
+msgid "It is also on in: {}. To keep it there, turn it off here instead."
+msgstr "Il est aussi actif dans : {}. Pour l'y garder, désactivez-le plutôt ici."
+
+msgid "Move to trash"
+msgstr "Mettre à la corbeille"
+
+msgid "{name} was moved to the trash."
+msgstr "{name} a été mis à la corbeille."
+
+msgid "and {} more"
+msgstr "et {} de plus"
+
+msgid "Not installed: it would replace files of other mods. Install it again to choose.\n{files}"
+msgstr "Non installé : il remplacerait des fichiers d'autres mods. Installez-le à nouveau pour choisir.\n{files}"
+
+msgid "These files belong to other mods:\n\n{files}\n\nThe current copies are kept and come back if you remove the new mod."
+msgstr "Ces fichiers appartiennent à d'autres mods :\n\n{files}\n\nLes copies actuelles sont gardées et reviennent si vous supprimez le nouveau mod."
+
+msgid "Replace files of other mods?"
+msgstr "Remplacer des fichiers d'autres mods ?"
+
+msgid "Replace"
+msgstr "Remplacer"
+
+msgid "The app hasn't installed anything in {}."
+msgstr "L'application n'a rien installé dans {}."
+
+msgid "To the trash: {mods} and {}, with their settings. Mods you installed by hand stay."
+msgstr "À la corbeille : {mods} et {}, avec leurs réglages. Les mods installés à la main restent."
+
+msgid "To the trash: {mods}. Mods you installed by hand stay, and so does {}: the app has no record of installing it."
+msgstr "À la corbeille : {mods}. Les mods installés à la main restent, et {} aussi : l'application n'a pas de trace de son installation."
+
+msgid " The {made} files that the mods created while you played go too."
+msgstr " Les {made} fichiers que les mods ont créés pendant que vous jouiez partent aussi."
+
+msgid "Restore {} to vanilla?"
+msgstr "Remettre {} comme à l'origine ?"
+
+msgid "Restoring {}…"
+msgstr "Restauration de {}…"
+
+msgid "Couldn't restore everything: {e:#}"
+msgstr "Tout n'a pas pu être restauré : {e:#}"
+
+msgid "{n} mods enabled."
+msgstr "{n} mods activés."
+
+msgid "{n} mods disabled."
+msgstr "{n} mods désactivés."
+
+msgid "Remove {} mods?"
+msgstr "Supprimer {} mods ?"
+
+msgid "{n} mods were moved to the trash."
+msgstr "{n} mods ont été mis à la corbeille."
+
+msgid "Changing {} mods…"
+msgstr "Changement de {} mods…"
+
+msgid "from {a} to {b}"
+msgstr "de {a} à {b}"
+
+msgid "The app found nothing it can change in this file."
+msgstr "L'application n'a rien trouvé qu'elle puisse changer dans ce fichier."
+
+msgid "the file changed; open it again"
+msgstr "le fichier a changé ; ouvrez-le à nouveau"
+
+msgid "Choose the program"
+msgstr "Choisissez le programme"
+
+msgid "Windows programs"
+msgstr "Programmes Windows"
+
+msgid "All files"
+msgstr "Tous les fichiers"
+
+msgid "What goes after the program's name when it starts. Quotes around a value with spaces."
+msgstr "Ce qui suit le nom du programme au démarrage. Mettez des guillemets autour d'une valeur avec des espaces."
+
+msgid "Options of {}"
+msgstr "Options de {}"
+
+msgid "{} made 1 file. It is in the list as a mod."
+msgstr "{} a créé 1 fichier. Il est dans la liste comme un mod."
+
+msgid "{} made {n} files. They are in the list as a mod."
+msgstr "{} a créé {n} fichiers. Ils sont dans la liste comme un mod."
+
+msgid "linmods {v} was installed. It opens the next time you start the app."
+msgstr "linmods {v} est installé. Il s'ouvrira au prochain démarrage de l'application."
+
+msgid "This is the latest version."
+msgstr "C'est la dernière version."
+
+msgid "Not updated: {e:#}"
+msgstr "Non mis à jour : {e:#}"
+
+msgid "extra file"
+msgstr "fichier en plus"
+
+msgid "already downloaded"
+msgstr "déjà téléchargé"
+
+msgid "Looking for versions of {}…"
+msgstr "Recherche des versions de {}…"
+
+msgid "Click the download button on the page that opened: this version comes back here and installs."
+msgstr "Cliquez sur le bouton de téléchargement de la page qui s'est ouverte : cette version revient ici et s'installe."
+
+msgid "Versions of {name}"
+msgstr "Versions de {name}"
+
+msgid "couldn't create a temporary folder in {}"
+msgstr "impossible de créer un dossier temporaire dans {}"
+
+msgid "the file is not a valid .zip"
+msgstr "le fichier n'est pas un .zip valide"
+
+msgid "to open .7z/.rar files, install the 7zip (or libarchive) package"
+msgstr "pour ouvrir les fichiers .7z/.rar, installez le paquet 7zip (ou libarchive)"
+
+msgid "it would replace files of other mods: {}"
+msgstr "il remplacerait des fichiers d'autres mods : {}"
+
+msgid "open {} once so it creates its folder, then try again"
+msgstr "ouvrez {} une fois pour qu'il crée son dossier, puis réessayez"
+
+msgid "no manifest.json found: this doesn't look like a SMAPI mod"
+msgstr "pas de manifest.json : ça ne ressemble pas à un mod SMAPI"
+
+msgid "invalid mod folder name: {name}"
+msgstr "nom de dossier de mod invalide : {name}"
+
+msgid "nothing to install found (no DLL or {} folder)"
+msgstr "rien à installer (pas de DLL ni de dossier {})"
+
+msgid "nothing in this archive looks like a mod for {}"
+msgstr "rien dans cette archive ne ressemble à un mod pour {}"
+
+msgid "with these options there is nothing to install"
+msgstr "avec ces options, il n'y a rien à installer"
+
+msgid "invalid archive name: {}"
+msgstr "nom d'archive invalide : {}"
+
+msgid "this mod was made for {}, but the game uses {}: it won't load. Look for the {} version on the mod page."
+msgstr "ce mod a été fait pour {}, mais le jeu utilise {} : il ne se chargera pas. Cherchez la version {} sur la page du mod."
+
+msgid "its plugins are off: {e:#}"
+msgstr "ses plugins sont désactivés : {e:#}"
+
+msgid "invalid package name: {folder}"
+msgstr "nom de paquet invalide : {folder}"
+
+msgid "this mod was made for {}, but the game uses {}: it won't load."
+msgstr "ce mod a été fait pour {}, mais le jeu utilise {} : il ne se chargera pas."
+
+msgid "the package has nothing to install"
+msgstr "le paquet n'a rien à installer"
+
+msgid "the name needs 1 to 40 characters"
+msgstr "le nom doit avoir de 1 à 40 caractères"
+
+msgid "there is already a group named {new}"
+msgstr "il y a déjà un groupe nommé {new}"
+
+msgid "open {} once so it creates its list of mods, then press Play here"
+msgstr "ouvrez {} une fois pour qu'il crée sa liste de mods, puis appuyez sur Jouer ici"
+
+msgid "modsettings.lsx isn't as the game writes it"
+msgstr "modsettings.lsx n'est pas comme le jeu l'écrit"
+
+msgid "couldn't reach GitHub"
+msgstr "GitHub n'a pas répondu"
+
+msgid "couldn't find the right file in the latest release of {repo}"
+msgstr "le bon fichier est introuvable dans la dernière version de {repo}"
+
+msgid "couldn't reach builds.bepinex.dev"
+msgstr "builds.bepinex.dev n'a pas répondu"
+
+msgid "couldn't find the BepInEx 6 {kind} build"
+msgstr "la version {kind} de BepInEx 6 est introuvable"
+
+msgid "in games made for Linux the app only installs BepInEx"
+msgstr "dans les jeux faits pour Linux, l'application n'installe que BepInEx"
+
+msgid "couldn't download {name}"
+msgstr "{name} n'a pas pu être téléchargé"
+
+msgid "extracting {name}"
+msgstr "extraction de {name}"
+
+msgid "this BepInEx has no start script for Linux"
+msgstr "ce BepInEx n'a pas de script de démarrage pour Linux"
+
+msgid "Steam not found (looked in ~/.local/share/Steam, ~/.steam and the Flatpak folder)"
+msgstr "Steam introuvable (cherché dans ~/.local/share/Steam, ~/.steam et le dossier de Flatpak)"
+
+msgid "linmods {v} was installed."
+msgstr "linmods {v} est installé."
+
+msgid "No game with a mod loader. `linmods unity` lists Unity games that can get one."
+msgstr "Aucun jeu avec un chargeur de mods. `linmods unity` liste les jeux Unity qui peuvent en recevoir un."
+
+msgid "No mods installed."
+msgstr "Aucun mod installé."
+
+msgid "Options: {}"
+msgstr "Options : {}"
+
+msgid "Nothing was installed. To replace them, use `install --replace`; they come back when this mod is removed."
+msgstr "Rien n'a été installé. Pour les remplacer, utilisez `install --replace` ; ils reviennent quand ce mod est supprimé."
+
+msgid "Warning: {w}"
+msgstr "Attention : {w}"
+
+msgid "It also left these profiles: {}"
+msgstr "Il a aussi quitté ces profils : {}"
+
+msgid "--   {f}  (the copy of {by} is in use)"
+msgstr "--   {f}  (la copie de {by} est utilisée)"
+
+msgid "  (already downloaded)"
+msgstr "  (déjà téléchargé)"
+
+msgid "{id} has no version {number}"
+msgstr "{id} n'a pas de version {number}"
+
+msgid "Installed: {} {number}"
+msgstr "Installé : {} {number}"
+
+msgid "{} will load its mods now ({})."
+msgstr "{} chargera maintenant ses mods ({})."
+
+msgid "Installing the Visual C++ runtime; this takes a few minutes…"
+msgstr "Installation de Visual C++ ; ça prend quelques minutes…"
+
+msgid "Visual C++ installed."
+msgstr "Visual C++ est installé."
+
+msgid "No conflicts."
+msgstr "Aucun conflit."
+
+msgid "{} wins over {}:"
+msgstr "{} l'emporte sur {} :"
+
+msgid "{} settings match {key}; write [section] key"
+msgstr "{} réglages correspondent à {key} ; écrivez [section] clé"
+
+msgid "{name} now wins over {over} ({n} files)."
+msgstr "{name} l'emporte maintenant sur {over} ({n} fichiers)."
+
+msgid "  (needs {})"
+msgstr "  (nécessite {})"
+
+msgid "Already in LOOT's order."
+msgstr "Déjà dans l'ordre de LOOT."
+
+msgid "{n} plugins changed place."
+msgstr "{n} plugins ont changé de place."
+
+msgid "added: {}"
+msgstr "ajouté : {}"
+
+msgid "No Unity game without a loader."
+msgstr "Aucun jeu Unity sans chargeur."
+
+msgid "Proton still has to be told to load it: {e:#}. Then run `linmods fix`."
+msgstr "Il faut encore dire à Proton de le charger : {e:#}. Lancez ensuite `linmods fix`."
+
+msgid "No missing dependencies."
+msgstr "Aucune dépendance manquante."
+
+msgid "No r2modman profiles found."
+msgstr "Aucun profil r2modman trouvé."
+
+msgid "no r2modman profile for {q}"
+msgstr "aucun profil r2modman pour {q}"
+
+msgid "{} mods imported into {} from the \"{}\" profile."
+msgstr "{} mods importés dans {} depuis le profil « {} »."
+
+msgid "BepInEx was installed too."
+msgstr "BepInEx a été installé aussi."
+
+msgid "No Heroic, Lutris, Bottles or Faugus games found."
+msgstr "Aucun jeu de Heroic, Lutris, Bottles ou Faugus trouvé."
+
+msgid "game not found: {q}"
+msgstr "jeu introuvable : {q}"
+
+msgid "Left out, no site known: {}"
+msgstr "Laissés de côté, aucun site connu : {}"
+
+msgid "installing {step}…"
+msgstr "installation de {step}…"
+
+msgid "some mods weren't installed"
+msgstr "certains mods n'ont pas été installés"
+
+msgid "not the address of a Nexus collection"
+msgstr "ce n'est pas l'adresse d'une collection de Nexus"
+
+msgid "this collection is for another game ({})"
+msgstr "cette collection est pour un autre jeu ({})"
+
+msgid "{} (revision {}): {} mods, {} missing"
+msgstr "{} (révision {}) : {} mods, {} manquants"
+
+msgid "not in the collection any more, turned off: {id}"
+msgstr "plus dans la collection, désactivé : {id}"
+
+msgid "unknown command or wrong arguments"
+msgstr "commande inconnue ou arguments incorrects"
+
+msgid "There was nothing of the app's to remove."
+msgstr "Il n'y avait rien de l'application à supprimer."
+
+msgid "Moved to the trash: {mods}."
+msgstr "Mis à la corbeille : {mods}."
+
+msgid "Moved to the trash: {mods} and the loader ({l})."
+msgstr "Mis à la corbeille : {mods} et le chargeur ({l})."
+
+msgid " Files the mods had created, also in the trash: {}."
+msgstr " Fichiers créés par les mods, aussi à la corbeille : {}."
+
+msgid " Not installed by the app, so still there: {}."
+msgstr " Pas installés par l'application, donc toujours là : {}."
+
+msgid "All {total} mods linked to the Nexus are up to date."
+msgstr "Les {total} mods liés à Nexus sont tous à jour."
+
+msgid "not a settings file: {path}"
+msgstr "ce n'est pas un fichier de réglages : {path}"
+
+msgid "reading {path}"
+msgstr "lecture de {path}"
+
+msgid "{path} isn't written in UTF-8"
+msgstr "{path} n'est pas écrit en UTF-8"
+
+msgid "the value has to be a single line"
+msgstr "la valeur doit tenir sur une ligne"
+
+msgid "{} is true or false"
+msgstr "{} est vrai ou faux (true ou false)"
+
+msgid "{} is a whole number"
+msgstr "{} est un nombre entier"
+
+msgid "{} is a number"
+msgstr "{} est un nombre"
+
+msgid "{} goes from {min} to {max}"
+msgstr "{} va de {min} à {max}"
+
+msgid "{} is one of: {}"
+msgstr "{} est l'un de : {}"
+
+msgid "this isn't valid JSON"
+msgstr "ce n'est pas du JSON valide"
+
+msgid "this file can't hold that value"
+msgstr "ce fichier ne peut pas contenir cette valeur"
+
+msgid "close {} first: it writes these files when it closes"
+msgstr "fermez d'abord {} : il écrit ces fichiers en se fermant"
+
+msgid "{path} is a link to outside the game folder"
+msgstr "{path} est un lien vers l'extérieur du dossier du jeu"
+
+msgid "invalid mod name: {id}"
+msgstr "nom de mod invalide : {id}"
+
+msgid "the mod is on, but its plugins are off: {e:#}"
+msgstr "le mod est actif, mais ses plugins sont désactivés : {e:#}"
+
+msgid "there is already a mod named {id} in {}"
+msgstr "il y a déjà un mod nommé {id} dans {}"
+
+msgid "enable {name} and {over} first"
+msgstr "activez d'abord {name} et {over}"
+
+msgid "{over} has no file in the place of {name}'s"
+msgstr "{over} n'a aucun fichier à la place de ceux de {name}"
+
+msgid "sending {} to the trash"
+msgstr "envoi de {} à la corbeille"
+
+msgid "not an nxm:// link"
+msgstr "ce n'est pas un lien nxm://"
+
+msgid "unknown nxm:// link format"
+msgstr "format de lien nxm:// inconnu"
+
+msgid "invalid game in the nxm:// link"
+msgstr "jeu invalide dans le lien nxm://"
+
+msgid "invalid key in the nxm:// link"
+msgstr "clé invalide dans le lien nxm://"
+
+msgid "invalid mod ID"
+msgstr "numéro de mod invalide"
+
+msgid "invalid file ID"
+msgstr "numéro de fichier invalide"
+
+msgid "in the system keyring"
+msgstr "dans le trousseau du système"
+
+msgid "in {} (system keyring unavailable)"
+msgstr "dans {} (trousseau du système indisponible)"
+
+msgid "the Nexus rejected the API key"
+msgstr "Nexus a refusé la clé API"
+
+msgid "the Nexus refused the download (the website link only lasts a few minutes; click it again)"
+msgstr "Nexus a refusé le téléchargement (le lien du site ne dure que quelques minutes ; cliquez dessus à nouveau)"
+
+msgid "mod or file not found on the Nexus"
+msgstr "mod ou fichier introuvable sur Nexus"
+
+msgid "Nexus request limit reached; try again later"
+msgstr "limite de demandes de Nexus atteinte ; réessayez plus tard"
+
+msgid "the Nexus returned no download link"
+msgstr "Nexus n'a donné aucun lien de téléchargement"
+
+msgid "the Nexus closed the connection"
+msgstr "Nexus a fermé la connexion"
+
+msgid "nobody accepted on the site; try again"
+msgstr "personne n'a accepté sur le site ; réessayez"
+
+msgid "the mods of {} don't replace each other's files"
+msgstr "les mods de {} ne remplacent pas les fichiers des autres"
+
+msgid "open {} once so its Windows folder is created, then try again"
+msgstr "ouvrez {} une fois pour que son dossier Windows soit créé, puis réessayez"
+
+msgid "{} has no plugins"
+msgstr "{} n'a pas de plugins"
+
+msgid "plugin not found: {name}"
+msgstr "plugin introuvable : {name}"
+
+msgid "couldn't download LOOT's list"
+msgstr "la liste de LOOT n'a pas pu être téléchargée"
+
+msgid "this is not a profile code"
+msgstr "ce n'est pas un code de profil"
+
+msgid "Thunderstore doesn't know this code; codes expire"
+msgstr "Thunderstore ne connaît pas ce code ; les codes expirent"
+
+msgid "unknown profile format"
+msgstr "format de profil inconnu"
+
+msgid "the profile has no list of mods"
+msgstr "le profil n'a pas de liste de mods"
+
+msgid "no mod that is on came from the Nexus or Thunderstore"
+msgstr "aucun mod actif ne vient de Nexus ou de Thunderstore"
+
+msgid "Thunderstore didn't take the profile"
+msgstr "Thunderstore n'a pas accepté le profil"
+
+msgid "Thunderstore gave no code"
+msgstr "Thunderstore n'a pas donné de code"
+
+msgid "this profile is for another game ({})"
+msgstr "ce profil est pour un autre jeu ({})"
+
+msgid "this profile is for another game ({theirs})"
+msgstr "ce profil est pour un autre jeu ({theirs})"
+
+msgid "Profile \"{}\": {} mods installed"
+msgstr "Profil « {} » : {} mods installés"
+
+msgid ", {} already there"
+msgstr ", {} déjà là"
+
+msgid ", {} settings files"
+msgstr ", {} fichiers de réglages"
+
+msgid "; failed: {}"
+msgstr " ; échecs : {}"
+
+msgid "profile not found: {}"
+msgstr "profil introuvable : {}"
+
+msgid "the mods changed, but the plugins aren't as this profile had them: {e:#}"
+msgstr "les mods ont changé, mais les plugins ne sont pas comme ce profil les avait : {e:#}"
+
+msgid "Default"
+msgstr "Par défaut"
+
+msgid "profile not found: {name}"
+msgstr "profil introuvable : {name}"
+
+msgid "there is already a profile named {name}"
+msgstr "il y a déjà un profil nommé {name}"
+
+msgid "Imported"
+msgstr "Importé"
+
+msgid "this is the profile in use"
+msgstr "c'est le profil utilisé"
+
+msgid "this is the only profile"
+msgstr "c'est le seul profil"
+
+msgid "{} is not a Wine registry"
+msgstr "{} n'est pas un registre de Wine"
+
+msgid "install protontricks first (from your distribution or Flathub)"
+msgstr "installez d'abord protontricks (depuis votre distribution ou Flathub)"
+
+msgid "use {}'s own Winetricks or dependencies screen for this"
+msgstr "utilisez pour cela l'écran Winetricks ou des dépendances de {}"
+
+msgid "the Visual C++ installer didn't finish: {last}"
+msgstr "l'installateur de Visual C++ n'a pas terminé : {last}"
+
+msgid "the profile has no BepInEx folder"
+msgstr "le profil n'a pas de dossier BepInEx"
+
+msgid "this game uses another loader, not BepInEx"
+msgstr "ce jeu utilise un autre chargeur, pas BepInEx"
+
+msgid "the app doesn't know where this game keeps them"
+msgstr "l'application ne sait pas où ce jeu les range"
+
+msgid "not a Thunderstore package: {s}"
+msgstr "ce n'est pas un paquet Thunderstore : {s}"
+
+msgid "installing {}"
+msgstr "installation de {}"
+
+msgid "program not found: {name}"
+msgstr "programme introuvable : {name}"
+
+msgid "file not found: {}"
+msgstr "fichier introuvable : {}"
+
+msgid "the Proton of {} wasn't found: open the game once and try again"
+msgstr "le Proton de {} est introuvable : ouvrez le jeu une fois et réessayez"
+
+msgid "install Wine to run programs in games from {}"
+msgstr "installez Wine pour lancer des programmes dans les jeux de {}"
+
+msgid "close {} and the programs you opened in it first"
+msgstr "fermez d'abord {} et les programmes que vous y avez ouverts"
+
+msgid "{} closed with an error ({status})"
+msgstr "{} s'est fermé avec une erreur ({status})"
+
+msgid "Output of {}"
+msgstr "Résultat de {}"
+
+msgid "version {tag} has no {asset}"
+msgstr "la version {tag} n'a pas de {asset}"
+
+msgid "version {tag} can't be verified"
+msgstr "la version {tag} ne peut pas être vérifiée"
+
+msgid "this copy doesn't update itself: update it the way you installed it"
+msgstr "cette copie ne se met pas à jour toute seule : mettez-la à jour comme vous l'avez installée"
+
+msgid "version {} doesn't start on this system"
+msgstr "la version {} ne démarre pas sur ce système"
+
+msgid "can't write to {}"
+msgstr "impossible d'écrire dans {}"
+
+msgid "the download is damaged (its checksum is wrong)"
+msgstr "le téléchargement est abîmé (sa somme de contrôle est fausse)"
+
+msgid "the app doesn't know which page this mod came from"
+msgstr "l'application ne sait pas de quelle page vient ce mod"
+
+msgid "no version found: the Nexus key is missing (see Settings), and no file of this mod was kept"
+msgstr "aucune version trouvée : la clé de Nexus manque (voir les Paramètres), et aucun fichier de ce mod n'a été gardé"
+
+msgid "this is not a Wabbajack list"
+msgstr "ce n'est pas une liste de Wabbajack"
+
+msgid "the list is damaged: {name} is missing"
+msgstr "la liste est abîmée : il manque {name}"
+
+msgid "the list has no profile of Mod Organizer"
+msgstr "la liste n'a pas de profil de Mod Organizer"
+
+msgid "{m} (archives)"
+msgstr "{m} (archives)"
+
+msgid "the list has a path that leaves the game folder: {rel}"
+msgstr "la liste a un chemin qui sort du dossier du jeu : {rel}"
+
+msgid "{} mods, in a new profile. {n} files to download ({})."
+msgstr "{} mods, dans un nouveau profil. {n} fichiers à télécharger ({})."
+
+msgid " You download {hand} of them with the browser: the app shows which."
+msgstr " Vous en téléchargez {hand} avec le navigateur : l'application montre lesquels."
+
+msgid "It needs about three times that much free space while it installs."
+msgstr "Il faut à peu près trois fois cet espace libre pendant l'installation."
+
+msgid " {textures} textures stay in their original size, instead of the smaller one the list asks for."
+msgstr " {textures} textures gardent leur taille d'origine, au lieu de celle, plus petite, que la liste demande."
+
+msgid "Files the app can't make, which will be missing: {}. For this list, use Jackify: it follows Wabbajack exactly."
+msgstr "Fichiers que l'application ne sait pas faire, et qui manqueront : {}. Pour cette liste, utilisez Jackify : il suit Wabbajack exactement."
+
+msgid "it has to be downloaded with the browser"
+msgstr "il faut le télécharger avec le navigateur"
+
+msgid "the site has another file now: the list needs an update from its author"
+msgstr "le site a maintenant un autre fichier : la liste a besoin d'une mise à jour de son auteur"
+
+msgid "Download these with the browser, put them in {} and import the list again:\n{}"
+msgstr "Téléchargez ceux-ci avec le navigateur, mettez-les dans {} et importez la liste à nouveau :\n{}"
+
+msgid "Downloading {} ({}/{}, {}%)…"
+msgstr "Téléchargement de {} ({}/{}, {} %)…"
+
+msgid "{rel}: the game's file isn't the one the list was made for (another version, language or edition)"
+msgstr "{rel} : le fichier du jeu n'est pas celui pour lequel la liste est faite (autre version, langue ou édition)"
+
+msgid "Checking {} ({}/{})…"
+msgstr "Vérification de {} ({}/{})…"
+
+msgid "nothing was installed. These files are missing:\n{}"
+msgstr "rien n'a été installé. Ces fichiers manquent :\n{}"
+
+msgid "{name} isn't in {}"
+msgstr "{name} n'est pas dans {}"
+
+msgid "Unpacking {} ({}/{total})…"
+msgstr "Extraction de {} ({}/{total})…"
+
+msgid "{} came out different from the list"
+msgstr "{} est différent de celui de la liste"
+
+msgid "this list is for another game ({})"
+msgstr "cette liste est pour un autre jeu ({})"
+
+msgid "lists of Wabbajack only work in games like Skyrim and Fallout"
+msgstr "les listes de Wabbajack ne marchent que dans des jeux comme Skyrim et Fallout"
+
+msgid "Installing {name} ({}/{total})…"
+msgstr "Installation de {name} ({}/{total})…"
+
+msgid "Automatic"
+msgstr "Automatique"
+
+msgid "{name} is now {NEW}. Close its window and open the app again."
+msgstr "{name} s'appelle maintenant {NEW}. Fermez sa fenêtre et ouvrez l'application à nouveau."
+
+msgid "{} is missing, and some mods need it: {}"
+msgstr "Il manque {}, et certains mods en ont besoin : {}"
+
+msgid "Missing, and some mods need it: {names}."
+msgstr "Manquants, et certains mods en ont besoin : {names}."
+
+msgid "invalid `needs`: {}"
+msgstr "`needs` invalide : {}"
+
+msgid "Main version"
+msgstr "Version principale"
+
+msgid "this archive only has other archives inside: extract it and install the ones you want"
+msgstr "cette archive ne contient que d'autres archives : extrayez-la et installez celles que vous voulez"
+
+msgid "this is a saved game, not a mod: copy it to the game's folder of saves"
+msgstr "c'est une sauvegarde, pas un mod : copiez-la dans le dossier des sauvegardes du jeu"
+
+msgid "this looks like a change to another mod, and nothing says where it goes ({}): the mod's page should"
+msgstr "ça ressemble à une modification d'un autre mod, et rien ne dit où elle va ({}) : la page du mod devrait le dire"
+
+msgid "part of the archive was not installed, as it is optional or doesn't say where it goes: {list}"
+msgstr "une partie de l'archive n'a pas été installée, car elle est facultative ou ne dit pas où elle va : {list}"
+
+msgid "this archive has too many versions of the same files: extract it and install the ones you want"
+msgstr "cette archive a trop de versions des mêmes fichiers : extrayez-la et installez celles que vous voulez"
+
+msgid "{} is a program, not a mod: extract it to a folder of yours and add it in the Tools tab"
+msgstr "{} est un programme, pas un mod : extrayez-le dans un dossier à vous et ajoutez-le dans l'onglet Outils"
+
+msgid "None of these"
+msgstr "Aucun de ceux-ci"
+
+msgid "this is an .omod, which only Oblivion Mod Manager opens: look for another version on the mod's page"
+msgstr "c'est un .omod, que seul Oblivion Mod Manager ouvre : cherchez une autre version sur la page du mod"
+
+msgid "open {} once so it writes its settings, then try again"
+msgstr "ouvrez {} une fois pour qu'il écrive ses réglages, puis réessayez"
+
+msgid "AddIns.xml isn't as the game writes it"
+msgstr "AddIns.xml n'est pas comme le jeu l'écrit"
+
+msgid "this game has no loader to install"
+msgstr "ce jeu n'a pas de chargeur à installer"
+
+msgid "SMAPI needs Stardew Valley 1.6 or newer: update the game, or verify its files on Steam"
+msgstr "SMAPI a besoin de Stardew Valley 1.6 ou plus récent : mettez le jeu à jour, ou vérifiez ses fichiers sur Steam"
+
+msgid "SMAPI's installer isn't as expected: use the one from smapi.io"
+msgstr "l'installateur de SMAPI n'est pas comme prévu : utilisez celui de smapi.io"
+
+msgid "{label} installed. Mods load the next time the game starts."
+msgstr "{label} est installé. Les mods se chargent au prochain démarrage du jeu."
+
+msgid "Didn't load. It needs: {names}"
+msgstr "Non chargé. Il a besoin de : {names}"
+
+msgid "Didn't load, because a mod it needs didn't load either"
+msgstr "Non chargé, car un mod dont il a besoin ne s'est pas chargé non plus"
+
+msgid "Didn't load. It doesn't work together with: {with}"
+msgstr "Non chargé. Il ne marche pas avec : {with}"
+
+msgid "Didn't load: {why}"
+msgstr "Non chargé : {why}"
+
+msgid "1 error: {first}"
+msgstr "1 erreur : {first}"
+
+msgid "{n} errors. The first: {first}"
+msgstr "{n} erreurs. La première : {first}"
+
+msgid "{} wrote no log yet: play once with the mods"
+msgstr "{} n'a pas encore écrit de journal : jouez une fois avec les mods"
+
+msgid "No mod had problems in the last run."
+msgstr "Aucun mod n'a eu de problème la dernière fois."
+
+msgid "its folder is empty"
+msgstr "son dossier est vide"
+
+msgid "it has no manifest.json, so it isn't a SMAPI mod or was unpacked in the wrong place"
+msgstr "il n'a pas de manifest.json : ce n'est pas un mod SMAPI, ou il a été extrait au mauvais endroit"
+
+msgid "1 mod had errors"
+msgstr "1 mod a eu des erreurs"
+
+msgid "{n} mods had errors"
+msgstr "{n} mods ont eu des erreurs"
+
+msgid "1 mod didn't load"
+msgstr "1 mod ne s'est pas chargé"
+
+msgid "{n} mods didn't load"
+msgstr "{n} mods ne se sont pas chargés"
+
+msgid "Last run: {}. What you change now shows here after the game runs again."
+msgstr "Dernière partie : {}. Ce que vous changez maintenant se verra ici après le prochain lancement du jeu."
+
+msgid "already looking for a mod: answer or stop first"
+msgstr "une recherche de mod est déjà en cours : répondez ou arrêtez-la d'abord"
+
+msgid "this needs at least two mods that are on"
+msgstr "il faut au moins deux mods actifs"
+
+msgid "go back to the profile where this started, or stop"
+msgstr "revenez au profil où la recherche a commencé, ou arrêtez-la"
+
+msgid "not looking for a mod now"
+msgstr "aucune recherche de mod en cours"
+
+msgid "The mods are as they were."
+msgstr "Les mods sont comme avant."
+
+msgid "Off now: {}"
+msgstr "Désactivés maintenant : {}"
+
+msgid "Suspects: {left}. Open the game. Is the problem still there? `linmods hunt <game> yes`, `no` or `stop`"
+msgstr "Suspects : {left}. Ouvrez le jeu. Le problème est-il toujours là ? `linmods hunt <game> yes`, `no` ou `stop`"
+
+msgid "The problem goes away without {name}. The mods are as they were."
+msgstr "Le problème disparaît sans {name}. Les mods sont comme avant."
+
+msgid "No mod alone causes it: it may be two together, or the game itself. The mods are as they were."
+msgstr "Aucun mod ne le cause à lui seul : ce sont peut-être deux ensemble, ou le jeu lui-même. Les mods sont comme avant."
+
+msgid "This may be the last try."
+msgstr "C'est peut-être le dernier essai."
+
+msgid "Up to {n} more tries."
+msgstr "Encore {n} essais au plus."
+
+msgid "Open the game, look, and close it. Is the problem still there?"
+msgstr "Ouvrez le jeu, regardez, et fermez-le. Le problème est-il toujours là ?"
+
+msgid "{} mods are off now"
+msgstr "{} mods sont désactivés maintenant"
+
+msgid "The problem goes away without {name}"
+msgstr "Le problème disparaît sans {name}"
+
+msgid "Every mod is back as it was, this one too. If other mods need it, the cause may be one of them."
+msgstr "Tous les mods sont revenus comme avant, celui-ci aussi. Si d'autres mods en ont besoin, la cause peut être l'un d'eux."
+
+msgid "No mod alone causes it"
+msgstr "Aucun mod ne le cause à lui seul"
+
+msgid "It may be two mods together, or the game itself. Every mod is back as it was."
+msgstr "Ce sont peut-être deux mods ensemble, ou le jeu lui-même. Tous les mods sont revenus comme avant."
+
+msgid "The app turns off half of the mods, you open the game and say whether the problem is still there. With {n} mods it takes up to {} tries. At the end every mod goes back as it was."
+msgstr "L'application désactive la moitié des mods, vous ouvrez le jeu et dites si le problème est toujours là. Avec {n} mods, il faut au plus {} essais. À la fin, tous les mods reviennent comme avant."
+
+msgid "Find the mod behind a problem"
+msgstr "Trouver le mod derrière un problème"
+
+msgid "Which file of {}?"
+msgstr "Quel fichier de {} ?"
+
+msgid "Looking for the files of {}…"
+msgstr "Recherche des fichiers de {}…"
+
+msgid "Looking for the files…"
+msgstr "Recherche des fichiers…"
+
+msgid "{}: its page has several files; get it by itself to choose"
+msgstr "{} : sa page a plusieurs fichiers ; prenez-le seul pour choisir"
+
+msgid "It needs {}, which is not installed. Download it too?"
+msgstr "Il a besoin de {}, qui n'est pas installé. Le télécharger aussi ?"
+
+msgid "That was the last one."
+msgstr "C'était le dernier."
+
+msgid "Click the download button on the page that opened: the mod comes back here and installs."
+msgstr "Cliquez sur le bouton de téléchargement de la page qui s'est ouverte : le mod revient ici et s'installe."
+
+msgid "Click the download button on the page that opened. When the mod arrives, the next page opens: {total} in all."
+msgstr "Cliquez sur le bouton de téléchargement de la page qui s'est ouverte. Quand le mod arrive, la page suivante s'ouvre : {total} en tout."
+
+msgid "\nLeft out: {}"
+msgstr "\nLaissés de côté : {}"
+
+msgid "Download"
+msgstr "Télécharger"
+
+msgid "this page is no longer on GameBanana"
+msgstr "cette page n'est plus sur GameBanana"
+
+msgid "couldn't reach GameBanana"
+msgstr "GameBanana n'a pas répondu"
+
+msgid "this game is not on GameBanana"
+msgstr "ce jeu n'est pas sur GameBanana"
+
+msgid "new file"
+msgstr "nouveau fichier"
+
+msgid "its page has no file to install"
+msgstr "sa page n'a aucun fichier à installer"
+
+msgid "this file is no longer on GameBanana"
+msgstr "ce fichier n'est plus sur GameBanana"
+
+msgid "GameBanana's antivirus found a problem in this file"
+msgstr "l'antivirus de GameBanana a trouvé un problème dans ce fichier"
+
+msgid "Similar to \"{name}\", installed from GameBanana"
+msgstr "Proche de « {name} », installé depuis GameBanana"
+
+msgid "\"{name}\" from GameBanana is also installed: keep only one"
+msgstr "« {name} » de GameBanana est aussi installé : n'en gardez qu'un"
+
+msgid "Downloading…"
+msgstr "Téléchargement…"
+
+msgid "None of these mods has a link to a site to check."
+msgstr "Aucun de ces mods n'est lié à un site où vérifier."
+
+msgid "All {} mods with a site link are up to date."
+msgstr "Les {} mods liés à un site sont tous à jour."
+
+msgid "not the address of a mod on GameBanana"
+msgstr "ce n'est pas l'adresse d'un mod sur GameBanana"
+
+msgid "choose the file by its number"
+msgstr "choisissez le fichier par son numéro"
+
+msgid "Mods"
+msgstr "Mods"
+
+msgid "couldn't reach Wabbajack's gallery"
+msgstr "la galerie de Wabbajack n'a pas répondu"
+
+msgid "{} to download"
+msgstr "{} à télécharger"
+
+msgid "{} installed"
+msgstr "{} une fois installée"
+
+msgid "no list has this name: {title}"
+msgstr "aucune liste n'a ce nom : {title}"
+
+msgid "Looking for lists…"
+msgstr "Recherche de listes…"
+
+msgid "Wabbajack has no lists for {}."
+msgstr "Wabbajack n'a pas de listes pour {}."
+
+msgid "Wabbajack lists for {}"
+msgstr "Listes de Wabbajack pour {}"
+
+msgid "Downloading the list {}…"
+msgstr "Téléchargement de la liste {}…"
+
+msgid "Downloading the list {}… {percent}%"
+msgstr "Téléchargement de la liste {}… {percent} %"
+
+msgid "Looks inside plugins, finds conflicts and cleans them"
+msgstr "Regarde dans les plugins, trouve les conflits et les nettoie"
+
+msgid "Makes the animations that mods add work, in the place of Nemesis and FNIS"
+msgstr "Fait marcher les animations que les mods ajoutent, à la place de Nemesis et FNIS"
+
+msgid "couldn't download {}"
+msgstr "{} n'a pas pu être téléchargé"
+
+msgid "{} isn't in the file its author published"
+msgstr "{} n'est pas dans le fichier publié par son auteur"
+
+msgid "Downloading {}… {percent}%"
+msgstr "Téléchargement de {}… {percent} %"
+
+msgid "{} is ready to run."
+msgstr "{} est prêt à être lancé."
+
+msgid "{}  (not here yet: tools <game> get {})"
+msgstr "{}  (pas encore ici : tools <game> get {})"
+
+msgid "the app can't get this program for this game: {name}"
+msgstr "l'application ne peut pas obtenir ce programme pour ce jeu : {name}"
+
+msgid "Download {} mods?"
+msgstr "Télécharger {} mods ?"
+
+msgid "1 mod installed."
+msgstr "1 mod installé."
+
+msgid "{done} mods installed."
+msgstr "{done} mods installés."
+
+msgid "{done} installed; failed: {}"
+msgstr "{done} installés ; échecs : {}"
+
+msgid "The browser didn't open. Check which one is your system's default."
+msgstr "Le navigateur ne s'est pas ouvert. Vérifiez lequel est celui par défaut de votre système."
+
+msgid "not a page of a site with mods"
+msgstr "ce n'est pas une page d'un site de mods"
+
+msgid "WebKitGTK is not installed"
+msgstr "WebKitGTK n'est pas installé"
+
+msgid "no display to open a window on"
+msgstr "pas d'écran où ouvrir une fenêtre"
+
+msgid "Click the download button: the mod goes to linmods"
+msgstr "Cliquez sur le bouton de téléchargement : le mod va dans linmods"
+
+msgid "Back"
+msgstr "Retour"
+
+msgid "Signed out of the Nexus in linmods' window."
+msgstr "Déconnecté de Nexus dans la fenêtre de linmods."
+
+msgid "At the bottom of the page, create your personal key and copy it to linmods' Settings"
+msgstr "En bas de la page, créez votre clé personnelle et copiez-la dans les Paramètres de linmods"
+
+msgid "Added"
+msgstr "Ajouté"
+
+msgid "Any"
+msgstr "Toutes"
+
+msgid "Any time"
+msgstr "N'importe quand"
+
+msgid "Category"
+msgstr "Catégorie"
+
+msgid "Chosen: click to take it out"
+msgstr "Choisi : cliquez pour le retirer"
+
+msgid "Downloads"
+msgstr "Téléchargements"
+
+msgid "Endorsements"
+msgstr "Recommandations"
+
+msgid "File size"
+msgstr "Taille du fichier"
+
+msgid "Language"
+msgstr "Langue"
+
+msgid "Last 24 hours"
+msgstr "Dernières 24 heures"
+
+msgid "Last comment"
+msgstr "Dernier commentaire"
+
+msgid "Last updated"
+msgstr "Dernière mise à jour"
+
+msgid "Last year"
+msgstr "Dernière année"
+
+msgid "Last {n} days"
+msgstr "{n} derniers jours"
+
+msgid "Name"
+msgstr "Nom"
+
+msgid "Newest"
+msgstr "Plus récents"
+
+msgid "Random"
+msgstr "Au hasard"
+
+msgid "Sort by"
+msgstr "Trier par"
+
+msgid "Tags"
+msgstr "Étiquettes"
+
+msgid "The Nexus hasn't sent this list yet."
+msgstr "Nexus n'a pas encore envoyé cette liste."
+
+msgid "Unique downloads"
+msgstr "Téléchargements uniques"
+
+msgid "Won't work with the version of the game you have: their scripts don't match in {what}. Look for a newer version, or for a mod that it needs."
+msgstr "Ne marchera pas avec votre version du jeu : leurs scripts ne correspondent pas dans {what}. Cherchez une version plus récente, ou un mod dont il a besoin."
+
+msgid "it won't work with the version of the game you have: their scripts don't match in {what}. Look for a newer version on the mod's page, or for a mod that it needs."
+msgstr "il ne marchera pas avec votre version du jeu : leurs scripts ne correspondent pas dans {what}. Cherchez une version plus récente sur la page du mod, ou un mod dont il a besoin."
+
+msgid "The scripts of the mods match the game's."
+msgstr "Les scripts des mods correspondent à ceux du jeu."
+
+msgid "1 mod has a problem"
+msgstr "1 mod a un problème"
+
+msgid "{n} mods have problems"
+msgstr "{n} mods ont des problèmes"
+
+msgid "The game compiles the scripts of the mods when it opens. These don't fit the version that is installed, or each other."
+msgstr "Le jeu compile les scripts des mods à l'ouverture. Ceux-ci ne vont pas avec la version installée, ou entre eux."
+
+msgid "Downloaded to {}"
+msgstr "Téléchargé dans {}"
+
+msgid "Downloaded: linmods is installing it"
+msgstr "Téléchargé : linmods l'installe"
+
+msgid "Downloading {name}: {percent}%"
+msgstr "Téléchargement de {name} : {percent} %"
+
+msgid "Downloading {name}…"
+msgstr "Téléchargement de {name}…"
+
+msgid "Not downloaded: the file is from {host}, not from the Nexus"
+msgstr "Non téléchargé : le fichier vient de {host}, pas de Nexus"
+
+msgid "On the page, click a download button: the mod comes back here and installs."
+msgstr "Sur la page, cliquez sur un bouton de téléchargement : le mod revient ici et s'installe."
+
+msgid "The app can't write in {}"
+msgstr "L'application ne peut pas écrire dans {}"
+
+msgid "The download failed. Try again."
+msgstr "Le téléchargement a échoué. Réessayez."
+
+msgid "The file is for \"{domain}\", which is not among the games here. It is in {}"
+msgstr "Le fichier est pour « {domain} », qui n'est pas parmi les jeux d'ici. Il est dans {}"
+
+msgid "the file didn't come whole; download it again"
+msgstr "le fichier n'est pas arrivé entier ; téléchargez-le à nouveau"
+
+msgid "Starting the download…"
+msgstr "Début du téléchargement…"
+
+msgid "the app found no saves of this game"
+msgstr "l'application n'a trouvé aucune sauvegarde de ce jeu"
+
+msgid "the saves changed while they were copied; try again"
+msgstr "les sauvegardes ont changé pendant la copie ; réessayez"
+
+msgid "there is no copy {n} of the saves"
+msgstr "il n'y a pas de copie {n} des sauvegardes"
+
+msgid "1 mod on"
+msgstr "1 mod actif"
+
+msgid "{n} mods on"
+msgstr "{n} mods actifs"
+
+msgid "copied by you"
+msgstr "copiées par vous"
+
+msgid "before another copy took their place"
+msgstr "avant qu'une autre copie prenne leur place"
+
+msgid "Copy them now"
+msgstr "Les copier maintenant"
+
+msgid "The app copies them by itself when the mods change, and keeps the last 5."
+msgstr "L'application les copie toute seule quand les mods changent, et garde les 5 dernières."
+
+msgid "Copies of the saves"
+msgstr "Copies des sauvegardes"
+
+msgid "Saves copied."
+msgstr "Sauvegardes copiées."
+
+msgid "The saves are the same as in the last copy."
+msgstr "Les sauvegardes sont les mêmes que dans la dernière copie."
+
+msgid "{}. The saves of now are copied first, and then go away. If this game uses the Steam Cloud, Steam may ask which ones to keep: choose the ones on this computer."
+msgstr "{}. Les sauvegardes actuelles sont d'abord copiées, puis disparaissent. Si ce jeu utilise le Steam Cloud, Steam peut demander lesquelles garder : choisissez celles de cet ordinateur."
+
+msgid "Go back to the saves of {}?"
+msgstr "Revenir aux sauvegardes de {} ?"
+
+msgid "The saves of that copy are in use."
+msgstr "Les sauvegardes de cette copie sont utilisées."
+
+msgid "Copying the saves…"
+msgstr "Copie des sauvegardes…"
+
+msgid "The saves were not copied: {e:#}"
+msgstr "Les sauvegardes n'ont pas été copiées : {e:#}"
+
+msgid "The game's own copy of {} is in use, not the mod's: Steam put it back when it updated or checked the game."
+msgstr "C'est la copie de {} du jeu qui est utilisée, pas celle du mod : Steam l'a remise en mettant le jeu à jour ou en le vérifiant."
+
+msgid "The game's own copies of {n} files are in use, not the mod's: Steam put them back when it updated or checked the game ({})."
+msgstr "Ce sont les copies du jeu de {n} fichiers qui sont utilisées, pas celles du mod : Steam les a remises en mettant le jeu à jour ou en le vérifiant ({})."
+
+msgid "The file {} is gone."
+msgstr "Le fichier {} a disparu."
+
+msgid "{n} files are gone ({})."
+msgstr "{n} fichiers ont disparu ({})."
+
+msgid "{} was updated: its mods may need a new version."
+msgstr "{} a été mis à jour : ses mods ont peut-être besoin d'une nouvelle version."
+
+msgid "Install these again to put their files back."
+msgstr "Installez-les à nouveau pour remettre leurs fichiers."
+
+msgid "The files of the mods are all there."
+msgstr "Les fichiers des mods sont tous là."
+
+msgid "{} was updated. If a mod stops working, look for a new version of it."
+msgstr "{} a été mis à jour. Si un mod ne marche plus, cherchez-en une nouvelle version."
+
+msgid "1 mod lost files"
+msgstr "1 mod a perdu des fichiers"
+
+msgid "{n} mods lost files"
+msgstr "{n} mods ont perdu des fichiers"
+
+msgid "The app doesn't know where {} came from: install its file again."
+msgstr "L'application ne sait pas d'où vient {} : installez son fichier à nouveau."
+
+msgid "the site of this mod doesn't say"
+msgstr "le site de ce mod ne le dit pas"
+
+msgid "… the rest is on its page."
+msgstr "… la suite est sur sa page."
+
+msgid "Reading what changed in {}…"
+msgstr "Lecture de ce qui a changé dans {}…"
+
+msgid "The author wrote nothing about this version."
+msgstr "L'auteur n'a rien écrit sur cette version."
+
+msgid "The author wrote nothing about a newer version."
+msgstr "L'auteur n'a rien écrit sur une version plus récente."
+
+msgid "Update"
+msgstr "Mettre à jour"
+
+msgid "Turn off {}?"
+msgstr "Désactiver {} ?"
+
+msgid "Turn off {} mods?"
+msgstr "Désactiver {} mods ?"
+
+msgid "Turn off"
+msgstr "Désactiver"
+
+msgid "Turn them off too"
+msgstr "Les désactiver aussi"
+
+msgid "Leave them on"
+msgstr "Les laisser actifs"
+
+msgid "Couldn't enable {}: {e:#}"
+msgstr "{} n'a pas pu être activé : {e:#}"
+
+msgid "Couldn't disable {}: {e:#}"
+msgstr "{} n'a pas pu être désactivé : {e:#}"
+
+msgid "{elsewhere} of them are also on in other profiles, and leave those too."
+msgstr "{elsewhere} d'entre eux sont aussi actifs dans d'autres profils, et les quittent aussi."
+
+msgid "No other mod needs these:\n{}"
+msgstr "Aucun autre mod n'a besoin de ceux-ci :\n{}"
+
+msgid "Remove {}?"
+msgstr "Supprimer {} ?"
+
+msgid "Remove them too"
+msgstr "Les supprimer aussi"
+
+msgid "Keep them"
+msgstr "Les garder"
+
+msgid "Couldn't remove {}: {e:#}"
+msgstr "{} n'a pas pu être supprimé : {e:#}"
+
+msgid "These need it and stop working: {}"
+msgstr "Ceux-ci en ont besoin et ne marcheront plus : {}"
+
+msgid "No other mod needs these now: {}"
+msgstr "Aucun autre mod n'a plus besoin de ceux-ci : {}"
+
+msgid "Other mods need it, and stop working:\n{}"
+msgstr "D'autres mods en ont besoin et ne marcheront plus :\n{}"
+
+msgid "Couldn't disable {id}: {e:#}"
+msgstr "{id} n'a pas pu être désactivé : {e:#}"
+
+msgid "{} is already open"
+msgstr "{} est déjà ouvert"
+
+msgid "{} ({}) is in the applications menu. It opens the game with this profile."
+msgstr "{} ({}) est dans le menu des applications. Il ouvre le jeu avec ce profil."
+
+msgid "Taken off the applications menu."
+msgstr "Retiré du menu des applications."
+
+msgid "List of mods copied."
+msgstr "Liste des mods copiée."
+
+msgid "Couldn't copy: install wl-clipboard or xclip."
+msgstr "Copie impossible : installez wl-clipboard ou xclip."
+
+msgid "{} mods"
+msgstr "{} mods"
+
+msgid "there is no order to go back to"
+msgstr "il n'y a pas d'ordre auquel revenir"
+
+msgid "The plugins are in the order they had before."
+msgstr "Les plugins sont dans l'ordre d'avant."
+
+msgid "Not downloaded: install this one from linmods' Browse tab"
+msgstr "Non téléchargé : installez celui-ci depuis l'onglet Parcourir de linmods"
+
+msgid "it takes {} once extracted, and {} has {} free"
+msgstr "il prend {} une fois extrait, et {} a {} de libre"
+
+msgid "couldn't extract it: {}"
+msgstr "extraction impossible : {}"
+
+msgid "the disk is full"
+msgstr "le disque est plein"
+
+msgid "it has a password"
+msgstr "il a un mot de passe"
+
+msgid "the file is damaged or incomplete: download it again"
+msgstr "le fichier est abîmé ou incomplet : téléchargez-le à nouveau"
+
+msgid ".NET {}, from Microsoft (75 MB)"
+msgstr ".NET {}, de Microsoft (75 Mo)"
+
+msgid "Download what {name} needs?"
+msgstr "Télécharger ce dont {name} a besoin ?"
+
+msgid "Downloading {what}… {part}%"
+msgstr "Téléchargement de {what}… {part} %"
+
+msgid "It is a mod for Reloaded-II, which loads it when the game opens. Missing here:\n\n{list}\n\nThey come from the pages of their authors (GitHub and GameBanana). What these need is downloaded too."
+msgstr "C'est un mod pour Reloaded-II, qui le charge à l'ouverture du jeu. Il manque ici :\n\n{list}\n\nIls viennent des pages de leurs auteurs (GitHub et GameBanana). Ce dont ceux-ci ont besoin est téléchargé aussi."
+
+msgid "It needs other downloads: choose in the window."
+msgstr "Il a besoin d'autres téléchargements : choisissez dans la fenêtre."
+
+msgid "Needed by other mods"
+msgstr "Nécessaires à d'autres mods"
+
+msgid "Not installed: {name} needs other downloads. Install it again to choose.\n{list}"
+msgstr "Non installé : {name} a besoin d'autres téléchargements. Installez-le à nouveau pour choisir.\n{list}"
+
+msgid "Reloaded-II here only works with 64-bit games"
+msgstr "Ici, Reloaded-II ne marche qu'avec les jeux 64 bits"
+
+msgid "Reloaded-II isn't ready: {e:#}"
+msgstr "Reloaded-II n'est pas prêt : {e:#}"
+
+msgid "couldn't download {what}"
+msgstr "{what} n'a pas pu être téléchargé"
+
+msgid "couldn't find .NET on Microsoft's site"
+msgstr ".NET est introuvable sur le site de Microsoft"
+
+msgid "couldn't find the right file in the latest release of {}"
+msgstr "le bon fichier est introuvable dans la dernière version de {}"
+
+msgid "couldn't reach Microsoft's site for .NET"
+msgstr "le site de Microsoft n'a pas répondu pour .NET"
+
+msgid "it also needs {}. `install --get` downloads that too."
+msgstr "il a aussi besoin de {}. `install --get` télécharge cela aussi."
+
+msgid "it won't load while these are off: {}"
+msgstr "il ne se chargera pas tant que ceux-ci sont désactivés : {}"
+
+msgid "it won't load without {}"
+msgstr "il ne se chargera pas sans {}"
+
+msgid "the file has another mod in it"
+msgstr "le fichier contient un autre mod"
+
+msgid "the mods don't say where to get it"
+msgstr "les mods ne disent pas où l'obtenir"
+
+msgid "the program of {} wasn't found in its folder"
+msgstr "le programme de {} est introuvable dans son dossier"
+
+msgid "{} is a mod for another game ({})"
+msgstr "{} est un mod pour un autre jeu ({})"
+
+msgid "{} loads none of the DLLs that can start Reloaded-II, or other mods took them"
+msgstr "{} ne charge aucune des DLL qui peuvent démarrer Reloaded-II, ou d'autres mods les ont prises"
+
+msgid "{} {}{mb}, from its GitHub page: this file is {}"
+msgstr "{} {}{mb}, de sa page GitHub : ce fichier est en {}"
+
+msgid "what the mods need: {e:#}"
+msgstr "ce dont les mods ont besoin : {e:#}"
+
+msgid "choose join or apart"
+msgstr "choisissez join ou apart"
+
+msgid "Changes the same script as {with} ({file}), and the two aren't joined: the game uses the one higher in the Order tab."
+msgstr "Change le même script que {with} ({file}), et les deux ne sont pas fusionnés : le jeu utilise celui qui est le plus haut dans l'onglet Ordre."
+
+msgid "it changes the same script as {with} ({file}), and the two can't be joined: the game uses the one higher in the Order tab."
+msgstr "il change le même script que {with} ({file}), et les deux ne peuvent pas être fusionnés : le jeu utilise celui qui est le plus haut dans l'onglet Ordre."
+
+msgid "It is off in the game's own list of mods. The game does that when the scripts don't fit. Turning it off and on here turns it on there too."
+msgstr "Il est désactivé dans la liste de mods du jeu. Le jeu le fait quand les scripts ne vont pas. Le désactiver puis l'activer ici l'active là-bas aussi."
+
+msgid "Joined scripts"
+msgstr "Scripts fusionnés"
+
+msgid "the app doesn't know any more where the saves of this copy go: they are in {}"
+msgstr "l'application ne sait plus où vont les sauvegardes de cette copie : elles sont dans {}"
+
+msgid "The game starts without its mods until you open it with \"Play\": its updates turn them off."
+msgstr "Le jeu démarre sans ses mods jusqu'à ce que vous l'ouvriez avec « Jouer » : ses mises à jour les désactivent."
+
+msgid "Darktide Mod Loader couldn't change the game's list of bundles: it may need an update"
+msgstr "Darktide Mod Loader n'a pas pu changer la liste de paquets du jeu : il a peut-être besoin d'une mise à jour"
+
+msgid "the app doesn't know how to do \"{}\""
+msgstr "l'application ne sait pas faire « {} »"
+
+msgid "{t} is not a file of the game"
+msgstr "{t} n'est pas un fichier du jeu"
+
+msgid "its file {name} is missing"
+msgstr "il manque son fichier {name}"
+
+msgid "the app couldn't make its changes in {target}: {e:#}"
+msgstr "l'application n'a pas pu faire ses changements dans {target} : {e:#}"
+
+msgid "there is no line {row}"
+msgstr "il n'y a pas de ligne {row}"
+
+msgid "line {}: expected {what}"
+msgstr "ligne {} : {what} attendu"
+
+msgid "Mod Importer isn't needed: the app does what it does"
+msgstr "Mod Importer n'est pas nécessaire : l'application fait ce qu'il fait"
+
+msgid "this mod is for Hell2Modding: install it from Thunderstore, in the Browse tab"
+msgstr "ce mod est pour Hell2Modding : installez-le depuis Thunderstore, dans l'onglet Parcourir"
+
+msgid " and {} more"
+msgstr " et {} de plus"
+
+msgid "Couldn't install {}: {e:#}"
+msgstr "{} n'a pas pu être installé : {e:#}"
+
+msgid "Couldn't open {}: {e:#}"
+msgstr "{} n'a pas pu être ouvert : {e:#}"
+
+msgid "Nothing is joined."
+msgstr "Rien n'est fusionné."
+
+msgid "its rows aren't like the game's"
+msgstr "ses lignes ne sont pas comme celles du jeu"
+
+msgid "its table {table} stays out: {why}"
+msgstr "sa table {table} reste de côté : {why}"
+
+msgid "its tables (regulation.bin) may not work: {why}. Look for a newer version of the mod"
+msgstr "ses tables (regulation.bin) risquent de ne pas marcher : {why}. Cherchez une version plus récente du mod"
+
+msgid "its tables (regulation.bin) stay out: {why}. Look for a newer version of the mod"
+msgstr "ses tables (regulation.bin) restent de côté : {why}. Cherchez une version plus récente du mod"
+
+msgid "its tables (regulation.bin) weren't joined with the ones of the others: {e:#}"
+msgstr "ses tables (regulation.bin) n'ont pas été fusionnées avec celles des autres : {e:#}"
+
+msgid "me3 couldn't start the game: {}"
+msgstr "me3 n'a pas pu démarrer le jeu : {}"
+
+msgid "me3 installed. \"Play\" starts the game with the mods."
+msgstr "me3 est installé. « Jouer » démarre le jeu avec les mods."
+
+msgid "me3 is missing, and the mods need it: linmods loader {} me3"
+msgstr "me3 manque, et les mods en ont besoin : linmods loader {} me3"
+
+msgid "me3 would open the game with an old Windows folder, left in {}: move it to another place"
+msgstr "me3 ouvrirait le jeu avec un ancien dossier Windows, resté dans {} : déplacez-le ailleurs"
+
+msgid "open Steam first: me3 starts the game, which needs Steam open"
+msgstr "ouvrez d'abord Steam : c'est me3 qui démarre le jeu, et il lui faut Steam ouvert"
+
+msgid "the file ends too early"
+msgstr "le fichier se termine trop tôt"
+
+msgid "the game's own regulation.bin can't be read"
+msgstr "le regulation.bin du jeu ne peut pas être lu"
+
+msgid "they are for version {} of the game, and yours is {}"
+msgstr "elles sont pour la version {} du jeu, et la vôtre est la {}"
+
+msgid "too many rows"
+msgstr "trop de lignes"
+
+msgid "The mods need me3 (experimental)"
+msgstr "Les mods ont besoin de me3 (expérimental)"
+
+msgid "Starts with me3 (experimental)"
+msgstr "Démarre avec me3 (expérimental)"
+
+msgid "only the scripts of The Witcher 3 and the files of ELDEN RING, Nightreign and Armored Core VI (with me3) can be joined"
+msgstr "seuls les scripts de The Witcher 3 et les fichiers d'ELDEN RING, de Nightreign et d'Armored Core VI (avec me3) peuvent être fusionnés"
+
+msgid "{winner} changes the same values and wins, for being higher in the order: {some}"
+msgstr "{winner} change les mêmes valeurs et l'emporte, car il est plus haut dans l'ordre : {some}"
+
+msgid "the game uses the {rel} of {winner}, because the app couldn't join the two: {e:#}"
+msgstr "le jeu utilise le {rel} de {winner}, car l'application n'a pas pu fusionner les deux : {e:#}"
+
+msgid "the game has no file with this name"
+msgstr "le jeu n'a pas de fichier de ce nom"
+
+msgid "its texts and events may be from version {version} of the game too, and undo what changed since"
+msgstr "ses textes et événements viennent peut-être aussi de la version {version} du jeu, et annulent ce qui a changé depuis"
+
+msgid "its tables (regulation.bin) are from version {version} of the game, and the app brought them to {today}. If something is wrong in the game, look for a newer version of the mod"
+msgstr "ses tables (regulation.bin) viennent de la version {version} du jeu, et l'application les a amenées à la {today}. Si quelque chose ne va pas dans le jeu, cherchez une version plus récente du mod"
+
+msgid "the game changed these values since, and the ones of the mod stay: {some}"
+msgstr "le jeu a changé ces valeurs depuis, et celles du mod restent : {some}"
+
+msgid "the app doesn't know its fields"
+msgstr "l'application ne connaît pas ses champs"
+
+msgid "the app doesn't know this kind of file"
+msgstr "l'application ne connaît pas ce type de fichier"
+
+msgid "the app doesn't know what changed in the game between the two"
+msgstr "l'application ne sait pas ce qui a changé dans le jeu entre les deux"
+
+msgid "the game's archives (Data0.bhd) aren't there"
+msgstr "les archives du jeu (Data0.bhd) ne sont pas là"
+
+msgid "the game's own regulation.bin was changed"
+msgstr "le regulation.bin du jeu lui-même a été modifié"
+
+msgid "they add names of their own to the same list"
+msgstr "ils ajoutent leurs propres noms à la même liste"
+
+msgid "only {tool} installs this kind of mod: add it in the Tools tab and open the mod with it"
+msgstr "seul {tool} installe ce type de mod : ajoutez-le dans l'onglet Outils et ouvrez le mod avec"
+
+msgid "Thunderstore packages are for BepInEx and MelonLoader games"
+msgstr "Les paquets de Thunderstore sont pour les jeux BepInEx et MelonLoader"
+
+msgid "The game closed inside {file}, which is of this mod. Look for a new version of it, or turn it off to see if the game stops closing."
+msgstr "Le jeu s'est fermé dans {file}, qui vient de ce mod. Cherchez-en une nouvelle version, ou désactivez-le pour voir si le jeu cesse de se fermer."
+
+msgid "The game was using something of {file} when it closed. It may not be the cause."
+msgstr "Le jeu utilisait quelque chose de {file} quand il s'est fermé. Ce n'est peut-être pas la cause."
+
+msgid "The game closed by itself, and the report doesn't name a mod: {what}"
+msgstr "Le jeu s'est fermé tout seul, et le rapport ne nomme aucun mod : {what}"
+
+msgid "This version closes the game on Linux. Version {works} fixed it: update the mod."
+msgstr "Cette version ferme le jeu sous Linux. La version {works} l'a corrigé : mettez le mod à jour."
+
+msgid "It has programs for Windows, which the game's version for Linux can't load. To use it, choose a Proton in the game's properties on Steam (Compatibility)."
+msgstr "Il contient des programmes pour Windows, que la version Linux du jeu ne peut pas charger. Pour l'utiliser, choisissez un Proton dans les propriétés du jeu sur Steam (Compatibilité)."
+
+msgid "The game closed by itself"
+msgstr "Le jeu s'est fermé tout seul"
+
+msgid "it needs Microsoft's Visual C++ to load, which the game doesn't have here yet: \"Install Visual C++\", on the game's page"
+msgstr "il lui faut Visual C++ de Microsoft pour se charger, que le jeu n'a pas encore ici : « Installer Visual C++ », sur la page du jeu"
+
+msgid "{h:?} has to be a path inside the game folder"
+msgstr "{h:?} doit être un chemin dans le dossier du jeu"
+
+msgid "the .NET from Microsoft's site is older than the mods need"
+msgstr "le .NET du site de Microsoft est plus ancien que ce qu'il faut aux mods"
+
+msgid "it needs Microsoft's .NET {}, which couldn't be installed ({e:#}). The game will offer to download it when it opens"
+msgstr "il a besoin du .NET {} de Microsoft, qui n'a pas pu être installé ({e:#}). Le jeu proposera de le télécharger à l'ouverture"
+
+msgid "the app is looking for a broken mod: answer or stop first"
+msgstr "l'application cherche un mod défectueux : répondez ou arrêtez d'abord"
+
+msgid "The mods are off until the game closes."
+msgstr "Les mods sont désactivés jusqu'à la fermeture du jeu."
+
+msgid "couldn't reach {}"
+msgstr "{} n'a pas répondu"
+
+msgid "{}: package not found"
+msgstr "{} : paquet introuvable"
+
+msgid "Looking up {} on {}…"
+msgstr "Recherche de {} sur {}…"
+
+msgid "this game is not on {}"
+msgstr "ce jeu n'est pas sur {}"
+
+msgid "the app doesn't install packages of {} in this game"
+msgstr "l'application n'installe pas les paquets de {} dans ce jeu"
+
+msgid "\"{name}\" from Hexium is also installed: keep only one"
+msgstr "« {name} » de Hexium est aussi installé : n'en gardez qu'un"
+
+msgid "Similar to \"{name}\", installed from Hexium"
+msgstr "Proche de « {name} », installé depuis Hexium"
+
+msgid "Asks the system for all its speed while the game is open"
+msgstr "Demande au système toute sa vitesse pendant que le jeu est ouvert"
+
+msgid "Shows the frames per second and the temperatures over the game"
+msgstr "Affiche les images par seconde et les températures par-dessus le jeu"
+
+msgid "Gives the game a screen of its own: helps with alt-tab and with the size of the window"
+msgstr "Donne au jeu un écran à lui : aide pour l'alt-tab et la taille de la fenêtre"
+
+msgid "choose one of: {}"
+msgstr "choisissez parmi : {}"
+
+msgid "{} isn't installed on this system"
+msgstr "{} n'est pas installé sur ce système"
+
+msgid "put this in the game's launch options on Steam: {}"
+msgstr "mettez ceci dans les options de lancement du jeu sur Steam : {}"
+
+msgid "Put this in the game's launch options on Steam:"
+msgstr "Mettez ceci dans les options de lancement du jeu sur Steam :"
+
+msgid "this Proton already has settings of yours"
+msgstr "ce Proton a déjà des réglages à vous"
+
+msgid "Proton wrote no log"
+msgstr "Proton n'a pas écrit de journal"
+
+msgid " (not installed on this system)"
+msgstr " (pas installé sur ce système)"
+
+msgid "The log opens when the game closes."
+msgstr "Le journal s'ouvre quand le jeu se ferme."
+
+msgid "Copied. In the window of Steam, paste it in \"Launch options\", over what is there."
+msgstr "Copié. Dans la fenêtre de Steam, collez-le dans « Options de lancement », à la place de ce qui s'y trouve."
+
+msgid "The same mods are on in both ({})."
+msgstr "Les mêmes mods sont actifs dans les deux ({})."
+
+msgid "Only in {whose} ({}):"
+msgstr "Seulement dans {whose} ({}) :"
+
+msgid "Only here ({}):"
+msgstr "Seulement ici ({}) :"
+
+msgid "Another version there ({}):"
+msgstr "Une autre version là-bas ({}) :"
+
+msgid "The same in both: {}."
+msgstr "Les mêmes dans les deux : {}."
+
+msgid "Compare {} with…"
+msgstr "Comparer {} avec…"
+
+msgid "The list of somebody else…"
+msgstr "La liste de quelqu'un d'autre…"
+
+msgid "{} and {name}"
+msgstr "{} et {name}"
+
+msgid "Turn on what is missing"
+msgstr "Activer ce qui manque"
+
+msgid "a group can be inside 3 others at most"
+msgstr "un groupe peut être dans 3 autres au plus"
+
+msgid "a group can't be inside itself"
+msgstr "un groupe ne peut pas être dans lui-même"
+
+msgid "With a \"/\", a group goes inside another: Looks/Hats"
+msgstr "Avec un « / », un groupe va dans un autre : Apparence/Chapeaux"
+
+msgid "It is for version {made} of the game, and {game} is installed: the mods that need it won't load. Get its version for {game}."
+msgstr "Il est pour la version {made} du jeu, et la {game} est installée : les mods qui en ont besoin ne se chargeront pas. Prenez sa version pour la {game}."
+
+msgid "{file} isn't for version {game} of the game, so it won't load. Look for a newer version of the mod."
+msgstr "{file} n'est pas pour la version {game} du jeu, donc il ne se chargera pas. Cherchez une version plus récente du mod."
+
+msgid "It needs {}"
+msgstr "Il a besoin de {}"
+
+msgid "It doesn't work together with {}"
+msgstr "Il ne marche pas avec {}"
+
+msgid "{same} records equal to the game's"
+msgstr "{same} enregistrements identiques à ceux du jeu"
+
+msgid "{gone} deleted references"
+msgstr "{gone} références supprimées"
+
+msgid "{meshes} deleted navigation meshes, which only its author can fix"
+msgstr "{meshes} maillages de navigation supprimés, que seul son auteur peut corriger"
+
+msgid "It has leftovers of its making: {}"
+msgstr "Il a des restes de sa création : {}"
+
+msgid "no such plugin: {name}"
+msgstr "aucun plugin de ce nom : {name}"
+
+msgid "xEdit isn't here yet: get it in the Tools tab"
+msgstr "xEdit n'est pas encore ici : prenez-le dans l'onglet Outils"
+
+msgid "  (can be cleaned)"
+msgstr "  (peut être nettoyé)"
+
+msgid "{name} is clean."
+msgstr "{name} est propre."
+
+msgid "xEdit closed without changing {name}."
+msgstr "xEdit s'est fermé sans changer {name}."
+
+msgid "Note"
+msgstr "Note"
+
+msgid "Warning"
+msgstr "Attention"
+
+msgid "Error"
+msgstr "Erreur"
+
+msgid "What LOOT says about {name}"
+msgstr "Ce que LOOT dit de {name}"
+
+msgid "Cleaning {name} with xEdit…"
+msgstr "Nettoyage de {name} avec xEdit…"
+
+msgid "removed from the Nexus"
+msgstr "retiré de Nexus"
+
+msgid "hidden on the Nexus"
+msgstr "masqué sur Nexus"
+
+msgid "The pages of these mods of {} are closed: {names}. They stay installed. The site doesn't say why: it can be the author's choice, or a problem with the files."
+msgstr "Les pages de ces mods de {} sont fermées : {names}. Ils restent installés. Le site ne dit pas pourquoi : ça peut être le choix de l'auteur, ou un problème avec les fichiers."
+
+msgid "A loose file always wins over one in an archive."
+msgstr "Un fichier libre l'emporte toujours sur celui d'une archive."
+
+msgid "They are in archives: the one whose plugin comes later in the Plugins tab wins."
+msgstr "Ils sont dans des archives : celle dont le plugin vient après dans l'onglet Plugins l'emporte."
+
+msgid "They are in archives: the game uses the one whose name comes last in the alphabet, and a number before \"_P\" counts more."
+msgstr "Ils sont dans des archives : le jeu utilise celle dont le nom vient en dernier dans l'alphabet, et un nombre avant « _P » compte davantage."
+
+msgid "The file {} isn't as it was installed."
+msgstr "Le fichier {} n'est pas comme il a été installé."
+
+msgid "{n} files aren't as they were installed ({})."
+msgstr "{n} fichiers ne sont pas comme ils ont été installés ({})."
+
+msgid "The files of the mods are as they were installed."
+msgstr "Les fichiers des mods sont comme ils ont été installés."
+
+msgid "A tool that you used can have changed a file, and then it is fine. If not, install the mod again."
+msgstr "Un outil que vous avez utilisé a pu changer un fichier, et alors tout va bien. Sinon, installez le mod à nouveau."
+
+msgid " 1 mod was installed before the app kept what to compare with."
+msgstr " 1 mod a été installé avant que l'application garde de quoi comparer."
+
+msgid " {n} mods were installed before the app kept what to compare with."
+msgstr " {n} mods ont été installés avant que l'application garde de quoi comparer."
+
+msgid "this repository is no longer on GitHub"
+msgstr "ce dépôt n'est plus sur GitHub"
+
+msgid "GitHub answers only some questions an hour: try again later"
+msgstr "GitHub ne répond qu'à quelques questions par heure : réessayez plus tard"
+
+msgid "its releases have no file to install"
+msgstr "ses versions n'ont aucun fichier à installer"
+
+msgid "this file is no longer on GitHub"
+msgstr "ce fichier n'est plus sur GitHub"
+
+msgid "not the address of a repository on GitHub"
+msgstr "ce n'est pas l'adresse d'un dépôt sur GitHub"
+
+msgid "This is neither a profile code nor the address of a collection or of a mod on GitHub."
+msgstr "Ce n'est ni un code de profil, ni l'adresse d'une collection ou d'un mod sur GitHub."
+
+msgid "\"{name}\" from GitHub is also installed: keep only one"
+msgstr "« {name} » de GitHub est aussi installé : n'en gardez qu'un"
+
+msgid "Similar to \"{name}\", installed from GitHub"
+msgstr "Proche de « {name} », installé depuis GitHub"
+
+msgid "Effects over the picture of the game. The game's servers may ban who uses it online"
+msgstr "Des effets sur l'image du jeu. Les serveurs du jeu peuvent bannir qui l'utilise en ligne"
+
+msgid "More effects, by {}"
+msgstr "D'autres effets, par {}"
+
+msgid "this game uses Vulkan, where ReShade doesn't work through Proton"
+msgstr "ce jeu utilise Vulkan, où ReShade ne marche pas avec Proton"
+
+msgid "there is already a {} in the folder of the game, from another mod: ReShade needs its place"
+msgstr "il y a déjà un {} dans le dossier du jeu, d'un autre mod : ReShade a besoin de sa place"
+
+msgid "{} isn't as the app expects it"
+msgstr "{} n'est pas comme l'application l'attend"
+
+msgid "ReShade is beside {}. In the game, the Home key opens it."
+msgstr "ReShade est à côté de {}. Dans le jeu, la touche Début l'ouvre."
+
+msgid "Some effects will fail, because {COMPILER} isn't in the game's Windows folder: {e:#}"
+msgstr "Certains effets échoueront, car {COMPILER} n'est pas dans le dossier Windows du jeu : {e:#}"
+
+msgid "protontricks couldn't install {dll}: {last}"
+msgstr "protontricks n'a pas pu installer {dll} : {last}"
+
+msgid "Swaps the upscaler of the game (DLSS, FSR or XeSS) for another one. Never in online games: it can get you banned"
+msgstr "Remplace l'upscaler du jeu (DLSS, FSR ou XeSS) par un autre. Jamais dans les jeux en ligne : vous risquez d'être banni"
+
+msgid "The newest DLSS in the place of the game's, on NVIDIA cards. Never in online games: it can get you banned"
+msgstr "Le DLSS le plus récent à la place de celui du jeu, sur les cartes NVIDIA. Jamais dans les jeux en ligne : vous risquez d'être banni"
+
+msgid "FSR 4 in the place of the game's FSR 3.1, on AMD cards. Never in online games: it can get you banned"
+msgstr "FSR 4 à la place du FSR 3.1 du jeu, sur les cartes AMD. Jamais dans les jeux en ligne : vous risquez d'être banni"
+
+msgid "The newest XeSS in the place of the game's. Never in online games: it can get you banned"
+msgstr "Le XeSS le plus récent à la place de celui du jeu. Jamais dans les jeux en ligne : vous risquez d'être banni"
+
+msgid "{} isn't as the app expects it, so it was left as it is"
+msgstr "{} n'est pas comme l'application l'attend, donc il est resté tel quel"
+
+msgid "close Steam first: it writes over its list of games while it is open"
+msgstr "fermez d'abord Steam : il réécrit sa liste de jeux tant qu'il est ouvert"
+
+msgid "nobody has signed in to Steam here yet, or it is the one from Flatpak, which can't open programs outside it"
+msgstr "personne ne s'est encore connecté à Steam ici, ou c'est celui de Flatpak, qui ne peut pas ouvrir de programmes hors de lui"
+
+msgid "done, but its entry in the Steam library still has the old name: take it off there"
+msgstr "c'est fait, mais son entrée dans la bibliothèque Steam a encore l'ancien nom : retirez-la là-bas"
+
+msgid "{} ({}) is in the Steam library. It opens the game with this profile."
+msgstr "{} ({}) est dans la bibliothèque Steam. Il ouvre le jeu avec ce profil."
+
+msgid "Taken off the Steam library."
+msgstr "Retiré de la bibliothèque Steam."
+
+msgid "{} is installed."
+msgstr "{} est installé."
+
+msgid "off since {}"
+msgstr "désactivé depuis {}"
+
+msgid "the saves are too big to go in a profile (more than {} MB)"
+msgstr "les sauvegardes sont trop grosses pour aller dans un profil (plus de {} Mo)"
+
+msgid "the app doesn't know where this game keeps its saves; start it once and try again"
+msgstr "l'application ne sait pas où ce jeu range ses sauvegardes ; démarrez-le une fois et réessayez"
+
+msgid "File, with your saves"
+msgstr "Fichier, avec vos sauvegardes"
+
+msgid "save your Nexus API key in the Settings first"
+msgstr "enregistrez d'abord votre clé API de Nexus dans les Paramètres"
+
+msgid "the Nexus only takes endorsements from who downloaded the mod there with this account"
+msgstr "Nexus n'accepte de recommandations que de qui y a téléchargé le mod avec ce compte"
+
+msgid "the Nexus asks to wait 15 minutes after the download"
+msgstr "Nexus demande d'attendre 15 minutes après le téléchargement"
+
+msgid "this mod is yours"
+msgstr "ce mod est à vous"
+
+msgid "this mod isn't from the Nexus"
+msgstr "ce mod ne vient pas de Nexus"
+
+msgid "The Nexus didn't change: {e:#}"
+msgstr "Rien n'a changé sur Nexus : {e:#}"
+
+msgid "Tracking {name} on the Nexus"
+msgstr "{name} est suivi sur Nexus"
+
+msgid "Not tracking {name} any more"
+msgstr "{name} n'est plus suivi"
+
+msgid "Endorsed on the Nexus: {}"
+msgstr "Recommandé sur Nexus : {}"
+
+msgid "No longer endorsed: {}"
+msgstr "N'est plus recommandé : {}"
+
+msgid "{name} (another version)"
+msgstr "{name} (une autre version)"
+
+msgid "The report is copied, to paste in the form. Look it over before you send it."
+msgstr "Le rapport est copié, à coller dans le formulaire. Relisez-le avant de l'envoyer."
+
+msgid "Makes what is seen from far away, for the mods you have"
+msgstr "Fait ce qu'on voit de loin, pour les mods que vous avez"
+
+msgid "Fits clothes and armor to the body mod you use"
+msgstr "Ajuste les vêtements et les armures au mod de corps que vous utilisez"
+
+msgid "Makes one plugin out of small programs that change the ones you have. Big: 300 MB, and as much for Microsoft's .NET"
+msgstr "Réunit de petits programmes en un seul plugin. Gros : 300 Mo, et autant pour .NET"
+
+msgid "it is a program: open it in the Tools tab"
+msgstr "c'est un programme : ouvrez-le dans l'onglet Outils"
+
+msgid "its author only publishes it on the Nexus: click \"Mod Manager Download\" in {}"
+msgstr "son auteur ne le publie que sur Nexus : cliquez sur « Mod Manager Download » dans {}"
+
+msgid "Paradox's launcher uses a list of mods of its own. With a launch option on Steam, the game opens right away with the mods from here."
+msgstr "Le lanceur de Paradox utilise sa propre liste de mods. Avec une option de lancement sur Steam, le jeu s'ouvre directement avec les mods d'ici."
+
+msgid "Its author doesn't say that it works in version {version} of the game. {by} goes on with it."
+msgstr "Son auteur ne dit pas qu'il marche dans la version {version} du jeu. {by} le poursuit."
+
+msgid " (there is a newer version, which Steam didn't download yet)"
+msgstr " (il y a une version plus récente, que Steam n'a pas encore téléchargée)"
+
+msgid "Steam has nothing from the Workshop for {}."
+msgstr "Steam n'a rien du Workshop pour {}."
+
+msgid "They are in archives: the mod that is higher in the order wins."
+msgstr "Ils sont dans des archives : le mod le plus haut dans l'ordre l'emporte."
+
+msgid "file {}, whose name the archive doesn't say"
+msgstr "le fichier {}, dont l'archive ne dit pas le nom"
+
+msgid "this mod is no longer on {}"
+msgstr "ce mod n'est plus sur {}"
+
+msgid "no version of {} works in this version of the game"
+msgstr "aucune version de {} ne marche dans cette version du jeu"
+
+msgid "The authors say that it doesn't work with: {}. Keep only one of them on."
+msgstr "Les auteurs disent qu'il ne marche pas avec : {}. N'en gardez qu'un d'actif."
+
+msgid "the archive isn't as CKAN says"
+msgstr "l'archive n'est pas comme CKAN le dit"
+
+msgid "Similar to \"{name}\", installed from another list"
+msgstr "Proche de « {name} », installé depuis une autre liste"
+
+msgid "{} has no list of mods that the app reads"
+msgstr "{} n'a pas de liste de mods que l'application lise"
+
+msgid "no mod has this name: {name}"
+msgstr "aucun mod n'a ce nom : {name}"
+
+msgid "It is made for version {made_for} of the game. If yours is another one, the game doesn't open: in Steam, choose {made_for} in the game's Properties, Betas"
+msgstr "Il est fait pour la version {made_for} du jeu. Si la vôtre est une autre, le jeu ne s'ouvre pas : dans Steam, choisissez {made_for} dans les Propriétés du jeu, Bêtas"
+
+msgid "Mod Organizer keeps its files in {t}, which the app can't find from here"
+msgstr "Mod Organizer garde ses fichiers dans {t}, que l'application ne peut pas trouver d'ici"
+
+msgid "there is no {SETTINGS} in this folder"
+msgstr "il n'y a pas de {SETTINGS} dans ce dossier"
+
+msgid "no mod is on in this profile"
+msgstr "aucun mod n'est actif dans ce profil"
+
+msgid "{} mods that are on, {}. They are copied to a new profile, and nothing changes in Mod Organizer's folder."
+msgstr "{} mods actifs, {}. Ils sont copiés dans un nouveau profil, et rien ne change dans le dossier de Mod Organizer."
+
+msgid " The {} that are off stay out."
+msgstr " Les {} désactivés restent de côté."
+
+msgid "The saves of this profile aren't copied. They are in {}"
+msgstr "Les sauvegardes de ce profil ne sont pas copiées. Elles sont dans {}"
+
+msgid "this folder of Mod Organizer is for another game ({})"
+msgstr "ce dossier de Mod Organizer est pour un autre jeu ({})"
+
+msgid "there is no room for a copy of these mods ({}) in the disk of the game"
+msgstr "il n'y a pas de place pour une copie de ces mods ({}) sur le disque du jeu"
+
+msgid "Copying {name} ({}/{})…"
+msgstr "Copie de {name} ({}/{})…"
+
+msgid "{name}: its folder isn't there"
+msgstr "{name} : son dossier n'est pas là"
+
+msgid "Paste a profile code (r2modman, Thunderstore app), the address of a Nexus collection, of a mod on GitHub or of a profile file (.r2z), or the code of a profile that Gale keeps in sync. Files of profiles, of Wabbajack lists and the folder of Mod Organizer 2 can be dropped on the window."
+msgstr "Collez un code de profil (r2modman, application Thunderstore), l'adresse d'une collection de Nexus, d'un mod sur GitHub ou d'un fichier de profil (.r2z), ou le code d'un profil que Gale garde synchronisé. Les fichiers de profils, ceux des listes de Wabbajack et le dossier de Mod Organizer 2 peuvent être déposés sur la fenêtre."
+
+msgid "it isn't a regulation.bin of this game"
+msgstr "ce n'est pas un regulation.bin de ce jeu"
+
+msgid "Joining {}…"
+msgstr "Fusion de {}…"
+
+msgid "Only its own files"
+msgstr "Seulement ses fichiers"
+
+msgid "The game and its mods see their folders and Steam's, and not your documents, the browser or your keys. New: if the game doesn't open, turn it off"
+msgstr "Le jeu et ses mods voient leurs dossiers et ceux de Steam, mais pas vos documents, votre navigateur ni vos clés. C'est nouveau : si le jeu ne s'ouvre pas, désactivez-le"
+
+msgid "{} has no mods for this version of the game yet"
+msgstr "{} n'a pas encore de mods pour cette version du jeu"
+
+msgid "The mods go into the game when you press \"Play\"."
+msgstr "Les mods entrent dans le jeu quand vous cliquez sur « Jouer »."
+
+msgid "there is no list at this address any more"
+msgstr "il n'y a plus de liste à cette adresse"
+
+msgid "couldn't get the list"
+msgstr "impossible de télécharger la liste"
+
+msgid "this address doesn't have a profile"
+msgstr "cette adresse ne contient pas de profil"
+
+msgid "; off, they left the list: {}"
+msgstr "; désactivés, ils ont quitté la liste : {}"
+
+msgid "this profile follows no list; import one by its address first"
+msgstr "ce profil ne suit aucune liste ; importez-en d'abord une par son adresse"
+
+msgid "The list didn't change."
+msgstr "La liste n'a pas changé."
+
+msgid "The profile doesn't follow the list any more. The mods stay as they are."
+msgstr "Le profil ne suit plus la liste. Les mods restent comme ils sont."
+
+msgid "{}: the list {} changed. \"Update from the list…\", in the menu of the profile, shows what is new."
+msgstr "{} : la liste {} a changé. « Mettre à jour depuis la liste… », dans le menu du profil, montre ce qui est nouveau."
+
+msgid "The app says when this list changes."
+msgstr "L'application prévient quand cette liste change."
+
+msgid "They left the list, and go off: {}."
+msgstr "Ils ont quitté la liste et seront désactivés : {}."
+
+msgid "{} is what puts it in the game: open it in the Tools tab now, and again when you turn the mod on or off"
+msgstr "c'est {} qui le met dans le jeu : ouvrez-le maintenant dans l'onglet Outils, et de nouveau quand vous activez ou désactivez le mod"
+
+msgid "the game starts with one of its mods at a time, the one in the launch option on Steam: {}"
+msgstr "le jeu se lance avec un seul de ses mods à la fois, celui de l'option de lancement sur Steam : {}"
+
+msgid "this mod is for the first edition of the game (Classic), not for the Definitive Edition: look for its file on the mod's page"
+msgstr "ce mod est pour la première édition du jeu (Classic), pas pour la Definitive Edition : cherchez son fichier sur la page du mod"
+
+msgid "in quarantine on the Nexus"
+msgstr "en quarantaine sur Nexus"
+
+msgid "The Nexus put the files of these mods of {} in quarantine, because its antivirus found something in them: {names}. It can be a mistake, but turn them off until the site clears them."
+msgstr "Nexus a mis en quarantaine les fichiers de ces mods de {}, car son antivirus y a trouvé quelque chose : {names}. C'est peut-être une erreur, mais désactivez-les jusqu'à ce que le site les libère."
+
+msgid "Steam only updates it when it is opened."
+msgstr "Steam ne le met à jour qu'à l'ouverture."
+
+msgid "Steam updates it by itself."
+msgstr "Steam le met à jour tout seul."
+
+msgid "Steam doesn't say when it updates it."
+msgstr "Steam ne dit pas quand il le met à jour."
+
+msgid "close Steam first, or change it there: Properties of the game, Updates"
+msgstr "fermez d'abord Steam, ou changez-le là-bas : Propriétés du jeu, Mises à jour"
+
+msgid "couldn't change Steam's file about {}"
+msgstr "impossible de changer le fichier de Steam sur {}"
+
+msgid "Steam is open: choose it there, in Updates."
+msgstr "Steam est ouvert : choisissez-le là-bas, dans Mises à jour."
+
+msgid "Its page asks for DLC that isn't installed here: {}."
+msgstr "Sa page demande des DLC qui ne sont pas installés ici : {}."
+
+msgid "Download {name}?"
+msgstr "Télécharger {name} ?"
+
+msgid "it has to be the address of a file of this game on the Nexus, with \"file_id=\""
+msgstr "ce doit être l'adresse d'un fichier de ce jeu sur Nexus, avec \"file_id=\""
+
+msgid "only the mods of tModLoader are turned on and off here: in the other games it is in the game itself"
+msgstr "seuls les mods de tModLoader s'activent et se désactivent ici : pour les autres jeux, c'est dans le jeu lui-même"
+
+msgid "Turned on."
+msgstr "Activé."
+
+msgid "Turned off."
+msgstr "Désactivé."
+
+msgid "Turned on, with what it needs: {also}"
+msgstr "Activé, avec ce dont il a besoin : {also}"
+
+msgid "Turned off, with what needs it: {also}"
+msgstr "Désactivé, avec ce qui en a besoin : {also}"
+
+msgid "It needs these, which aren't here: {}"
+msgstr "Il a besoin de ceux-ci, qui ne sont pas là : {}"

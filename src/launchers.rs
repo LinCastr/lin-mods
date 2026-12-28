@@ -1,4 +1,4 @@
-//! Games from other launchers: Heroic (Epic, GOG, Amazon, sideloaded), Lutris, Bottles
+//! Games from other launchers: Heroic (Epic, GOG, Amazon, Zoom, Humble, itch.io, sideloaded), Lutris, Bottles
 //! and Faugus Launcher.
 //! They become the same `SteamGame` the rest of the app works with, plus how to start them
 //! and where their Wine prefix is.
@@ -92,6 +92,20 @@ fn heroic(root: &Path, out: &mut Vec<SteamGame>) {
             let title = app.as_ref().and_then(|a| heroic_title(root, "nile_library.json", a));
             push("nile", app, title, s(g, "path"));
         }
+    }
+    // Zoom: like GOG. Humble: { "installed": [ { "app_name", "install_path" } ] }. Both since Heroic 3.0.
+    for (runner, file, key, titles) in [("zoom", "zoom_store/installed.json", "appName", "zoom_library.json"), ("humble-bundle", "humble_bundle_installed/config.json", "app_name", "humble_bundle_library.json")] {
+        let v = read_json(&root.join(file)).unwrap_or_default();
+        for g in v["installed"].as_array().into_iter().flatten().filter(|g| !g["is_dlc"].as_bool().unwrap_or(false)) {
+            let app = s(g, key);
+            let title = app.as_ref().and_then(|a| heroic_title(root, titles, a));
+            push(runner, app, title, s(g, "install_path"));
+        }
+    }
+    // itch.io only has its list: { "library": [ { "app_name", "title", "is_installed", "install": { "install_path" } } ] }
+    let v = read_json(&root.join("store_cache/itchio_library.json")).unwrap_or_default();
+    for g in v["library"].as_array().into_iter().flatten().filter(|g| g["is_installed"] == true) {
+        push("itchio", s(g, "app_name"), s(g, "title"), s(&g["install"], "install_path"));
     }
     // Sideloaded: { "games": [ { "app_name", "title", "folder_name", "is_installed", "install": { "executable" } } ] }
     if let Some(v) = read_json(&root.join("sideload_apps/library.json")) {
@@ -316,6 +330,26 @@ mod tests {
         assert_eq!(programs, [("My Game".to_string(), "/g/X/X.exe".to_string()), ("Inside".into(), "C:\\Games\\Z\\Z.exe".into())]);
         assert_eq!(unix_path(&programs[1].1, Path::new("/b")), PathBuf::from("/b/drive_c/Games/Z/Z.exe"));
         assert_eq!(unix_path("Z:\\g\\a.exe", Path::new("/b")), PathBuf::from("/g/a.exe"));
+    }
+
+    #[test]
+    fn reads_the_stores_of_heroic_3() {
+        let root = std::env::temp_dir().join(format!("linmods-heroic-{}", std::process::id()));
+        for d in ["zoom_store", "humble_bundle_installed", "store_cache", "G/Z", "G/H", "G/I"] {
+            fs::create_dir_all(root.join(d)).unwrap();
+        }
+        let at = |p: &str| root.join(p).display().to_string();
+        let put = |p: &str, t: String| fs::write(root.join(p), t).unwrap();
+        put("zoom_store/installed.json", format!(r#"{{"installed":[{{"appName":"1","install_path":"{}","is_dlc":false}}]}}"#, at("G/Z")));
+        put("store_cache/zoom_library.json", r#"{"games":[{"app_name":"1","title":"Zoom one"}]}"#.into());
+        put("humble_bundle_installed/config.json", format!(r#"{{"installed":[{{"app_name":"h","install_path":"{}"}}]}}"#, at("G/H")));
+        put("store_cache/humble_bundle_library.json", r#"{"games":[{"app_name":"h","title":"Humble one"}]}"#.into());
+        put("store_cache/itchio_library.json", format!(r#"{{"library":[{{"app_name":"7","title":"Itch one","is_installed":true,"install":{{"install_path":"{}"}}}},{{"app_name":"8","title":"Not here","is_installed":false,"install":{{}}}}]}}"#, at("G/I")));
+        let mut out = Vec::new();
+        heroic(&root, &mut out);
+        let got: Vec<_> = out.iter().map(|g| (g.name.as_str(), g.run_command()[1].clone())).collect();
+        assert_eq!(got, [("Zoom one", "heroic://launch/zoom/1".into()), ("Humble one", "heroic://launch/humble-bundle/h".into()), ("Itch one", "heroic://launch/itchio/7".to_string())]);
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

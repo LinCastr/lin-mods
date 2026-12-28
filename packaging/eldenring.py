@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Makes what the app needs to know about the files of ELDEN RING, from Smithbox (https://github.com/vawser/Smithbox,
+"""Makes what the app needs to know about the files of ELDEN RING, Nightreign and Armored Core VI, from Smithbox (https://github.com/vawser/Smithbox,
 GPL-3.0-or-later, by Vawser and its contributors):
 
-- assets/eldenring.txt.gz: the fields of each table (param) in regulation.bin, which `src/regulation.rs` needs to join the
+- assets/<game>.txt.gz: the fields of each table (param) in regulation.bin, which `src/regulation.rs` needs to join the
   tables of several mods. Only what the app uses stays: the type and the name of each field, and the versions of the
-  game that have it.
-- assets/eldenring-versions.zst: what changed in the tables from each version of the game to the next one, a line of
+  game that have it. For the two newer games it starts with the kind of each table, by its name, because not every file
+  says it, and with the tables whose rows with the same number only make sense together ("!").
+- assets/<game>-versions.zst: what changed in the tables from each version of the game to the next one, a line of
   JSON for each, for `src/upgrade.rs`.
-- assets/eldenring-keys.txt: the public keys that the game reads its archives with, for `src/archive.rs`.
+- assets/<game>-keys.txt: the public keys that the game reads its archives with, for `src/archive.rs`.
 
-    packaging/eldenring.py <folder of Smithbox>
+    packaging/eldenring.py <folder of Smithbox> [eldenring] [nightreign] [armoredcore6]
 
 Python 3.14 or newer.
 """
@@ -23,6 +24,8 @@ import sys
 import xml.etree.ElementTree as ET
 from compression import zstd
 
+# The name that me3 knows the game by, and the ones that Smithbox does.
+GAMES = {"eldenring": ("ER", "EldenRingKeys"), "nightreign": ("NR", "NightreignKeys"), "armoredcore6": ("AC6", "ArmoredCore6Keys")}
 ASSETS = pathlib.Path(__file__).parent.parent / "assets"
 
 
@@ -38,19 +41,26 @@ def save(name, data, what):
     print(f"{name}: {what}, {len(data)} bytes")
 
 
-def definitions(folder):
-    out, seen = [], set()
-    for p in sorted(folder.glob("*.xml")):
+def names(folder):
+    kinds = json.loads((folder / "Param Type Info.json").read_text(encoding="utf-8-sig"))["Mapping"]
+    groups = json.loads((folder / "Table Params.json").read_text(encoding="utf-8-sig"))["Params"]
+    return [*(f"{name} {kind}" for name, kind in kinds.items()), *(f"!{name}" for name in groups)]
+
+
+def definitions(game, folder):
+    out, seen = [] if game == "eldenring" else names(folder), set()
+    first = len(out)
+    for p in sorted((folder / "Defs").glob("*.xml")):
         root = ET.parse(p).getroot()
         name = root.findtext("ParamType")
         if name in seen:
             sys.exit(f"{p}: {name} is there twice")
         seen.add(name)
         out += [f">{name}", *fields(root)]
-    save("eldenring.txt.gz", gzip.compress("\n".join(out).encode(), 9, mtime=0), f"{len(seen)} tables, {len(out) - len(seen)} fields")
+    save(f"{game}.txt.gz", gzip.compress("\n".join(out).encode(), 9, mtime=0), f"{len(seen)} tables, {len(out) - len(seen) - first} fields")
 
 
-def versions(folder):
+def versions(game, folder):
     all_ = sorted((json.loads(p.read_text()) for p in folder.glob("*.json")), key=lambda d: d["FromVersion"])
     for a, b in zip(all_, all_[1:]):
         if a["ToVersion"] != b["FromVersion"]:
@@ -58,7 +68,7 @@ def versions(folder):
     # The versions come first: the app reads only the lines that it needs.
     lines = [f"{d['FromVersion']} {d['ToVersion']} " + json.dumps({k: v for k, v in d.items() if k not in ("Format", "Game", "Generator")}, separators=(",", ":")) for d in all_]
     options = {zstd.CompressionParameter.compression_level: 19, zstd.CompressionParameter.window_log: 25}
-    save("eldenring-versions.zst", zstd.compress("\n".join(lines).encode(), options=options), f"{all_[0]['FromVersion']} to {all_[-1]['ToVersion']}")
+    save(f"{game}-versions.zst", zstd.compress("\n".join(lines).encode(), options=options), f"{all_[0]['FromVersion']} to {all_[-1]['ToVersion']}")
 
 
 def der(data, at):
@@ -70,22 +80,24 @@ def der(data, at):
     return int.from_bytes(data[at : at + size]), at + size
 
 
-def keys(source):
-    part = source.read_text().split("EldenRingKeys =", 1)[1].split("};", 1)[0]
+def keys(game, name, source):
+    part = source.read_text().split(f"{name} =", 1)[1].split("};", 1)[0]
     out = []
-    for name, pem in re.findall(r'\["(Data\d|DLC)"\] =\s*@"-----BEGIN RSA PUBLIC KEY-----(.*?)-----END', part, re.S):
+    for name, pem in re.findall(r'\["([Dd]ata\d|DLC|dlc\d+)"\] =\s*@"-----BEGIN RSA PUBLIC KEY-----(.*?)-----END', part, re.S):
         data = base64.b64decode(pem)
         n, at = der(data, 4)
         out.append(f"{name} {n:x} {der(data, at)[0]:x}")
-    save("eldenring-keys.txt", ("\n".join(out) + "\n").encode(), f"{len(out)} keys")
+    save(f"{game}-keys.txt", ("\n".join(out) + "\n").encode(), f"{len(out)} keys")
 
 
 def main():
     src = pathlib.Path(sys.argv[1]) / "src"
-    tables = src / "Smithbox.Data/Assets/PARAM/ER"
-    definitions(tables / "Defs")
-    versions(tables / "Upgrader Diffs")
-    keys(src / "Andre/Andre.Formats/Util/ArchiveKeys.cs")
+    for game in sys.argv[2:] or GAMES:
+        folder, name = GAMES[game]
+        tables = src / "Smithbox.Data/Assets/PARAM" / folder
+        definitions(game, tables)
+        versions(game, tables / "Upgrader Diffs")
+        keys(game, name, src / "Andre/Andre.Formats/Util/ArchiveKeys.cs")
 
 
 if __name__ == "__main__":

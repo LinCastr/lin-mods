@@ -1,11 +1,11 @@
-//! ELDEN RING and Nightreign through me3 (https://github.com/garyttierney/me3, MIT or Apache-2.0), which starts the
+//! ELDEN RING, Nightreign, Armored Core VI, Sekiro and Dark Souls III through me3 (https://github.com/garyttierney/me3, MIT or Apache-2.0), which starts the
 //! game in Proton with the files and the .dll mods of a profile. The app downloads it, writes the profile from what is
-//! in the game's `mod` and `mods` folders, and joins the files that several mods of ELDEN RING change: the tables (see
+//! in the game's `mod` and `mods` folders, and joins the files that several mods of the first three change: the tables (see
 //! `regulation`), the texts (`texts`) and the events (`events`).
 //! Nothing here goes to the game's folder. Experimental: it was written without a copy of the game to try it on.
 
 use crate::games::Game;
-use crate::regulation::{self, Regulation};
+use crate::regulation::{self, Kit, Regulation};
 use crate::{archive, events, fetch, records, steam, texts};
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
@@ -17,15 +17,17 @@ use std::time::{Duration, Instant};
 
 pub const NAME: &str = "me3";
 const REPO: &str = "garyttierney/me3";
-/// The other loaders: with them the user's own setup stays as it is.
+/// The other loader: with it the user's own setup stays as it is.
 const ENGINE: &str = "Game/modengine2_launcher.exe";
 const DLL_LOADER: &str = "Game/dinput8.dll";
+/// Of Sekiro and Dark Souls III, which reads the files of mods by itself.
+const OLD_ENGINE: &str = "modengine.ini";
 const REGULATION: &str = "Game/regulation.bin";
 const TABLES: &str = "regulation.bin";
 /// The archives have the game's own texts and events.
 const ARCHIVE: &str = "Game/Data0.bhd";
 /// Seamless Co-op, of each game.
-const SEAMLESS: [&str; 2] = ["Game/SeamlessCoop/ersc.dll", "Game/SeamlessCoop/nrsc.dll"];
+const SEAMLESS: [&str; 3] = ["Game/SeamlessCoop/ersc.dll", "Game/SeamlessCoop/nrsc.dll", "Game/SeamlessCoop/ds3sc.dll"];
 
 fn dir() -> PathBuf {
     records::data_dir().join("me3")
@@ -56,6 +58,15 @@ fn id(g: &Game) -> Option<&'static str> {
     g.def.filter(|_| g.steam.other.is_none())?.me3.as_deref()
 }
 
+/// What the app knows of the files of this game, when it can join them.
+fn kit(g: &Game) -> Option<&'static Kit> {
+    Kit::of(id(g)?)
+}
+
+fn keys(g: &Game) -> &'static str {
+    kit(g).map_or("", |k| k.archives)
+}
+
 fn at(g: &Game, rel: &str) -> PathBuf {
     g.dir().join(crate::deploy::Names::new(g.dir()).fit(Path::new(rel)))
 }
@@ -72,8 +83,9 @@ struct Wanted {
 }
 
 fn wanted(g: &Game) -> Option<Wanted> {
-    id(g).filter(|_| !at(g, ENGINE).is_file())?;
-    let files = has_files(&at(g, "Game/mod"));
+    let old = ["", "Game"].iter().any(|d| at(g, &Path::new(d).join(OLD_ENGINE).to_string_lossy()).is_file());
+    id(g).filter(|_| !at(g, ENGINE).is_file() && !old)?;
+    let files = has_files(&at(g, g.mods_rel()));
     let mut dlls: Vec<PathBuf> = Vec::new();
     // Elden Mod Loader loads them by itself.
     if !at(g, DLL_LOADER).is_file() {
@@ -180,7 +192,7 @@ fn profile_text(g: &Game, id: &str, w: &Wanted, joined_too: bool) -> String {
         t += &format!("\n[[natives]]\npath = {}\n", path(d));
     }
     if w.files {
-        t += &format!("\n[[packages]]\nid = \"mods\"\npath = {}\n", path(&at(g, "Game/mod")));
+        t += &format!("\n[[packages]]\nid = \"mods\"\npath = {}\n", path(&at(g, g.mods_rel())));
     }
     // The last one wins.
     if joined_too {
@@ -243,7 +255,7 @@ fn join(g: &Game) -> Result<bool> {
         from.push(fetch::sha256(&at(g, REGULATION)).unwrap_or_default());
     }
     if !all.is_empty() {
-        from.push(archive::mark(&at(g, "Game")));
+        from.push(archive::mark(&at(g, "Game"), keys(g)));
     }
     for (name, p) in tables.iter().chain(all.values().flatten()) {
         from.push(format!("{name} {} {}", others.contains(name), fetch::sha256(p)?));
@@ -302,7 +314,7 @@ fn join(g: &Game) -> Result<bool> {
 /// Takes the game's own copies of these files out of its archives, once for each version of the game.
 fn unpack<'a>(g: &Game, files: impl Iterator<Item = &'a String>) -> Result<()> {
     let (dir, game) = (own(g).join("base"), at(g, "Game"));
-    let mark = archive::mark(&game);
+    let mark = archive::mark(&game, keys(g));
     if fs::read_to_string(dir.join("mark")).ok().as_ref() != Some(&mark) {
         if dir.is_dir() {
             fs::remove_dir_all(&dir)?;
@@ -314,7 +326,7 @@ fn unpack<'a>(g: &Game, files: impl Iterator<Item = &'a String>) -> Result<()> {
     if left.is_empty() {
         return Ok(());
     }
-    for (path, bytes) in archive::read(&game, &left)? {
+    for (path, bytes) in archive::read(&game, &left, keys(g))? {
         let to = dir.join(&path[1..]);
         fs::create_dir_all(to.parent().context("no folder")?)?;
         // Half a file must not pass for a whole one.
@@ -365,12 +377,13 @@ fn join_tables(g: &Game, mods: &[Copy], others: &HashSet<String>, problems: &mut
     if mods.is_empty() {
         return Ok(None);
     }
-    let base = fs::read(at(g, REGULATION)).map_err(anyhow::Error::from).and_then(|b| Regulation::read(&b));
+    let kit = kit(g).context("no kit")?;
+    let base = fs::read(at(g, REGULATION)).map_err(anyhow::Error::from).and_then(|b| Regulation::read(&b, kit));
     let base = base.with_context(|| tr!("the game's own regulation.bin can't be read", "não dá para ler o regulation.bin do próprio jogo"))?;
     let today = regulation::version_text(base.version);
     let (mut names, mut good, mut bad, mut upgraded) = (Vec::new(), Vec::new(), Vec::new(), false);
     for (name, p) in mods {
-        let theirs = match fs::read(p).map_err(anyhow::Error::from).and_then(|b| Regulation::read(&b)) {
+        let theirs = match fs::read(p).map_err(anyhow::Error::from).and_then(|b| Regulation::read(&b, kit)) {
             Ok(r) => r,
             Err(e) => {
                 bad.push((name, format!("{e:#}")));
@@ -436,12 +449,12 @@ fn join_tables(g: &Game, mods: &[Copy], others: &HashSet<String>, problems: &mut
 
 /// Can the app join the files of its mods?
 pub fn joins(g: &Game) -> bool {
-    id(g) == Some("eldenring") && starts(g)
+    kit(g).is_some() && starts(g)
 }
 
 /// Is this file joined with the ones of other mods, so that replacing it isn't a question?
 pub fn is_joined(g: &Game, rel: &str) -> bool {
-    let Some(rel) = in_mod(rel).filter(|_| id(g) == Some("eldenring")) else { return false };
+    let Some(rel) = in_mod(rel).filter(|_| kit(g).is_some()) else { return false };
     (rel == TABLES || ((is_texts(&rel) || is_events(&rel)) && at(g, ARCHIVE).is_file())) && !at(g, ENGINE).is_file() && !records::load(g.steam.appid).apart
 }
 
@@ -494,7 +507,12 @@ pub fn start(g: &Game) -> Result<Option<Child>> {
     let (root, library) = steam_of(g)?;
     check_prefix(g, &library)?;
     let said = own(g).join("last-run.txt");
-    let mut c = Command::new(program().join("bin/me3"));
+    let me3 = program().join("bin/me3");
+    let along = crate::start::before(g);
+    let mut line = along.iter().map(|w| w.trim_matches('"').to_string()).skip_while(|w| w.contains('=')).chain([me3.to_string_lossy().to_string()]);
+    let mut c = Command::new(line.next().unwrap_or_default());
+    c.args(line);
+    c.envs(along.iter().map_while(|w| w.split_once('=')).map(|(k, v)| (k, v.trim_matches('"'))));
     c.args(["--crash-reporting", "false", "--windows-binaries-dir"]).arg(program().join("bin/win64"));
     c.arg("--steam-dir").arg(root).args(["launch", "--game", id, "--profile"]).arg(profile(g));
     c.current_dir(own(g)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(fs::File::create(&said)?);

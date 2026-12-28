@@ -1,6 +1,8 @@
 #!/bin/sh
 # Makes the AppImage from a compiled program: appimage.sh <program> <output.AppImage>
-# The tools are pinned by checksum. Needs curl and x86_64.
+# The tools are pinned by checksum. Needs curl, zsync and x86_64.
+# Beside it goes <output.AppImage>.zsync: with the address written inside the AppImage, it is how Gear Lever and
+# AppImageUpdate find a new version and download only what changed.
 set -eu
 bin=$(realpath "$1") out=$(realpath -m "$2") here=$(dirname "$(realpath "$0")")
 tmp=$(mktemp -d)
@@ -22,4 +24,8 @@ install -Dm644 "$here/linmods.desktop" "$app/linmods.desktop"
 install -Dm644 "$here/../assets/linmods.svg" "$app/linmods.svg"
 install -Dm644 "$here/../LICENSE" "$app/usr/share/licenses/linmods/LICENSE"
 ln -s usr/bin/linmods "$app/AppRun"
-ARCH=x86_64 "$tmp/appimagetool" --appimage-extract-and-run --no-appstream --runtime-file "$tmp/runtime" "$app" "$out"
+# The .zsync has the name of the file and where it is, which is beside it: it goes out in the same folder.
+cd "$(dirname "$out")"
+ARCH=x86_64 "$tmp/appimagetool" --appimage-extract-and-run --no-appstream --runtime-file "$tmp/runtime" \
+    -u "gh-releases-zsync|LinCastr|linmods|latest|$(basename "$out").zsync" "$app" "$out"
+test -s "$out.zsync"

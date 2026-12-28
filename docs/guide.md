@@ -1,6 +1,7 @@
 # Guide
 
-From an unmodded game to a list of mods you can change your mind about.
+From an unmodded game to a list of mods you can change your mind about. For one game from start to end, see the
+[tutorials](tutorials.md): Stardew Valley, Skyrim, Cyberpunk 2077 and Lethal Company.
 
 1. [Install the app](#install-the-app)
 2. [Connect the Nexus](#connect-the-nexus)
@@ -108,12 +109,20 @@ have settings and saves of its own.
 **Import a list** takes:
 
 - a profile code from r2modman or the Thunderstore app;
+- the address of a profile file (`.r2z`), for groups that play together: see below;
 - the address of a Nexus collection;
+- the folder of Mod Organizer 2, with the mods that are on in its profile: its path, or drop it on the window;
 - for Skyrim and Fallout, one of Wabbajack's lists: **Browse the lists of Wabbajack** shows them all, or
   drop a `.wabbajack` file on the window. The app says what it can't
   make before it starts.
 
 **Share…**, in the profile menu, makes a code or a file of yours.
+
+A code is the list of that day. For friends to get what you change later, put the **file** at an address that stays the
+same, like a repository on GitHub, and write the new one over it each time. Who imports by the address is told when the
+file changes, and **Update from the list…**, in the profile menu, shows what is new before it changes anything: new mods
+come, the ones that left the list go off, and the mods and settings that are each person's stay. Codes of profiles that
+Gale keeps in sync work the same way.
 
 ## Tools like xEdit and BodySlide
 
@@ -126,6 +135,9 @@ that much memory.
 ## Steam Deck, controller and keyboard
 
 In the game mode, add linmods to Steam as a non-Steam game. It opens in full screen.
+
+With [Decky](https://github.com/SteamDeckHomebrew/decky-loader), a plugin changes profiles and turns mods on and off from the quick
+access menu, without leaving the game: [how to install it](../decky/README.md).
 
 | | Controller | Keyboard |
 | --- | --- | --- |
@@ -153,12 +165,12 @@ or keys. Post it in the [discussions](https://github.com/LinCastr/linmods/discus
 
 ## Games with something of their own
 
-- **RimWorld**: turn the mods on in the game's own menu, too.
+- **RimWorld**: open the game once first, so that it makes its list of mods. From then on the app turns its mods on in it and puts each one after what it needs. The order you give them in the game stays until you change the mods in the app.
 - **The Sims 4**: allow script mods in the game's options.
 - **Baldur's Gate 3**: open the game once before, so the list of mods exists. Press **Play** in the app
   after installing.
-- **Resident Evil, Monster Hunter and other RE Engine games**: mods made of loose files need
-  REFramework. Numbered `.pak` patches aren't supported.
+- **Resident Evil, Monster Hunter and other RE Engine games**: mods made of loose files work with REFramework or without it, and the
+  app numbers the `.pak` patches. Mods with scripts (`reframework/`) still need it.
 - **Unreal Engine games**: mods for UE4SS need UE4SS installed, and an `enabled.txt` in their folder.
 
 What the app writes, keeps and undoes is in [how-it-works.md](how-it-works.md).

@@ -1,4 +1,4 @@
-//! DCX, the compression that ELDEN RING puts around its files: Kraken for most of them, Zstandard in the
+//! DCX, the compression that ELDEN RING and the games after it put around its files: Kraken for most of them, Zstandard in the
 //! regulation.bin since Shadow of the Erdtree, and Deflate in the one from before.
 
 use crate::bnd::array;
@@ -13,8 +13,12 @@ pub fn is(b: &[u8]) -> bool {
     b.starts_with(b"DCX\0")
 }
 
+pub fn how(b: &[u8]) -> Result<[u8; 4]> {
+    array(b, 0x28)
+}
+
 pub fn unpack(b: &[u8]) -> Result<Vec<u8>> {
-    let how = array::<4>(b, 0x28)?;
+    let how = how(b)?;
     let (plain, size) = (u32::from_be_bytes(array(b, 0x1C)?), u32::from_be_bytes(array(b, 0x20)?) as usize);
     let data = b.get(START..START + size).context("bad size")?;
     let mut out = Vec::new();
@@ -33,10 +37,15 @@ pub fn unpack(b: &[u8]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-/// For regulation.bin: the way that the game packs it today.
+/// For regulation.bin: the way that the game packs it today, but with the window of Smithbox and soulstruct. ELDEN RING
+/// closes by itself with a bigger one made here (2 MB and up), though its own file says 64 MB.
 pub fn zstd(raw: &[u8]) -> Result<Vec<u8>> {
+    use zstd::zstd_safe::CParameter;
     const LEVEL: i32 = 15;
-    wrap(raw, *b"ZSTD", LEVEL as u8, 0, &zstd::bulk::compress(raw, LEVEL)?)
+    let mut c = zstd::bulk::Compressor::new(LEVEL)?;
+    c.set_parameter(CParameter::ContentSizeFlag(false))?;
+    c.set_parameter(CParameter::WindowLog(16))?;
+    wrap(raw, *b"ZSTD", LEVEL as u8, 0, &c.compress(raw)?)
 }
 
 /// For the other files: nothing free makes Kraken, and every version of the game reads this one.
@@ -77,5 +86,16 @@ mod tests {
                 assert!(unpack(&packed[..n]).is_err());
             }
         }
+    }
+
+    /// ELDEN RING closes by itself with a regulation.bin of a bigger window.
+    #[test]
+    fn the_window_is_small() {
+        let frame = &zstd(&vec![5; 3_000_000]).unwrap()[START..];
+        assert_eq!(frame[..4], [0x28, 0xB5, 0x2F, 0xFD]);
+        // No size, as in the game's own: the two first bits. The third one is for a frame without a window.
+        assert_eq!(frame[4] & 0xE0, 0);
+        // 64 KB.
+        assert_eq!(frame[5], (16 - 10) << 3);
     }
 }

@@ -71,6 +71,9 @@ pub struct NexusInfo {
     pub version: Option<String>,
     #[serde(default)]
     pub picture: Option<String>,
+    /// What the site did with its page, when it isn't open to everybody: "removed", "hidden" and others.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub status: String,
     #[serde(default)]
     pub fetched: u64,
     /// The files of its page, for the mods whose file is known.
@@ -89,9 +92,31 @@ pub struct PageFile {
     /// Taken off the page, or put among the old ones.
     pub old: bool,
     pub main: bool,
+    /// The site's antivirus found something in it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub bad: bool,
 }
 
 impl NexusInfo {
+    /// For the user, when the page is gone.
+    pub fn gone(&self) -> Option<String> {
+        match self.status.as_str() {
+            "" => None,
+            "removed" | "wastebinned" => Some(tr!("removed from the Nexus", "removido do Nexus")),
+            _ => Some(tr!("hidden on the Nexus", "oculto no Nexus")),
+        }
+    }
+
+    /// Is the file that this mod came from in quarantine?
+    pub fn is_bad(&self, m: &crate::mods::Mod) -> bool {
+        m.nexus.as_ref().is_some_and(|n| self.files.iter().any(|f| f.id == n.file_id && f.bad))
+    }
+
+    /// What the list says about this mod, when something is wrong with where it came from.
+    pub fn mark(&self, m: &crate::mods::Mod) -> Option<String> {
+        if self.is_bad(m) { Some(tr!("in quarantine on the Nexus", "em quarentena no Nexus")) } else { self.gone() }
+    }
+
     pub fn has_file(&self, id: u64) -> bool {
         self.files.iter().any(|f| f.id == id)
     }
@@ -120,6 +145,12 @@ impl NexusInfo {
 /// What the Nexus says about this mod, when it was asked.
 pub fn of<'a>(info: &'a HashMap<String, NexusInfo>, m: &crate::mods::Mod) -> Option<&'a NexusInfo> {
     m.nexus_key.as_ref().and_then(|(d, id)| info.get(&info_key(d, *id)))
+}
+
+/// The mark of a mod, by its page and file: a page can have several.
+pub fn mark_key(m: &crate::mods::Mod) -> Option<String> {
+    let (d, id) = m.nexus_key.as_ref()?;
+    Some(format!("{}/{}", info_key(d, *id), m.nexus.as_ref().map_or(0, |n| n.file_id)))
 }
 
 fn info_path() -> PathBuf {
@@ -170,7 +201,7 @@ mod tests {
 
     #[test]
     fn updates_go_by_the_file() {
-        let f = |id, group, old, main| PageFile { id, group, date: id, version: format!("v{id}"), old, main };
+        let f = |id, group, old, main| PageFile { id, group, date: id, version: format!("v{id}"), old, main, bad: false };
         let info = |files| NexusInfo { version: Some("9.0".into()), files, ..Default::default() };
         let have = |id| {
             let mut m = crate::mods::Mod::bare("Mod");

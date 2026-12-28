@@ -268,6 +268,7 @@ pub struct Download {
     pub file_name: String,
     pub size: Option<u64>,
     pub md5: Option<String>,
+    pub sha256: Option<String>,
     pub url: String,
     pub version: Option<String>,
 }
@@ -288,6 +289,7 @@ pub fn download(mod_id: u64, file_id: u64) -> Result<Download> {
         version: p.version_of(f),
         size: f["_nFilesize"].as_u64(),
         md5: f["_sMd5Checksum"].as_str().filter(|m| m.len() == 32).map(String::from),
+        sha256: None,
         url: f["_sDownloadUrl"].as_str().context("GameBanana")?.to_string(),
         file_name,
     })

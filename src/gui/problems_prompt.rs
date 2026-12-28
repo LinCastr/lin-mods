@@ -15,7 +15,7 @@ fn items(g: &Game, found: &[problems::Problem]) -> Vec<ProblemItem> {
         .map(|p| {
             let of = problems::of_mod(p, &mods).filter(|m| m.enabled);
             // A newer version, when there is one, is on its page.
-            let newer = of.filter(|_| matches!(p.why, problems::Why::Scripts(_))).and_then(|m| m.nexus_key.as_ref()).map(|(d, id)| nexus::mod_page(d, *id));
+            let newer = of.filter(|_| matches!(p.why, problems::Why::Scripts(_) | problems::Why::OtherVersion(..))).and_then(|m| m.nexus_key.as_ref()).map(|(d, id)| nexus::mod_page(d, *id));
             ProblemItem { name: p.name.clone().into(), text: p.text().into(), page: p.page().map(String::from).or(newer).unwrap_or_default().into(), id: of.map(|m| m.id.clone()).unwrap_or_default().into(), ..Default::default() }
         })
         .collect()
@@ -67,8 +67,7 @@ pub fn check(weak: &slint::Weak<AppWindow>, g: Game, since: Option<SystemTime>) 
                 n => tr!("{n} mods lost files", "{n} mods perderam arquivos"),
             };
             page.link = if page.link.is_empty() { link } else { format!("{link} · {}", page.link) };
-            let lost = damage.iter().map(|d| ProblemItem { name: d.name.clone().into(), text: d.text().into(), fix: d.id.clone().into(), ..Default::default() });
-            page.items = lost.chain(page.items).collect();
+            page.items = damage.iter().map(lost).chain(page.items).collect();
         }
         let _ = weak.upgrade_in_event_loop(move |ui| {
             if ui.get_games().row_data(ui.get_current() as usize).is_none_or(|i| i.appid != g.steam.appid as i32) {
@@ -83,6 +82,18 @@ pub fn check(weak: &slint::Weak<AppWindow>, g: Game, since: Option<SystemTime>) 
             }
         });
     });
+}
+
+fn lost(d: &health::Damage) -> ProblemItem {
+    ProblemItem { name: d.name.clone().into(), text: d.text().into(), fix: d.id.clone().into(), ..Default::default() }
+}
+
+/// What the check of the files found, in the same dialog.
+pub fn show_damage(ui: &AppWindow, damage: &[health::Damage], note: String) {
+    ui.set_problems(ModelRc::new(VecModel::from(damage.iter().map(lost).collect::<Vec<_>>())));
+    ui.set_problems_note(note.into());
+    ui.set_problems_log(false);
+    ui.set_problems_open(true);
 }
 
 fn last_run(weak: &slint::Weak<AppWindow>, g: &Game, since: Option<SystemTime>) -> Option<Page> {
@@ -117,7 +128,7 @@ fn scripts(g: &Game) -> Page {
     Page { items: items(g, &found), link, note, log: false }
 }
 
-/// Hades and ELDEN RING: the mods whose changes the app couldn't make, or that another one wins over.
+/// Hades and the games of me3: the mods whose changes the app couldn't make, or that another one wins over.
 fn changes(g: &Game) -> Page {
     let mut by_mod: Vec<(String, Vec<String>)> = Vec::new();
     for (name, what) in crate::hades::problems(g).into_iter().chain(crate::me3::problems(g)) {

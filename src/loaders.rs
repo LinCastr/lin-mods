@@ -127,11 +127,15 @@ pub fn github_asset(repo: &str, tag: Option<&str>, pick: impl Fn(&str) -> bool) 
     found.ok_or_else(|| anyhow!("{}", tr!("couldn't find the right file in the latest release of {repo}", "não achei o arquivo certo na versão mais nova de {repo}")))
 }
 
+/// Tests answer in the site's place.
+pub fn github_api() -> String {
+    let test = if cfg!(debug_assertions) { std::env::var("LINMODS_GITHUB").ok() } else { None };
+    test.unwrap_or_else(|| "https://api.github.com".into())
+}
+
 /// All the assets of a release.
 pub fn github_assets(repo: &str, tag: Option<&str>) -> Result<Vec<Asset>> {
-    // Tests answer in the site's place.
-    let test = if cfg!(debug_assertions) { std::env::var("LINMODS_GITHUB").ok() } else { None };
-    let api = test.unwrap_or_else(|| "https://api.github.com".into());
+    let api = github_api();
     let url = match tag {
         Some(t) => format!("{api}/repos/{repo}/releases/tags/{t}"),
         None => format!("{api}/repos/{repo}/releases/latest"),
@@ -270,17 +274,21 @@ pub fn install_smapi(game: &SteamGame, src: &Path, name: &str) -> Result<()> {
     place(game, Loader::Smapi, &smapi_files(&game.dir, src)?.0, name)
 }
 
-/// Tells the script which program is the game, and lets it run.
 fn ready_script(game: &Path, src: &Path) -> Result<()> {
-    use std::os::unix::fs::PermissionsExt;
-    let (Some((_, program)), Some(name)) = (linux_unity(game), script(src)) else {
+    let Some(name) = script(src).filter(|_| linux_unity(game).is_some()) else {
         bail!("{}", tr!("this BepInEx has no start script for Linux", "este BepInEx não tem o script de início para Linux"));
     };
-    let at = src.join(name);
+    name_program(game, &src.join(name))
+}
+
+/// Tells the script which program is the game, and lets it run.
+pub fn name_program(game: &Path, at: &Path) -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let Some((_, program)) = linux_unity(game) else { return Ok(()) };
     let quoted: String = program.chars().flat_map(|c| "\"\\$`".contains(c).then_some('\\').into_iter().chain([c])).collect();
-    let text = fs::read_to_string(&at)?.replacen("executable_name=\"\"", &format!("executable_name=\"{quoted}\""), 1);
-    fs::write(&at, text)?;
-    Ok(fs::set_permissions(&at, fs::Permissions::from_mode(0o755))?)
+    let text = fs::read_to_string(at)?.replacen("executable_name=\"\"", &format!("executable_name=\"{quoted}\""), 1);
+    fs::write(at, text)?;
+    Ok(fs::set_permissions(at, fs::Permissions::from_mode(0o755))?)
 }
 
 /// Folders a loader brings or creates on the first run.

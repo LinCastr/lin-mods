@@ -1,6 +1,7 @@
 //! RE Engine games read a .pak only as the next "patch" of their own: re_chunk_000.pak.patch_NNN.pak,
 //! with no number missing. The .pak files of mods wait in a folder of the app, and links with the
-//! right names point at them. Every change of the mods makes the links again.
+//! right names point at them. Every change of the mods makes the links again. Loose files, which only REFramework
+//! reads, go in one more .pak while it isn't there.
 //!
 //! Helldivers 2 does the same with data/<bundle>.patch_N, from 0 for each bundle, and wants
 //! .gpu_resources and .stream beside each: empty ones will do.
@@ -18,6 +19,71 @@ pub const PAKS: &str = ".linmods-paks";
 
 pub fn applies(g: &Game) -> bool {
     g.def.is_some_and(|d| d.patches || d.bundles) && g.loader == crate::games::Loader::Files
+}
+
+/// What REFramework is, to these games.
+const FRAMEWORK: &str = "dinput8.dll";
+const LOOSE: &str = "natives/";
+/// The loose files of all the mods, and what they were when it was made.
+const PACKED: &str = "linmods-natives.pak";
+const MADE_OF: &str = "linmods-natives.txt";
+
+/// Without REFramework the games of the RE Engine don't see loose files: the app gives them in a .pak. Not to the ones
+/// that need it for a .pak too.
+pub fn packs(g: &Game) -> bool {
+    applies(g) && g.def.is_some_and(|d| d.patches && !d.needs.iter().any(|n| n.mods.starts_with(PAKS))) && !crate::deploy::exists(&g.dir().join(FRAMEWORK))
+}
+
+/// Makes the .pak of the loose files again when they change, or takes it out. Its place, when there is one.
+fn pack<'a>(g: &Game, files: impl Iterator<Item = &'a String>) -> Result<Option<String>> {
+    let dir = g.dir().join(PAKS);
+    let (pak, made) = (dir.join(PACKED), dir.join(MADE_OF));
+    let mut loose: Vec<(String, PathBuf)> = Vec::new();
+    if packs(g) {
+        for f in files.filter(|f| f.get(..LOOSE.len()).is_some_and(|s| s.eq_ignore_ascii_case(LOOSE))) {
+            if !loose.iter().any(|(n, _)| n.eq_ignore_ascii_case(f)) {
+                loose.push((f.clone(), g.dir().join(f)));
+            }
+        }
+    }
+    if loose.is_empty() {
+        if pak.exists() || made.exists() {
+            closed(g)?;
+            for f in [&pak, &made] {
+                if f.exists() {
+                    fs::remove_file(f)?;
+                }
+            }
+            // Only when nothing else is there.
+            let _ = fs::remove_dir(&dir);
+        }
+        return Ok(None);
+    }
+    loose.sort();
+    let line = |(n, p): &(String, PathBuf)| {
+        let m = fs::metadata(p)?;
+        let when = m.modified()?.duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
+        Ok(format!("{n}\t{}\t{when}\n", m.len()))
+    };
+    let now = loose.iter().map(line).collect::<Result<String>>()?;
+    if !pak.is_file() || fs::read_to_string(&made).ok().as_ref() != Some(&now) {
+        closed(g)?;
+        fs::create_dir_all(&dir)?;
+        let tmp = dir.join(format!("{PACKED}.part"));
+        crate::repak::write(&tmp, &loose).inspect_err(|_| {
+            let _ = fs::remove_file(&tmp);
+        })?;
+        fs::rename(&tmp, &pak)?;
+        fs::write(&made, now)?;
+    }
+    Ok(Some(format!("{PAKS}/{PACKED}")))
+}
+
+fn closed(g: &Game) -> Result<()> {
+    if crate::proton::running(&g.steam) {
+        bail!("{}", tr!("close {} first", "feche {} antes", g.steam.name));
+    }
+    Ok(())
 }
 
 fn number(name: &str) -> Option<u32> {
@@ -99,11 +165,14 @@ pub fn sync(g: &Game) -> Result<()> {
     let recs = records::load(g.steam.appid);
     let on = recs.mods.iter().filter(|r| r.off.is_none());
     let files = on.flat_map(|r| r.files.iter().filter(|f| !r.replaced.contains_key(*f) && !r.hidden.contains_key(*f)));
-    let files = files.filter(|f| is_safe(f) && Path::new(f).starts_with(PAKS) && g.dir().join(f).is_file());
+    let there: Vec<&String> = files.filter(|f| is_safe(f) && g.dir().join(f).is_file()).collect();
+    let files = there.iter().copied().filter(|f| Path::new(f).starts_with(PAKS));
     if g.def.is_some_and(|d| d.bundles) {
         return bundles(g, files);
     }
-    let paks = files.filter(|f| f.to_lowercase().ends_with(".pak"));
+    // Loose files win over any .pak with REFramework, and so does theirs.
+    let loose = pack(g, there.iter().copied())?;
+    let paks = files.filter(|f| f.to_lowercase().ends_with(".pak")).chain(loose.iter());
     let (old, last) = now(g.dir());
     let new: Vec<(String, PathBuf)> = paks.enumerate().map(|(i, f)| (format!("re_chunk_000.pak.patch_{:03}.pak", last as usize + 1 + i), PathBuf::from(f))).collect();
     relink(g, g.dir(), old, new)
@@ -164,9 +233,7 @@ fn relink(g: &Game, dir: &Path, old: Vec<(String, PathBuf)>, new: Vec<(String, P
     if old == new {
         return Ok(());
     }
-    if crate::proton::running(&g.steam) {
-        bail!("{}", tr!("close {} first", "feche {} antes", g.steam.name));
-    }
+    closed(g)?;
     for (name, _) in old {
         fs::remove_file(dir.join(name))?;
     }

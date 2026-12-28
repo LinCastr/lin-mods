@@ -3245,7 +3245,7 @@ checksum = "d4a5ff6bcca6c4867b1c4fd4ef63e4db7436ef363e0ad7531d1558856bae64f4"
 
 [[package]]
 name = "linmods"
-version = "0.2.4"
+version = "0.2.5"
 dependencies = [
  "aes",
  "anyhow",
@@ -3266,6 +3266,7 @@ dependencies = [
  "num-bigint 0.5.1",
  "oozextract",
  "png 0.17.16",
+ "regex",
  "rfd",
  "roxmltree",
  "ruzstd",

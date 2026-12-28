@@ -8,7 +8,7 @@ use anyhow::{Context, Result, anyhow, bail};
 use loadorder::{GameId, GameSettings, WritableLoadOrder};
 use libloot::GameType;
 use serde::Deserialize;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -180,7 +180,7 @@ pub fn links(g: &Game) -> Vec<(String, String)> {
     let run = || -> Result<Vec<(String, String)>> {
         let Some(k) = kind(g) else { return Ok(Vec::new()) };
         let recs = crate::records::load(g.steam.appid);
-        let owner: std::collections::HashMap<String, String> = recs
+        let owner: HashMap<String, String> = recs
             .mods
             .iter()
             .filter(|r| r.off.is_none())
@@ -360,7 +360,7 @@ pub fn can_undo(g: &Game) -> bool {
 pub fn undo_sort(g: &Game) -> Result<()> {
     let before = crate::records::load(g.steam.appid).before_sort.with_context(|| tr!("there is no order to go back to", "não há uma ordem para voltar"))?;
     // One that was turned on or off since then stays so.
-    let now: std::collections::HashMap<String, bool> = list(g)?.into_iter().map(|p| (p.name, p.active)).collect();
+    let now: HashMap<String, bool> = list(g)?.into_iter().map(|p| (p.name, p.active)).collect();
     set_order(g, &before.into_iter().filter_map(|(n, _)| now.get(&n).copied().map(|on| (n, on))).collect::<Vec<_>>())?;
     keep_order(g, None)
 }
@@ -380,3 +380,134 @@ fn sort_with(g: &Game, game_type: GameType, local: &Path, list: &Path, prelude: 
     }
     Ok(moved)
 }
+/// What LOOT says about a plugin.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Notes {
+    /// How much it matters (0: to know, 1: a warning, 2: an error), and the text. The worst ones first.
+    pub list: Vec<(u8, String)>,
+    /// It has leftovers that xEdit takes out by itself.
+    pub dirty: bool,
+}
+
+/// LOOT's notes on the plugins that are on, by their name in lower case. Downloads its list at most once a day.
+pub fn notes(g: &Game) -> Result<HashMap<String, Notes>> {
+    use libloot::metadata::{File, MessageContent, MessageType, select_message_content};
+    use libloot::{EvalMode, MergeMode};
+    let kind = kind(g).with_context(|| tr!("{} has no plugins", "{} não tem plugins", g.steam.name))?;
+    let (_, game_type, repo) = kind.ids();
+    let (list, prelude) = (download(repo, "masterlist.yaml")?, download("prelude", "prelude.yaml")?);
+    let mut game = libloot::Game::with_local_path(game_type, g.dir(), &local_dir(g, kind)?)?;
+    game.database().write().map_err(|_| anyhow!("database"))?.load_masterlist_with_prelude(&list, &prelude)?;
+    game.load_current_load_order_state()?;
+    let names: Vec<String> = game.load_order().into_iter().map(String::from).collect();
+    // Whole: what is dirty is known by the sum of the file.
+    game.load_plugins(&names.iter().map(Path::new).collect::<Vec<_>>())?;
+    let database = game.database();
+    let database = database.read().map_err(|_| anyhow!("database"))?;
+    let language = crate::i18n::LANGS[crate::i18n::index() as usize].1;
+    let say = |c: &[MessageContent]| select_message_content(c, language).map(|c| plain(c.text())).unwrap_or_default();
+    let mut fit = crate::deploy::Names::new(&g.mods_dir());
+    let mut out = HashMap::new();
+    for n in names.iter().filter(|n| game.is_plugin_active(n)) {
+        let Some(m) = database.plugin_metadata(n, MergeMode::WithoutUserMetadata, EvalMode::Evaluate)? else { continue };
+        let mut notes = Notes::default();
+        let mut is_there = |f: &File| {
+            let name = f.name().as_str();
+            match names.iter().find(|n| n.eq_ignore_ascii_case(name)) {
+                Some(n) => game.is_plugin_active(n),
+                // Some are files beside the folder of the mods ("../skse64_loader.exe").
+                None => exists(&g.mods_dir().join(fit.fit(Path::new(name)))),
+            }
+        };
+        let with = |text: String, f: &File| match say(f.detail()) {
+            d if d.is_empty() => text,
+            d => format!("{text}. {d}"),
+        };
+        let name = |f: &File| plain(f.display_name().unwrap_or(f.name().as_str()));
+        for f in m.requirements() {
+            if !is_there(f) {
+                notes.list.push((2, with(tr!("It needs {}", "Precisa de {}", name(f)), f)));
+            }
+        }
+        for f in m.incompatibilities() {
+            if is_there(f) {
+                notes.list.push((2, with(tr!("It doesn't work together with {}", "Não funciona junto com {}", name(f)), f)));
+            }
+        }
+        for d in m.dirty_info() {
+            let (same, gone, meshes) = (d.itm_count(), d.deleted_reference_count(), d.deleted_navmesh_count());
+            let mut what = Vec::new();
+            if same > 0 {
+                what.push(tr!("{same} records equal to the game's", "{same} registros iguais aos do jogo"));
+            }
+            if gone > 0 {
+                what.push(tr!("{gone} deleted references", "{gone} referências apagadas"));
+            }
+            if meshes > 0 {
+                what.push(tr!("{meshes} deleted navigation meshes, which only its author can fix", "{meshes} malhas de navegação apagadas, que só o autor pode corrigir"));
+            }
+            notes.dirty |= same + gone > 0;
+            let text = tr!("It has leftovers of its making: {}", "Tem sobras de quando foi feito: {}", what.join(", "));
+            let detail = say(d.detail());
+            notes.list.push((1, if detail.is_empty() { text } else { format!("{text}. {detail}") }));
+        }
+        for t in m.messages() {
+            let level = match t.message_type() {
+                MessageType::Error => 2,
+                MessageType::Warn => 1,
+                MessageType::Say => 0,
+            };
+            notes.list.push((level, say(t.content())));
+        }
+        notes.list.retain(|(_, t)| !t.is_empty());
+        notes.list.sort_by_key(|(level, _)| std::cmp::Reverse(*level));
+        if !notes.list.is_empty() {
+            out.insert(n.to_lowercase(), notes);
+        }
+    }
+    Ok(out)
+}
+
+/// The texts of the lists have marks of Markdown: only the words, with the addresses after them.
+fn plain(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(i) = rest.find('[') {
+        let link = || {
+            let (name, after) = rest[i + 1..].split_once("](")?;
+            let (address, after) = after.split_once(')')?;
+            (!name.contains('[')).then_some((name, address, after))
+        };
+        out += &rest[..i];
+        match link() {
+            Some((name, address, after)) => {
+                out += &if address.starts_with("http") && name != address { format!("{name} ({address})") } else { name.to_string() };
+                rest = after;
+            }
+            None => {
+                out.push('[');
+                rest = &rest[i + 1..];
+            }
+        }
+    }
+    (out + rest).replace(['`', '*'], "").replace("\\_", "_").trim().to_string()
+}
+
+/// Takes the leftovers out of a plugin with xEdit, which works by itself and closes. It keeps a copy of the plugin.
+pub fn clean(g: &Game, name: &str) -> Result<bool> {
+    let list = list(g)?;
+    let p = list.iter().find(|p| p.name.eq_ignore_ascii_case(name)).with_context(|| tr!("no such plugin: {name}", "não existe esse plugin: {name}"))?;
+    let edit = crate::tools::list(g).into_iter().find(|t| t.name.ends_with("Edit"));
+    let mut edit = edit.with_context(|| tr!("xEdit isn't here yet: get it in the Tools tab", "o xEdit ainda não está aqui: baixe ele na aba Ferramentas"))?;
+    edit.args.extend(["-QAC", "-autoexit", "-autoload", &p.name].map(String::from));
+    let at = g.mods_dir().join(&p.name);
+    let before = fs::read(&at)?;
+    crate::tools::run(g, &edit)?;
+    let changed = fs::read(&at)? != before;
+    if changed {
+        let _lock = crate::records::lock(g.steam.appid)?;
+        crate::sums::refresh(g, &format!("{}/{}", g.mods_rel(), p.name))?;
+    }
+    Ok(changed)
+}
+

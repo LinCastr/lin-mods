@@ -52,6 +52,12 @@ pub struct Record {
     /// Number the profiles know it by, which updates keep. 0 until a profile needs it.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub uid: u64,
+    /// What was chosen in its installer.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<crate::fomod::Picked>,
+    /// It has files of more than one archive of the same page.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub several: bool,
     /// Install warning (e.g. mod made for another loader). Not saved.
     #[serde(skip)]
     pub warning: Option<String>,
@@ -106,6 +112,9 @@ pub struct Records {
     /// The profiles that aren't in use.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub profiles: BTreeMap<String, crate::profiles::Profile>,
+    /// The lists that profiles follow, by the name of the profile.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub follows: BTreeMap<String, crate::follow::Follow>,
     /// Settings and saves of the profile in use.
     #[serde(default, skip_serializing_if = "crate::sets::Own::is_shared")]
     pub own: crate::sets::Own,
@@ -118,6 +127,9 @@ pub struct Records {
     /// The game was started without its mods, and they still have to come back.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aside: Option<crate::without::Aside>,
+    /// What goes along when the app starts the game (see `start`), as a launch option.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub start: String,
     /// Numbers the kept copies: the highest one is the last to be replaced.
     #[serde(default)]
     pub kept: u64,
@@ -210,6 +222,8 @@ impl Records {
         let at = self.same_mod(&rec);
         if let Some(i) = at {
             let old = self.mods.remove(i);
+            let other = old.nexus.as_ref().zip(rec.nexus.as_ref()).is_some_and(|(a, b)| a.file_id != b.file_id);
+            rec.several = old.several || other && old.files.iter().any(|f| !rec.files.contains(f));
             for f in old.files {
                 if !rec.files.contains(&f) {
                     rec.files.push(f);
@@ -279,7 +293,7 @@ mod tests {
     use super::*;
 
     fn rec(name: &str, files: &[&str]) -> Record {
-        Record { name: name.into(), files: files.iter().map(|f| f.to_string()).collect(), archive: String::new(), nexus: None, thunderstore: None, installed_at: 0, replaced: Default::default(), hidden: Default::default(), off: None, uid: 0, warning: None }
+        Record { name: name.into(), files: files.iter().map(|f| f.to_string()).collect(), archive: String::new(), nexus: None, thunderstore: None, installed_at: 0, replaced: Default::default(), hidden: Default::default(), off: None, uid: 0, options: Vec::new(), several: false, warning: None }
     }
 
     #[test]

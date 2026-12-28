@@ -1,0 +1,31 @@
+name: Mods work in a game
+description: You played with mods installed by linmods, and they worked
+labels: [works]
+body:
+  - type: input
+    id: game
+    attributes:
+      label: Game, and where you have it
+    validations:
+      required: true
+  - type: input
+    id: loader
+    attributes:
+      label: Mod loader
+  - type: input
+    id: version
+    attributes:
+      label: Version of linmods
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Which mods did you try?
+      description: One or two are enough, with their links. What did you see in the game that comes from them?
+    validations:
+      required: true
+  - type: textarea
+    id: else
+    attributes:
+      label: Was there something you had to do by hand?

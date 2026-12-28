@@ -4,7 +4,7 @@ use crate::thunderstore::Store;
 use crate::games::{self, Game};
 use crate::{config, desktop, downloads, gamebanana, install, ipc, loaders, log, mods, nexus, steam, theme};
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::process::Command;
 use std::rc::Rc;
@@ -20,6 +20,7 @@ mod import_list;
 mod keys;
 mod labels_menu;
 mod nexus_get;
+mod nexus_mine;
 mod order_tab;
 mod plugins_tab;
 mod problems_prompt;
@@ -31,6 +32,7 @@ mod settings_tab;
 mod tools_tab;
 mod update_check;
 mod versions_prompt;
+mod workshop_list;
 
 struct State {
     games: Vec<Game>,
@@ -39,6 +41,8 @@ struct State {
     updates: std::collections::HashMap<(u32, String), String>,
     /// Thunderstore packages that their authors marked as deprecated ("namespace-name").
     deprecated: std::collections::HashSet<String>,
+    /// Mods whose page the Nexus closed (`meta::info_key`), and how.
+    gone: std::collections::HashMap<String, String>,
     checked: std::collections::HashSet<u32>,
     icons: RefCell<std::collections::HashMap<PathBuf, Image>>,
     /// Last "Browse" results, and a counter so an old search can't overwrite a newer one.
@@ -79,6 +83,9 @@ impl State {
             .clone()
     }
 }
+
+/// Message for the window: the game to show, by its number.
+pub const OPEN: &str = "open:";
 
 /// Proton only loads the loader's DLL when told to: by the prefix's settings (what the "Fix"
 /// link sets), the launch option, or the session's WINEDLLOVERRIDES. Returns the launch option.
@@ -122,11 +129,19 @@ fn status_of(g: &Game) -> (String, bool, String, bool) {
     if crate::darktide::missing(g) {
         return (tr!("The game starts without its mods until you open it with \"Play\": its updates turn them off.", "O jogo abre sem os mods até você abrir pelo \"Jogar\": as atualizações dele desligam os mods."), true, String::new(), false);
     }
+    if crate::mistria::waiting(g) || crate::shinryu::waiting(g) {
+        return (tr!("The mods go into the game when you press \"Play\".", "Os mods entram no jogo quando você clica em \"Jogar\"."), false, String::new(), false);
+    }
     if crate::me3::missing(g) {
         return (tr!("The mods need me3 (experimental)", "Os mods precisam do me3 (experimental)"), true, String::new(), false);
     }
     if crate::me3::starts(g) {
         return (tr!("Starts with me3 (experimental)", "Abre com o me3 (experimental)"), false, String::new(), false);
+    }
+    if crate::paradox::applies(g)
+        && let Some((_, opt)) = crate::bethesda::missing_option(g)
+    {
+        return (tr!("Paradox's launcher uses a list of mods of its own. With a launch option on Steam, the game opens right away with the mods from here.", "O launcher da Paradox usa uma lista de mods própria. Com uma opção de inicialização na Steam, o jogo abre direto com os mods daqui."), true, opt, false);
     }
     if let Some((name, opt)) = crate::bethesda::missing_option(g).or_else(|| loaders::missing_option(g)) {
         return (tr!("The game starts without {name}: it needs a launch option on Steam.", "O jogo abre sem o {name}: falta uma opção de inicialização na Steam."), true, opt, false);
@@ -135,6 +150,9 @@ fn status_of(g: &Game) -> (String, bool, String, bool) {
     if !missing.is_empty() {
         let names = missing.iter().map(|n| n.name.as_str()).collect::<Vec<_>>().join(", ");
         return (tr!("Missing, and some mods need it: {names}.", "Falta, e alguns mods precisam: {names}."), true, String::new(), false);
+    }
+    if crate::redmod::waiting(g) {
+        return (tr!("The mods go into the game when you press \"Play\".", "Os mods entram no jogo quando você clica em \"Jogar\"."), false, String::new(), false);
     }
     let from = match &g.steam.other {
         Some(l) => format!(" · {}", l.name),
@@ -176,6 +194,16 @@ fn load_image(p: Option<PathBuf>) -> Image {
     p.and_then(|p| Image::load_from_path(&p).ok()).unwrap_or_default()
 }
 
+fn conflict(c: mods::Contest, why: String) -> ConflictItem {
+    ConflictItem {
+        count: if c.files.len() == 1 { tr!("1 file", "1 arquivo") } else { tr!("{} files", "{} arquivos", c.files.len()) }.into(),
+        files: c.files.join("\n").into(),
+        winner: c.winner.into(),
+        loser: c.loser.into(),
+        why: why.into(),
+    }
+}
+
 fn refresh_mods(ui: &AppWindow, state: &State) {
     let Some(g) = state.game() else {
         ui.set_mods(ModelRc::default());
@@ -185,26 +213,31 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
     order_tab::refresh(ui, g, &contests);
     let contests: Vec<ConflictItem> = contests
         .into_iter()
-        .map(|c| ConflictItem {
-            count: if c.files.len() == 1 { tr!("1 file", "1 arquivo") } else { tr!("{} files", "{} arquivos", c.files.len()) }.into(),
-            files: c.files.join("\n").into(),
-            winner: c.winner.into(),
-            loser: c.loser.into(),
-        })
+        .map(|c| conflict(c, String::new()))
         .collect();
-    if contests.is_empty() && ui.get_order().row_count() < 2 && ui.get_game_tab() == 2 {
+    order_tab::look_inside(ui, g);
+    if contests.is_empty() && ui.get_inside().row_count() == 0 && ui.get_order().row_count() < 2 && ui.get_game_tab() == 2 {
         ui.set_game_tab(0);
     }
     ui.set_conflicts(ModelRc::new(VecModel::from(contests)));
     plugins_tab::refresh(ui, g);
     settings_tab::refresh(ui, g);
     tools_tab::refresh(ui, g);
+    workshop_list::refresh(ui, g);
     profile_menu::refresh(ui, g);
     hunt_prompt::refresh(ui, g);
     ui.set_mods_aside(crate::without::is_aside(g));
     ui.set_vcrun_missing(crate::proton::wants_vcrun(g));
+    let recs = crate::records::load(g.steam.appid);
+    let labels = recs.labels;
+    let mode = ui.get_filter_mode();
     let mut all = mods::list(g);
     saves_menu::watch(g, &all);
+    if mode == 2 {
+        // The last ones to be turned off first.
+        all.sort_by_key(|m| std::cmp::Reverse(labels.off.get(&m.id)));
+    }
+    let mine = crate::nexus_account::mine().unwrap_or_default();
     let community = |store| crate::thunderstore::community_cached(store, &g.steam);
     let (on_thunderstore, on_hexium) = (community(Store::Thunderstore), community(Store::Hexium));
     ui.set_updatable(updatable(state, g, all.clone()).len() as i32);
@@ -218,8 +251,7 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
     ui.set_mods_on(on as i32);
     ui.set_show_author(all.iter().any(|m| m.author.is_some()));
     let q = ui.get_filter().to_lowercase();
-    let mode = ui.get_filter_mode();
-    let labels = crate::records::load(g.steam.appid).labels;
+    let with_options: std::collections::HashSet<String> = recs.mods.iter().filter(|r| !r.options.is_empty() && !r.several && r.nexus.is_some()).map(mods::id_of).collect();
     let items: Vec<ModItem> = all
         .into_iter()
         .filter(|m| q.is_empty() || m.name.to_lowercase().contains(&q) || m.id.to_lowercase().contains(&q))
@@ -240,7 +272,10 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
                 .or_else(|| m.nexus_key.as_ref().map(|(d, id)| crate::meta::nexus_icon(d, *id)).filter(|p| p.is_file()));
             let icon = icon_path.map(|p| state.icon(&p)).unwrap_or_default();
             let deprecated = m.package().map(|p| p.key());
-            let nexus_id = m.nexus_key.as_ref().filter(|(d, _)| !gamebanana::is(d)).map(|(_, id)| id.to_string());
+            let gone = crate::meta::mark_key(&m).and_then(|k| state.gone.get(&k)).cloned().unwrap_or_default();
+            let nexus_id = m.nexus_key.as_ref().filter(|(d, _)| nexus::is(d)).map(|(_, id)| id.to_string());
+            let on_nexus = m.nexus_key.clone().filter(|(d, _)| nexus::is(d));
+            let since = labels.off.get(&m.id).filter(|_| mode == 2).map(|t| tr!("off since {}", "desligado desde {}", date(*t))).unwrap_or_default();
             ModItem {
                 selected: state.selection.ids.contains(&m.id),
                 has_icon: icon.size().width > 0,
@@ -254,6 +289,7 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
                     _ => String::new(),
                 }
                 .into(),
+                options: with_options.contains(&m.id),
                 id: m.id.into(),
                 name: m.name.into(),
                 author: m.author.unwrap_or_default().into(),
@@ -264,11 +300,17 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
                     mods::Source::Thunderstore => 2,
                     mods::Source::GameBanana => 3,
                     mods::Source::Hexium => 4,
+                    mods::Source::GitHub => 5,
+                    mods::Source::Catalog => 6,
                 },
                 update: update.into(),
                 missing: missing.into(),
                 pinned,
+                gone: gone.into(),
                 deprecated: deprecated.is_some_and(|p| state.deprecated.contains(&p)),
+                note: since.into(),
+                endorsed: on_nexus.as_ref().is_some_and(|(d, id)| mine.has_endorsed(d, *id)),
+                tracked: on_nexus.as_ref().is_some_and(|(d, id)| mine.tracks(d, *id)),
                 enabled: m.enabled,
                 queued: nexus_id.as_ref().is_some_and(|id| browse_tab::is_picked(state, id)),
                 nexus_id: nexus_id.unwrap_or_default().into(),
@@ -354,6 +396,8 @@ fn update_key(m: &mods::Mod) -> Option<String> {
     match (m.package(), &m.nexus_key) {
         (Some(p), _) => Some(format!("ts:{}", p.key())),
         (_, Some((d, id))) if gamebanana::is(d) => Some(format!("gb:{id}")),
+        (_, Some((d, id))) if crate::github::is(d) => Some(format!("gh:{id}")),
+        (_, Some((d, id))) if crate::catalog::is(d) => Some(format!("cat:{id}")),
         // By its file: a page can have several, and only one of them a new version.
         (_, Some((_, id))) => Some(format!("nexus:{id}:{}", m.nexus.as_ref().map_or(0, |n| n.file_id))),
         _ => None,
@@ -389,11 +433,12 @@ fn check_updates(ui: &AppWindow, state: &mut State, appid: u32, force: bool) {
     let list = mods::list(&g);
     let locals: Vec<PathBuf> = list.iter().filter_map(|m| m.icon_src.clone()).collect();
     let packages: Vec<(crate::thunderstore::PackageRef, Option<String>)> = list.iter().filter_map(|m| Some((m.package()?, m.version.clone()))).collect();
-    let bananas: Vec<(u64, Option<String>, Option<u64>)> = list
-        .iter()
-        .filter(|m| m.source == mods::Source::GameBanana)
-        .filter_map(|m| Some((m.nexus_key.as_ref()?.1, m.version.clone(), m.nexus.as_ref().map(|n| n.file_id))))
-        .collect();
+    let of = |s: mods::Source| -> Vec<(u64, Option<String>, Option<u64>)> {
+        let own = list.iter().filter(|m| m.source == s);
+        own.filter_map(|m| Some((m.nexus_key.as_ref()?.1, m.version.clone(), m.nexus.as_ref().map(|n| n.file_id)))).collect()
+    };
+    let (bananas, repos, listed) = (of(mods::Source::GameBanana), of(mods::Source::GitHub), of(mods::Source::Catalog));
+    let catalog = crate::catalog::of(&g);
     let remotes: Vec<mods::Mod> = list.iter().filter(|m| m.source == mods::Source::Nexus && m.nexus_key.is_some()).cloned().collect();
     let weak = ui.as_weak();
     let ping = move |w: &slint::Weak<AppWindow>, json: String| {
@@ -435,8 +480,28 @@ fn check_updates(ui: &AppWindow, state: &mut State, appid: u32, force: bool) {
                 }
             }
         }
-        let total = remotes.len() + packages.len() + bananas.len();
+        for (id, version, file) in &repos {
+            match crate::github::newer(*id, version.as_deref(), *file) {
+                Ok(Some(v)) => drop(found.insert(format!("gh:{id}"), v.into())),
+                Ok(None) => {}
+                Err(e) => log::line(&format!("{}: {e:#}", crate::github::page(*id))),
+            }
+        }
+        for (id, _, file) in listed.iter().filter(|_| catalog.is_some()) {
+            match crate::catalog::newer(&g, catalog.map_or("", |c| c.domain()), *id, *file) {
+                Ok(Some(v)) => drop(found.insert(format!("cat:{id}"), v.into())),
+                Ok(None) => {}
+                // It is the same list for all of them.
+                Err(e) => {
+                    log::line(&format!("{e:#}"));
+                    break;
+                }
+            }
+        }
+        let total = remotes.len() + packages.len() + bananas.len() + repos.len() + listed.len();
         let mut info = crate::meta::load_info();
+        let gone = |info: &std::collections::HashMap<String, crate::meta::NexusInfo>, m: &mods::Mod| crate::meta::of(info, m).and_then(|i| i.mark(m));
+        let known: Vec<Option<String>> = remotes.iter().map(|m| gone(&info, m)).collect();
         let offline = nexus::refresh_info(&mut info, &remotes, force).err().map(|e| format!("{e:#}"));
         if let Some(e) = &offline {
             log::line(&format!("nexus versions: {e}"));
@@ -461,11 +526,27 @@ fn check_updates(ui: &AppWindow, state: &mut State, appid: u32, force: bool) {
         if !remotes.is_empty() {
             crate::meta::save_info(&info);
         }
+        // Said once, when it is found out; the list keeps the mark.
+        let left = remotes.iter().zip(known).filter_map(|(m, known)| Some((m, gone(&info, m).filter(|now| known.as_ref() != Some(now))?)));
+        let (bad, left): (Vec<_>, Vec<_>) = left.partition(|(m, _)| crate::meta::of(&info, m).is_some_and(|i| i.is_bad(m)));
+        if !bad.is_empty() {
+            let names = bad.iter().map(|(m, _)| m.name.as_str()).collect::<Vec<_>>().join(", ");
+            let msg = tr!("The Nexus put the files of these mods of {} in quarantine, because its antivirus found something in them: {names}. It can be a mistake, but turn them off until the site clears them.", "O Nexus pôs os arquivos destes mods do {} em quarentena, porque o antivírus dele encontrou algo neles: {names}. Pode ser engano, mas desligue-os até o site liberar.", g.steam.name);
+            log::line(&msg);
+            let _ = weak.upgrade_in_event_loop(move |ui| set_msg(&ui, msg, true));
+        }
+        if !left.is_empty() {
+            let names = left.iter().map(|(m, what)| format!("{} ({what})", m.name)).collect::<Vec<_>>().join(", ");
+            let msg = tr!("The pages of these mods of {} are closed: {names}. They stay installed. The site doesn't say why: it can be the author's choice, or a problem with the files.", "As páginas destes mods do {} foram fechadas: {names}. Eles continuam instalados. O site não diz o motivo: pode ser escolha do autor, ou um problema com os arquivos.", g.steam.name);
+            log::line(&msg);
+            let _ = weak.upgrade_in_event_loop(move |ui| set_msg(&ui, msg, true));
+        }
+        found.extend(remotes.iter().filter_map(|m| Some((format!("gone:{}", crate::meta::mark_key(m)?), gone(&info, m)?.into()))));
         for (c, n) in crate::curated::newer(&g) {
             let msg = tr!("Revision {n} of {} is out: profile menu › Collections.", "Saiu a revisão {n} de {}: menu do perfil › Coleções.", c.name);
             let _ = weak.upgrade_in_event_loop(move |ui| set_msg(&ui, msg, false));
         }
-        let n = found.len();
+        let n = found.keys().filter(|k| !k.starts_with("gone:") && !k.starts_with("old:")).count();
         ping(&weak, serde_json::Value::Object(found).to_string());
         if force {
             let _ = weak.upgrade_in_event_loop(move |ui| {
@@ -546,7 +627,7 @@ fn properties(g: &Game, id: &str) -> Option<(String, Vec<PropRow>)> {
     add(tr!("Size", "Tamanho"), tr!("{} in {files} files", "{} em {files} arquivos", human_size(bytes)));
     add(tr!("Location", "Local"), path.display().to_string());
     let recs = crate::records::load(g.steam.appid);
-    let owner = if g.loader == games::Loader::Files { recs.mods.iter().position(|r| r.name == m.name) } else { recs.owner(&format!("{}/{}", g.mods_rel(), id)) };
+    let owner = mods::by_files(g, &recs, id).or_else(|| recs.owner(&format!("{}/{}", g.mods_rel(), id)));
     if let Some(r) = owner.map(|i| &recs.mods[i]) {
         add(tr!("Installed on", "Instalado em"), date(r.installed_at));
         add(tr!("From file", "Do arquivo"), r.archive.clone());
@@ -555,7 +636,7 @@ fn properties(g: &Game, id: &str) -> Option<(String, Vec<PropRow>)> {
         }
     }
     if let Some((d, nid)) = &m.nexus_key {
-        add(if gamebanana::is(d) { "GameBanana" } else { "Nexus" }.into(), nexus::mod_page(d, *nid).replace("?tab=files", ""));
+        add(match mods::Source::of(d) { mods::Source::GameBanana => "GameBanana", mods::Source::GitHub => "GitHub", mods::Source::Catalog => crate::catalog::site(d).map_or("", |s| s.label()), _ => "Nexus" }.into(), nexus::mod_page(d, *nid).replace("?tab=files", ""));
     }
     Some((m.name, rows))
 }
@@ -903,7 +984,14 @@ fn download_and_install(weak: slint::Weak<AppWindow>, game: Game, id: u64, of_co
         let made = crate::curated::waiting(&game, mod_id, dl.source.file_id).and_then(|c| crate::curated::load(&game, &c).ok());
         let installed = match &made {
             Some(m) => crate::curated::install(&game, m, &dl.path, &dl.mod_name, &dl.source, fresh),
-            None => install::install_archive(&game, &dl.path, Some(dl.mod_name.clone()), Some(dl.source.clone()), &how),
+            None => {
+                let install = |how: &install::How| install::install_archive(&game, &dl.path, Some(dl.mod_name.clone()), Some(dl.source.clone()), how);
+                match install(&how) {
+                    // The question was made before the download.
+                    Err(e) if e.downcast_ref::<install::Conflict>().is_some_and(|c| crate::before::agreed(&dl.source, c)) => install(&install::How { replace: true, ..how.clone() }),
+                    r => r,
+                }
+            }
         };
         match installed {
             Ok(rec) => {
@@ -948,10 +1036,10 @@ fn download_and_install(weak: slint::Weak<AppWindow>, game: Game, id: u64, of_co
 fn ask_nexus_deps(weak: &slint::Weak<AppWindow>, game: &Game, mod_name: &str, source: &crate::records::NexusSource) {
     // Mods for Reloaded-II say themselves what they need, and it is there by now.
     let known = || crate::records::load(game.steam.appid).mods.iter().any(|r| r.name == mod_name && crate::reloaded::is_mod(r));
-    if !gamebanana::is(&source.domain)
+    if nexus::is(&source.domain)
         && game.loader != games::Loader::Smapi
         && !known()
-        && let Ok(mut missing) = crate::deps::nexus_missing(game, source.mod_id)
+        && let Ok(mut missing) = crate::deps::nexus_missing(game, source)
         && {
             missing.retain(|d| !d.nexus_id.is_some_and(|id| import_list::coming(game.steam.appid, id)));
             !missing.is_empty()
@@ -1030,15 +1118,12 @@ fn install_package(ui: &AppWindow, r: crate::thunderstore::PackageRef, known: Op
     });
 }
 
-/// Missing dependencies of the open game's mods (SMAPI manifests), off the UI thread.
+/// Missing dependencies of the open game's mods, off the UI thread.
 fn check_deps(ui: &AppWindow, state: &State) {
     let Some(game) = state.game().cloned() else { return };
-    if game.loader != games::Loader::Smapi {
-        return;
-    }
     let weak = ui.as_weak();
     std::thread::spawn(move || {
-        let found = crate::deps::smapi_missing(&game);
+        let found = crate::deps::missing(&game);
         let json = serde_json::to_string(&found).unwrap_or_default();
         let appid = game.steam.appid as i32;
         let _ = weak.upgrade_in_event_loop(move |ui| ui.invoke_deps_found(appid, json.into()));
@@ -1047,7 +1132,7 @@ fn check_deps(ui: &AppWindow, state: &State) {
 
 /// The missing dependencies of a mod that smapi.io or the Nexus know.
 fn deps_wanted(game: &Game, missing: &[crate::deps::Missing]) -> Vec<nexus_get::Want> {
-    missing.iter().filter_map(|d| Some(nexus_get::Want { domain: game.nexus_domain(), mod_id: d.nexus_id?, name: d.name.clone(), have: None, with_needs: false })).collect()
+    missing.iter().filter_map(|d| Some(nexus_get::Want { domain: if d.site.is_empty() { game.nexus_domain() } else { d.site.clone() }, mod_id: d.nexus_id?, name: d.name.clone(), have: None, with_needs: !d.site.is_empty() })).collect()
 }
 
 /// Asks to get the missing dependencies of a just-installed mod.
@@ -1122,7 +1207,8 @@ fn twin_warning(game: &Game, installed_name: &str, from: mods::Source) -> Option
         mods::Source::Thunderstore => tr!("\"{name}\" from Thunderstore is also installed: keep only one", "o \"{name}\" da Thunderstore também está instalado: deixe só um"),
         mods::Source::GameBanana => tr!("\"{name}\" from GameBanana is also installed: keep only one", "o \"{name}\" do GameBanana também está instalado: deixe só um"),
         mods::Source::Hexium => tr!("\"{name}\" from Hexium is also installed: keep only one", "o \"{name}\" da Hexium também está instalado: deixe só um"),
-        mods::Source::Unknown => tr!("\"{name}\" is also installed: keep only one", "o \"{name}\" também está instalado: deixe só um"),
+        mods::Source::GitHub => tr!("\"{name}\" from GitHub is also installed: keep only one", "o \"{name}\" do GitHub também está instalado: deixe só um"),
+        mods::Source::Catalog | mods::Source::Unknown => tr!("\"{name}\" is also installed: keep only one", "o \"{name}\" também está instalado: deixe só um"),
     })
 }
 
@@ -1179,6 +1265,7 @@ fn use_key(weak: &slint::Weak<AppWindow>, key: &str) {
         ui.set_nexus_status(txt.into());
         ui.set_nexus_ok(ok);
         nexus_get::learn(&ui);
+        nexus_mine::learn(&ui);
     });
 }
 
@@ -1334,7 +1421,7 @@ fn is_archive(p: &std::path::Path) -> bool {
 
 /// A profile saved by this app or by r2modman.
 fn is_profile(p: &std::path::Path) -> bool {
-    p.extension().is_some_and(|e| e.eq_ignore_ascii_case("r2z")) || crate::wabbajack::is_list(p)
+    p.extension().is_some_and(|e| e.eq_ignore_ascii_case("r2z")) || crate::wabbajack::is_list(p) || crate::organizer::is(p)
 }
 
 /// Installs files dropped on the window into the open game.
@@ -1500,6 +1587,7 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
         current: None,
         updates: Default::default(),
         deprecated: Default::default(),
+        gone: Default::default(),
         checked: Default::default(),
         icons: Default::default(),
         browse: Vec::new(),
@@ -1851,7 +1939,14 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
         let weak = ui.as_weak();
         ui.on_nxm_received(move |url| {
             if let Some(ui) = weak.upgrade() {
-                if let Some(file) = url.strip_prefix(crate::web::FILE) {
+                if let Some(id) = url.strip_prefix(OPEN) {
+                    let i = state.borrow().games.iter().position(|g| g.steam.appid.to_string() == id);
+                    if let Some(i) = i {
+                        ui.set_page(0);
+                        ui.set_current(i as i32);
+                        select(&ui, &mut state.borrow_mut(), i);
+                    }
+                } else if let Some(file) = url.strip_prefix(crate::web::FILE) {
                     nexus_get::by_hand(&ui, &mut state.borrow_mut(), file);
                 } else if url.starts_with("ror2mm://") {
                     handle_thunderstore(&ui, &state.borrow(), &url);
@@ -2166,7 +2261,8 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
             };
             st.deps_seen = Some((g.steam.appid, ids));
             refresh_mods(&ui, &st);
-            if let Some(id) = fresh.first() {
+            // The others were asked about when they were installed.
+            if let Some(id) = fresh.first().filter(|_| g.loader == games::Loader::Smapi) {
                 let missing = st.deps.get(id).cloned().unwrap_or_default();
                 let name = mods::list(&g).into_iter().find(|m| &m.id == id).map(|m| m.name).unwrap_or_else(|| id.clone());
                 prompt_deps(&ui, &mut st, &name, &missing);
@@ -2247,6 +2343,8 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
             let mut st = state.borrow_mut();
             let map: std::collections::HashMap<String, String> = serde_json::from_str(&json).unwrap_or_default();
             let (old, map): (Vec<_>, Vec<_>) = map.into_iter().partition(|(k, _)| k.starts_with("old:"));
+            let (gone, map): (Vec<_>, Vec<_>) = map.into_iter().partition(|(k, _)| k.starts_with("gone:"));
+            st.gone.extend(gone.into_iter().map(|(k, v)| (k[5..].to_string(), v)));
             st.deprecated.extend(old.into_iter().map(|(k, _)| k[4..].to_string()));
             let n = map.len();
             for (k, v) in map {
@@ -2274,6 +2372,15 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
         ui.on_pages_go(move |on| {
             if let (Some(ui), Some(g)) = (weak.upgrade(), state.borrow().game()) {
                 import_list::go_on(&ui, g.steam.appid, on);
+            }
+        });
+    }
+    {
+        let (weak, state) = (ui.as_weak(), state.clone());
+        ui.on_nexus_mine_changed(move || {
+            if let Some(ui) = weak.upgrade() {
+                refresh_mods(&ui, &state.borrow());
+                browse_tab::refresh_items(&ui, &state.borrow());
             }
         });
     }
@@ -2322,6 +2429,8 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
         });
     }
     nexus_get::learn(&ui);
+    nexus_mine::learn(&ui);
+    nexus_mine::connect(&ui, &state);
     downloads_page::connect(&ui, &state);
     versions_prompt::connect(&ui, &state);
     selection::connect(&ui, &state);
@@ -2427,7 +2536,14 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
     {
         let (weak, state) = (ui.as_weak(), state.clone());
         let last = RefCell::new(None);
+        let waited = Cell::new(0);
         watch_timer.start(slint::TimerMode::Repeated, std::time::Duration::from_secs(2), move || {
+            // The rows are made again, and an open menu would go with its row: wait for it, up to 30 s.
+            if waited.get() < 15 && weak.upgrade().is_some_and(|ui| ui.global::<Keys>().get_popup()) {
+                waited.set(waited.get() + 1);
+                return;
+            }
+            waited.set(0);
             let st = state.borrow();
             let Some(g) = st.game() else { return };
             let stamp = |p: PathBuf| std::fs::metadata(p).and_then(|m| m.modified()).ok();
@@ -2452,7 +2568,7 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
     {
         let weak = ui.as_weak();
         ipc::listen(move |msg| {
-            if msg.starts_with("nxm://") || msg.starts_with("ror2mm://") || msg.starts_with(crate::web::FILE) {
+            if msg.starts_with("nxm://") || msg.starts_with("ror2mm://") || msg.starts_with(crate::web::FILE) || msg.starts_with(OPEN) {
                 let _ = weak.upgrade_in_event_loop(move |ui| ui.invoke_nxm_received(msg.into()));
             }
         });

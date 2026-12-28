@@ -180,6 +180,14 @@ fn join(base: &str, mods: &[&str]) -> (String, Vec<usize>) {
     (lines.write(&all).join("\r\n") + "\r\n", inside)
 }
 
+/// Whether two folders change the same place of a script of the game, so that only one of them can be in the joined one.
+pub fn clash(g: &Game, rel: &str, one: &str, other: &str) -> bool {
+    let read = |scripts: PathBuf| Some(witcher::text(&fs::read(ws_files(&scripts).into_iter().find(|(f, _)| f.eq_ignore_ascii_case(rel))?.1).ok()?));
+    let of = |folder: &str| read(["mods", folder, "content", "scripts"].iter().try_fold(g.dir().to_path_buf(), |d, n| inside(&d, n))?);
+    let (Some(base), Some(a), Some(b)) = (read(g.dir().join(SCRIPTS)), of(one), of(other)) else { return false };
+    join(&base, &[&a, &b]).1.len() < 2
+}
+
 /// Written as the game's own script is.
 fn encode(text: &str, like: &[u8]) -> Vec<u8> {
     let wide = |mark: [u8; 2], f: fn(u16) -> [u8; 2]| mark.into_iter().chain(text.encode_utf16().flat_map(f)).collect();
@@ -281,7 +289,7 @@ pub fn sync(g: &Game, recs: &mut Records, order: &[String]) -> Result<bool> {
 /// Turns the joining on or off for the game.
 pub fn set(g: &Game, on: bool) -> Result<()> {
     if !witcher::applies(g) && !crate::me3::joins(g) {
-        bail!("{}", tr!("only the scripts of The Witcher 3 and the files of ELDEN RING (with me3) can be joined", "só os scripts do The Witcher 3 e os arquivos do ELDEN RING (com o me3) podem ser juntados"));
+        bail!("{}", tr!("only the scripts of The Witcher 3 and the files of ELDEN RING, Nightreign and Armored Core VI (with me3) can be joined", "só dá para juntar os scripts do The Witcher 3 e os arquivos do ELDEN RING, do Nightreign e do Armored Core VI (com o me3)"));
     }
     let _lock = records::lock(g.steam.appid)?;
     let mut recs = records::load(g.steam.appid);

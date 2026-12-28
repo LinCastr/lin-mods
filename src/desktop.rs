@@ -20,7 +20,7 @@ fn apps_dir() -> std::path::PathBuf {
 }
 
 /// Path of the program, for the entry.
-fn exe_path() -> Result<String> {
+pub fn exe_path() -> Result<String> {
     let exe = crate::update::program().context(tr!("path of the program", "caminho do executável"))?.to_string_lossy().into_owned();
     if exe.contains(['"', '`', '$', '\\', '\n']) {
         bail!("{}", tr!("the program path has characters a desktop entry can't hold: {exe}", "o caminho do programa tem caracteres que o atalho não aceita: {exe}"));

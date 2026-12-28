@@ -112,8 +112,15 @@ pub fn ask(weak: &slint::Weak<AppWindow>, game: &Game, found: Vec<(Job, Stop)>) 
     let _ = weak.upgrade_in_event_loop(move |ui| ui.invoke_replace_prompt(appid, files.into(), jobs.into()));
 }
 
+pub fn question(files: &str) -> String {
+    tr!(
+        "These files belong to other mods:\n\n{files}\n\nThe current copies are kept and come back if you remove the new mod.",
+        "Estes arquivos são de outros mods:\n\n{files}\n\nAs cópias atuais ficam guardadas e voltam se você remover o mod novo."
+    )
+}
+
 /// One line per file, with the mod it belongs to; a long list is cut.
-fn describe(files: &[(String, String)]) -> String {
+pub fn describe(files: &[(String, String)]) -> String {
     short(&files.iter().map(|(f, owner)| format!("{f}  ({owner})")).collect::<Vec<_>>())
 }
 
@@ -133,10 +140,7 @@ pub fn on_prompt(ui: &AppWindow, state: &mut State, appid: i32, files: &str, job
     if ui.get_confirm_open() {
         return set_msg(ui, tr!("Not installed: it would replace files of other mods. Install it again to choose.\n{files}", "Não instalado: ele substituiria arquivos de outros mods. Instale de novo para escolher.\n{files}"), true);
     }
-    let text = tr!(
-        "These files belong to other mods:\n\n{files}\n\nThe current copies are kept and come back if you remove the new mod.",
-        "Estes arquivos são de outros mods:\n\n{files}\n\nAs cópias atuais ficam guardadas e voltam se você remover o mod novo."
-    );
+    let text = question(files);
     browse_tab::confirm(ui, state, &tr!("Replace files of other mods?", "Substituir arquivos de outros mods?"), &text, &tr!("Replace", "Substituir"), browse_tab::Pending::Replace(appid as u32, jobs));
 }
 

@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 
 /// Chosen options, as (step, group, option).
 pub type Choices = BTreeSet<(usize, usize, usize)>;
+/// What was chosen in a group, by name: step, group and options. For another time.
+pub type Picked = (String, String, Vec<String>);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Kind {
@@ -367,12 +369,45 @@ impl Module {
         c.insert(at);
     }
 
-    /// Choices by name ("Group=Option"), for the command line, over the suggested ones.
-    pub fn choose(&self, wanted: &[(String, String)], has: &dyn Fn(&str) -> bool) -> Result<Choices> {
+    /// The choices by name, of the steps that show.
+    pub fn picked(&self, c: &Choices, has: &dyn Fn(&str) -> bool) -> Vec<Picked> {
+        let shown = self.steps.iter().enumerate().filter(|(s, _)| self.is_visible(c, *s, has));
+        let groups = shown.flat_map(|(s, st)| st.groups.iter().enumerate().map(move |(g, group)| (s, g, &st.name, group)));
+        groups
+            .map(|(s, g, step, group)| {
+                let on = c.iter().filter(|(cs, cg, _)| (*cs, *cg) == (s, g)).map(|(.., o)| group.options[*o].name.clone());
+                (step.clone(), group.name.clone(), on.collect())
+            })
+            .collect()
+    }
+
+    /// Puts what was chosen another time in a step, over what is suggested. A group whose options have other names
+    /// now stays as suggested.
+    pub fn repeat(&self, c: &mut Choices, s: usize, before: &[Picked], has: &dyn Fn(&str) -> bool) {
+        let step = &self.steps[s];
+        for (g, group) in step.groups.iter().enumerate() {
+            let Some((.., names)) = before.iter().find(|(st, gr, _)| *st == step.name && *gr == group.name) else { continue };
+            let there: Vec<usize> = (0..group.options.len()).filter(|o| names.contains(&group.options[*o].name) && self.type_of(c, (s, g, *o), has) != Type::NotUsable).collect();
+            if there.is_empty() && (!names.is_empty() || matches!(group.kind, Kind::ExactlyOne | Kind::AtLeastOne)) {
+                continue;
+            }
+            let required: Vec<usize> = (0..group.options.len()).filter(|o| self.type_of(c, (s, g, *o), has) == Type::Required).collect();
+            c.retain(|(cs, cg, o)| (*cs, *cg) != (s, g) || required.contains(o) || group.kind == Kind::All);
+            for o in there {
+                if !c.contains(&(s, g, o)) {
+                    self.click(c, (s, g, o), has);
+                }
+            }
+        }
+    }
+
+    /// Choices by name ("Group=Option"), for the command line, over the ones of `before` and the suggested.
+    pub fn choose(&self, before: &[Picked], wanted: &[(String, String)], has: &dyn Fn(&str) -> bool) -> Result<Choices> {
         let mut c = Choices::new();
         let mut used = vec![false; wanted.len()];
         for (s, st) in self.steps.iter().enumerate() {
             self.suggest(&mut c, s, has);
+            self.repeat(&mut c, s, before, has);
             for (g, group) in st.groups.iter().enumerate() {
                 let mine: Vec<usize> = (0..wanted.len()).filter(|i| wanted[*i].0.eq_ignore_ascii_case(&group.name)).collect();
                 // Naming options replaces the suggested ones of that group.
@@ -459,6 +494,8 @@ pub struct Choose {
     /// Keeps the extracted archive, which has the pictures of the options.
     pub _files: crate::install::TempDir,
     pub base: PathBuf,
+    /// What was chosen the last time, when the mod is installed.
+    pub before: Vec<Picked>,
 }
 
 impl std::fmt::Debug for Choose {
@@ -509,8 +546,13 @@ mod tests {
     #[test]
     fn suggests_and_keeps_the_groups_rules() {
         let m = parse(XML).unwrap();
-        let mut c = m.choose(&[], &none).unwrap();
+        let mut c = m.choose(&[], &[], &none).unwrap();
         assert_eq!(m.describe(&c), ["Size=2K", "Moon=Moon"]);
+        // The next time: by name, and what isn't there any more is as suggested.
+        let picked = |size: &str, extra: &[&str]| vec![("Main".to_string(), "Size".to_string(), vec![size.to_string()]), ("Main".into(), "Extras".into(), extra.iter().map(|s| s.to_string()).collect())];
+        assert_eq!(m.picked(&c, &none), picked("2K", &[]));
+        assert_eq!(m.describe(&m.choose(&picked("4K", &["A", "Z"]), &[], &none).unwrap()), ["Size=4K", "Extras=A", "Moon=Moon"]);
+        assert_eq!(m.describe(&m.choose(&picked("8K", &["Gone"]), &[], &none).unwrap()), ["Size=2K", "Moon=Moon"]);
         assert!(!m.is_visible(&c, 1, &none));
         m.click(&mut c, (0, 0, 1), &none);
         assert!(c.contains(&(0, 0, 1)), "one has to stay chosen");
@@ -521,9 +563,9 @@ mod tests {
         m.click(&mut c, (0, 1, 1), &none);
         assert!(!c.contains(&(0, 1, 1)));
         let has = |f: &str| f == "Dawn.esm";
-        assert!(m.choose(&[], &has).unwrap().contains(&(0, 1, 0)), "required by a file of the game");
-        assert!(m.choose(&[("size".into(), "4k".into())], &none).unwrap().contains(&(0, 0, 0)));
-        assert!(m.choose(&[("Size".into(), "8K".into())], &none).is_err());
+        assert!(m.choose(&[], &[], &has).unwrap().contains(&(0, 1, 0)), "required by a file of the game");
+        assert!(m.choose(&[], &[("size".into(), "4k".into())], &none).unwrap().contains(&(0, 0, 0)));
+        assert!(m.choose(&[], &[("Size".into(), "8K".into())], &none).is_err());
     }
 
     #[test]
@@ -535,7 +577,7 @@ mod tests {
             fs::write(base.join(f), f).unwrap();
         }
         let m = parse(XML).unwrap();
-        let mut c = m.choose(&[], &none).unwrap();
+        let mut c = m.choose(&[], &[], &none).unwrap();
         m.stage(&c, &base, &stage, &none).unwrap();
         assert_eq!(fs::read_to_string(stage.join("textures/sky.dds")).unwrap(), "Tex/2K.dds");
         assert!(stage.join("core.esp").is_file() && !stage.join("moon.esp").exists() && !stage.join("patch.esp").exists());

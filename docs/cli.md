@@ -18,11 +18,14 @@ install [--replace] [--clean] [--option <group>=<option>]... <game> <file.zip|.7
 enable|disable <game> <mod>
 remove <game> <mod>             send it to the trash
 conflicts <game>                files that more than one mod has, and whose is in use
+conflicts <game> <address>      what a file of the Nexus would replace, before downloading it,
+                                and the DLC that it needs
 prefer <game> <mod> <other>     use the first mod's copies instead of the other's
 config <game> [<file> [<setting> <value>]]
                                 list or change the mods' settings
 order <game> [<mod> <place>]    list who wins (the first one), or move a mod
-scripts <game> [join|apart]     The Witcher 3 (scripts) and ELDEN RING: list what was joined
+scripts <game> [join|apart]     The Witcher 3 (scripts), ELDEN RING, Nightreign and
+                               Armored Core VI: list what was joined
                                 from several mods, or say if it should be
 files <game> <mod>              list a mod's files
 files <game> <mod> on|off <file>
@@ -33,14 +36,26 @@ profiles <game> new [--empty] <name>
                                 start a profile with the mods that are on (or none)
 profiles <game> use|delete <name>
 profiles <game> rename <name> <new name>
+profiles <game> follow [update|off]
+                                what changed in the list that the profile was imported from,
+                                when it came from an address; bring it, or stop following it
+steam-updates <game> [on-launch|default]
+                                whether Steam only updates the game when it is opened
 plugins <game>                  list the plugins (.esp, .esm, .esl) in load order
 plugins <game> on|off <plugin>  turn a plugin on or off
 plugins <game> sort             put them in the order LOOT suggests
 generated <game>                list the files that mods created while you played
 restore <game>                  send everything the app installed to the trash
-deps <game>                     list missing dependencies (SMAPI)
+deps <game>                     list missing dependencies (SMAPI, and the Nexus with a key)
+workshop <game>                 what Steam keeps for a game, from the Steam Workshop
+workshop <game> <mod> on|off    turn a mod of the Workshop on or off (tModLoader)
+worked <game> yes|no            print the address of a form to say that mods work in a game, or not
 updates <game>                  check the game's mods for new versions
-search <game> <site> [words]    search mods on a site: nexus, ts (Thunderstore) or gb (GameBanana)
+endorse <game> <mod> on|off     endorse a mod of the Nexus with your account
+track <game> <mod> on|off       track a mod of the Nexus with your account
+search <game> <site> [words]    search mods on a site: nexus, ts (Thunderstore), gb (GameBanana), hexium,
+                                or list (CKAN, ficsit.app, Modlinks, BeatMods or Geode, by the game)
+list install <game> <name>      install a mod of the game's own list and what it needs
 gb install <game> <mod> [file]  install a mod from GameBanana (its address or number)
 ts install <game> <package>     install a Thunderstore package and its dependencies
                                 (Owner-Name[-1.2.3], a thunderstore.io page or ror2mm:// link)
@@ -51,9 +66,13 @@ collection <game> <address> [install]
 lists <game> [<name> get]       lists of Wabbajack's gallery for this game, or download one
 wabbajack <game> <file.wabbajack> [install]
                                 say what a list of Wabbajack has, or install it in a new profile
-share <game> <file.r2z>         save the profile in use to a file for somebody else
-profile <game> <code> [--new]   install the mods of a profile code or file (.r2z), here or in a
+share <game> <file.r2z> [--saves]
+                                save the profile in use to a file, for somebody else or, with
+                                your saves, for another computer
+profile <game> <code> [--new]   install the mods of a profile code, file or address (.r2z), here or in a
                                 new profile
+mo2 <game> <folder> [import]    say what a folder of Mod Organizer 2 has on, or copy it to a new
+                                profile (of the profile in use there, or of the folder of another)
 r2modman                        list r2modman profiles of installed games
 r2modman import <game> [profile]
                                 copy an r2modman profile (with BepInEx) into the game
