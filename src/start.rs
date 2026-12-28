@@ -135,7 +135,7 @@ impl Line {
                 self.before.insert(at, p.into());
             }
             (How::Program(p), false) => {
-                self.before.retain(|w| w.rsplit('/').next() != Some(p) && !(p == "mangohud" && w == "--mangoapp"));
+                self.before.retain(|w| w.trim_matches(['"', '\'']).rsplit('/').next() != Some(p) && !(p == "mangohud" && w == "--mangoapp"));
             }
             // The last one, right before the game: the others need what it closes.
             (How::Closed, true) => self.before.push(format!("\"{}\"", closed().display())),
@@ -388,6 +388,7 @@ mod tests {
     #[test]
     fn mangohud_goes_through_gamescope() {
         let hud = How::Program("mangohud");
+        assert_eq!(set("\"/usr/bin/mangohud\" %command%", hud, false), "");
         let own = "gamescope -W 2560 -H 1440 -r 144 -- %command%";
         let with = set(own, hud, true);
         assert_eq!(with, "gamescope -W 2560 -H 1440 -r 144 --mangoapp -- %command%");

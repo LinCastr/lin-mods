@@ -389,6 +389,11 @@ fn plain(name: &str) -> String {
     name.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase()
 }
 
+/// Is there a game with this name on the Nexus?
+pub fn is_domain(domain: &str) -> bool {
+    all().games.iter().any(|d| d.nexus.as_deref() == Some(domain))
+}
+
 /// Steam games go by AppID. The other launchers have none, and a definition may not list any:
 /// then by name.
 pub fn find(g: &SteamGame) -> Option<&'static GameDef> {

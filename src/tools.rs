@@ -491,7 +491,8 @@ pub fn run(g: &Game, t: &Tool) -> Result<Vec<String>> {
     let folder = t.path.parent().unwrap_or(Path::new("/"));
     // What Wine says would fill the log.
     c.args(&t.args).current_dir(folder).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-    let since = std::time::SystemTime::now();
+    // The clock of the files is some milliseconds behind this one.
+    let since = std::time::SystemTime::now() - Duration::from_millis(100);
     let status = c.status().with_context(|| t.path.display().to_string())?;
     let mut made = keep(g, t, &before)?;
     if !made.is_empty() {

@@ -301,8 +301,10 @@ pub fn start(game: &Game, p: &Profile) -> Result<()> {
         let at = tmp.0.join(rel);
         std::fs::create_dir_all(at.parent().unwrap_or(&tmp.0))?;
         std::fs::write(&at, bytes)?;
-        if let Some(t) = p.extra.saves.get(&*rel.to_string_lossy()) {
-            std::fs::File::options().write(true).open(&at)?.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(*t))?;
+        // A date that doesn't exist is of a broken list.
+        let time = p.extra.saves.get(&*rel.to_string_lossy()).and_then(|t| std::time::UNIX_EPOCH.checked_add(std::time::Duration::from_secs(*t)));
+        if let Some(t) = time {
+            std::fs::File::options().write(true).open(&at)?.set_modified(t)?;
         }
     }
     if !p.saves.is_empty() && crate::sets::places(game, What::Saves, Some(&tmp.0)).is_empty() {

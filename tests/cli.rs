@@ -2124,6 +2124,10 @@ fn a_profile_file_brings_its_saves() {
     assert_eq!(read(there.clone()), "mine");
     other.ok(&["profiles", "413150", "use", "Default"]);
     assert!(!there.exists());
+    // A date that no clock has.
+    let odd = h.zip("Odd.r2z", &[("linmods.json", r#"{"game":"stardewvalley","saves":{"home/.config/StardewValley/Saves/Farm_1/Farm_1":18446744073709551615}}"#), ("saves/home/.config/StardewValley/Saves/Farm_1/Farm_1", "odd")]);
+    other.ok(&["profile", "413150", odd.to_str().unwrap(), "--new"]);
+    assert_eq!(read(there), "odd");
 }
 
 /// The saves are copied when the mods change, only if they changed too, and can come back.
@@ -5004,6 +5008,10 @@ fn a_profile_of_mod_organizer_is_copied() {
     assert_eq!((tex["nexus"]["mod_id"].as_u64(), tex["nexus"]["file_id"].as_u64(), tex["nexus"]["domain"].as_str()), (Some(77), Some(990), Some("skyrimspecialedition")));
     assert_eq!(rec["labels"]["groups"][0]["name"], "Looks");
     assert_eq!(whole(&mo), before);
+    // The older Skyrim is another game.
+    put("ModOrganizer.ini", "[General]\ngameName=Skyrim\nselected_profile=@ByteArray(Main)\n");
+    assert!(!h.run(&["mo2", "489830", folder]).0);
+    put("ModOrganizer.ini", "[General]\ngameName=Skyrim Special Edition\nselected_profile=@ByteArray(Main)\n");
     // Another profile, and another game.
     put("profiles/Other/modlist.txt", "+Off\n");
     assert!(h.ok(&["mo2", "489830", mo.join("profiles/Other").to_str().unwrap()]).contains("Other (MO2)\n2 mods"));

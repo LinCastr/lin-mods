@@ -124,7 +124,9 @@ impl Setup {
 pub fn check(g: &Game, s: &Setup) -> Result<()> {
     let name = s.game.replace(' ', "").to_lowercase();
     // "New Vegas" and "FalloutNV" are the same game.
-    let same = g.matches_nexus(&wabbajack::domain_of(&name)) || crate::browse::normalize(&g.steam.name).contains(&crate::browse::normalize(&s.game));
+    let domain = wabbajack::domain_of(&name);
+    // The name of one can be the start of another's: "Skyrim" isn't "Skyrim Special Edition".
+    let same = g.matches_nexus(&domain) || !crate::defs::is_domain(&domain) && crate::browse::normalize(&g.steam.name).contains(&crate::browse::normalize(&s.game));
     if g.loader != crate::games::Loader::Files || !same {
         bail!("{}", tr!("this folder of Mod Organizer is for another game ({})", "esta pasta do Mod Organizer é de outro jogo ({})", s.game));
     }
