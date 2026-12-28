@@ -55,9 +55,7 @@ No code solves these.
 
 ## 5. Known small fixes
 
-| # | What | Who |
-| --- | --- | --- |
-| 75 | Kingdom Come: Deliverance takes the spaces out of the names in `mod_order.txt`, so the app writes no order when a folder of a mod has one, and the Order tab changes nothing: install these folders without the spaces (`install::marked`) | |
+Empty for now.
 
 ## 6. Left out, and why
 

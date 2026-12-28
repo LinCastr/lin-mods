@@ -2314,6 +2314,18 @@ fn the_order_goes_to_the_games_own_list() {
     assert!(!list.exists());
     h.ok(&["enable", "379430", "beta"]);
     assert_eq!(read(list.clone()), "byhand\nbeta\nalpha");
+    // The game takes the spaces out of the names in the list: the folders have none, wherever the archive says to put them.
+    for (n, top) in [("A Sorted 1.18", ""), ("C D", "Mods/")] {
+        let z = h.zip(&format!("{n}.zip"), &[(&format!("{top}{n}/mod.manifest"), "m"), (&format!("{top}{n}/Data/a b.pak"), n)]);
+        h.ok(&["install", "379430", z.to_str().unwrap()]);
+        assert_eq!(read(k.join("Mods").join(n.replace(' ', "")).join("Data/a b.pak")), n);
+        assert!(!k.join("Mods").join(n).exists());
+    }
+    assert_eq!(read(list.clone()), "byhand\nbeta\nalpha\nASorted1.18\nCD");
+    for n in ["A Sorted 1.18", "C D"] {
+        h.ok(&["remove", "379430", n]);
+    }
+    assert_eq!(read(list.clone()), "byhand\nbeta\nalpha");
     // The same file inside the archives of two mods.
     for n in ["Early", "Late"] {
         let pak = h.zip("x.pak", &[("Libs/UI/Map.dds", n)]);

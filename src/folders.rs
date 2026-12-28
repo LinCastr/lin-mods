@@ -281,6 +281,20 @@ fn keep_folder(g: &Game) -> Result<()> {
     Ok(())
 }
 
+/// Kingdom Come takes the spaces out of the names in its list, and then doesn't find the folder: the ones that the app
+/// installs have none.
+pub fn plain_names(g: &Game, files: &mut [(PathBuf, PathBuf)]) {
+    if kind(g) != Some(Kind::KingdomCome) {
+        return;
+    }
+    for (_, to) in files {
+        let parts: Vec<String> = to.iter().map(|c| c.to_string_lossy().to_string()).collect();
+        if parts.len() > 2 && same(&parts[0], "mods") && parts[1].contains(' ') {
+            *to = [parts[0].clone(), parts[1].replace(' ', "")].iter().chain(&parts[2..]).collect();
+        }
+    }
+}
+
 /// The game loads the folders by name when there is no list. With one, it leaves out what isn't in it.
 fn kingdom_come(g: &Game) -> Result<()> {
     let recs = records::load(g.steam.appid);

@@ -1412,6 +1412,7 @@ fn install_from(
         },
         plan => plan?,
     };
+    crate::folders::plain_names(game, &mut plan.files);
     let warning = warning.or(crate::bethesda::add_launcher(game, &mut plan.files)).or_else(|| left_out(&plan.left));
     let rec = Record {
         name: name.unwrap_or(stem),

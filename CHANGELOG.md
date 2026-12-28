@@ -180,6 +180,8 @@
 - Fixed: in Kingdom Come: Deliverance, RimWorld, Bannerlord, 7 Days to Die and others, a mod with an installer (FOMOD) that lays
   out only its inside went loose to the folder of the mods, where the game didn't load it. Install these mods again.
 - Fixed: Kingdom Come: Deliverance puts the folder of the mods aside the first time it opens. Mods installed before that now load.
+- Fixed: in Kingdom Come: Deliverance, the Order tab changed nothing when the folder of a mod had a space in its name. Install
+  these mods again.
 - Fixed: in The Witcher 3, with three or more mods that change the same script, the notice about the one that stays out could
   name the wrong mod.
 - A new icon.
