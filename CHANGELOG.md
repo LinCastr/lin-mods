@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.6
 
 - When the app is killed in the middle of an install, or of any other change to the mods, the next start puts the game's
   folder back as it was before it. Until now the files that were already copied stayed there, and the app took them for the
