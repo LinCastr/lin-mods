@@ -299,7 +299,9 @@ fn thunderstore_package_uses_the_r2modman_layout() {
     assert!(game.join("BepInEx/config/cool.cfg").is_file());
     assert!(h.ok(&["mods", "peak"]).contains("on   Cool Mod 1.2.0 — Owner"));
 
-    h.ok(&["disable", "peak", "Owner-Cool_Mod"]);
+    // By the name that the list shows, too.
+    assert!(h.ok(&["files", "peak", "cool mod"]).contains("Cool.dll"));
+    h.ok(&["disable", "peak", "Cool Mod"]);
     for sub in ["plugins", "patchers", "core"] {
         assert!(!game.join(format!("BepInEx/{sub}/Owner-Cool_Mod")).exists(), "{sub} still active");
     }

@@ -218,6 +218,16 @@ fn game(q: &str) -> Result<games::Game> {
     games::find(q).with_context(|| format!("game not found (or it has no mod loader): {q}"))
 }
 
+/// The ID of the mod that somebody wrote, which may be the name that `mods` shows.
+fn mod_id(g: &games::Game, q: &str) -> String {
+    let all = mods::list(g);
+    let mut named = all.iter().filter(|m| m.name.eq_ignore_ascii_case(q));
+    match (all.iter().any(|m| m.id == q), named.next(), named.next()) {
+        (false, Some(m), None) => m.id.clone(),
+        _ => q.into(),
+    }
+}
+
 /// Without a launcher every list is empty; say why instead of printing nothing.
 fn require_launcher() -> Result<()> {
     if steam::steam_roots().is_empty() && launchers::installed_games().is_empty() {
@@ -359,6 +369,7 @@ fn run(args: &[String]) -> Result<()> {
         }
         ("enable" | "disable", [q, id]) => {
             let g = game(q)?;
+            let id = &mod_id(&g, id);
             let around = if cmd == "disable" { around(&g, id) } else { Default::default() };
             if let Some(w) = mods::set_enabled(&g, id, cmd == "enable")? {
                 println!("{}", tr!("Warning: {w}", "Aviso: {w}"));
@@ -368,6 +379,7 @@ fn run(args: &[String]) -> Result<()> {
         }
         ("remove", [q, id]) => {
             let g = game(q)?;
+            let id = &mod_id(&g, id);
             let others = profiles::with_mod(&g, id);
             let around = around(&g, id);
             println!("{} was moved to the trash", mods::uninstall(&g, id)?);
@@ -388,7 +400,8 @@ fn run(args: &[String]) -> Result<()> {
         },
         ("saves", [q, "use", n]) => backups::restore(&game(q)?, n.parse().context("the number of the copy")?)?,
         ("files", [q, id]) => {
-            for (f, used) in files::list(&game(q)?, id)?.list {
+            let g = game(q)?;
+            for (f, used) in files::list(&g, &mod_id(&g, id))?.list {
                 match used {
                     files::Use::Here => println!("on   {f}"),
                     files::Use::Off => println!("off  {f}"),
@@ -397,7 +410,8 @@ fn run(args: &[String]) -> Result<()> {
             }
         }
         ("files", [q, id, on @ ("on" | "off"), rel]) => {
-            if let Some(w) = files::set(&game(q)?, id, rel, *on == "on")? {
+            let g = game(q)?;
+            if let Some(w) = files::set(&g, &mod_id(&g, id), rel, *on == "on")? {
                 println!("{}", tr!("Warning: {w}", "Aviso: {w}"));
             }
         }
@@ -490,7 +504,8 @@ fn run(args: &[String]) -> Result<()> {
         }
         ("order", [q, id, place]) => {
             let place: usize = place.parse().context("the place is a number")?;
-            order::move_to(&game(q)?, id, place.saturating_sub(1))?;
+            let g = game(q)?;
+            order::move_to(&g, &mod_id(&g, id), place.saturating_sub(1))?;
         }
         ("prefer", [q, name, over]) => {
             let n = mods::prefer(&game(q)?, name, over)?;

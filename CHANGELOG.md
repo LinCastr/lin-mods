@@ -185,6 +185,8 @@
 - Fixed: in The Witcher 3, with three or more mods that change the same script, the notice about the one that stays out could
   name the wrong mod.
 - A new icon.
+- `linmods enable`, `disable`, `remove`, `files` and `order` take the name that `linmods mods` shows, not only the one in
+  parentheses.
 
 ## 0.2.4
 
