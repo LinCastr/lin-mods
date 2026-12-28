@@ -23,7 +23,7 @@ Nothing here is new code: it is trying what exists. 0.2.5 comes out after this, 
 | --- | --- | --- |
 | 2 | Red Dead Redemption 2 with real mods: `lml`, `.asi`, loose folders | |
 | 3 | Persona 3 Reload with FEMC through Reloaded-II: an All-Out Attack and a boss. The rest was tried on 2026-12-27: a day at the dorm, a social link, Tartarus and a whole battle with Personas | |
-| 4 | ELDEN RING through me3, with two mods that change the same tables. Copy the saves first | |
+| 4 | ELDEN RING through me3, past the title screen: a new character with the values of two mods, and playing. On 2026-12-27 the game opened with the joined tables and texts. The menu asks to accept the privacy policy of Bandai Namco, which is for the owner of the account to decide. Copy the saves first | |
 | 6 | Fix what shows up, then publish. Updaters up to 0.2.4 refuse the repository's new address: those people have to download 0.2.5 by hand, and the notes should say so | |
 
 ## 2. Decided

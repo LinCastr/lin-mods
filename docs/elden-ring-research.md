@@ -1,7 +1,7 @@
 # Research: mods of ELDEN RING
 
-Read on 2026-12-26 in the source of the tools and the documentation of the mods. Nothing here was tried in the game:
-there was no copy of it to try on.
+Read on 2026-12-26 in the source of the tools and the documentation of the mods. What was tried in the game later is in
+"In the game".
 
 ## How it works today
 
@@ -87,14 +87,29 @@ mods in another order the same check fails, as it should. For old mods, a second
 itself, changed them, and in four runs the app brought back exactly those changes. The other tables change their fields on the
 way, and only have the check by hashes.
 
-Tested with files made for it, with the files of real mods, and with the real me3 up to the point where it calls Proton. **Not
-tested in the game**: the four questions at the end are still open.
+Tested with files made for it, with the files of real mods, and with the real me3 up to the point where it calls Proton. What was tried in
+the game is below.
 
 The files of the game itself were tried on 2026-12-27, in version 1.17.3, without starting it. The app took a file of events and two of
 texts out of the real `Data*.bhd` in 7 seconds. Two pairs of mods made for this changed the same row of `regulation.bin`, texts and events: read without
 the app's code, the 37428 texts and 253 events were what they should be, the row had the changes of the two, and the app named the
 three clashes. The definitions fill the rows of all 194 tables. The same tables marked as from 1.17.1 and from 1.10.0, with one weapon changed, came
 back as the game's own with only that change.
+
+### In the game
+
+Tried on 2026-12-27, version 1.17.3, through me3 and Proton, up to the title screen:
+
+- Without mods, me3 starts the game on the app's Proton.
+- With the first `regulation.bin` that the app wrote, the game closed by itself on a black screen, because of the window of ZSTD. The same
+  tables open with 64 KB, which is what Smithbox and soulstruct use, and close with 2, 4 and 64 MB. Sizes in between weren't tried. Saying the
+  size of what is inside makes no difference. The game's own file says 64 MB and opens: why is not known.
+- Two mods that change the same row of `CharaInitParam` and the same file of texts, joined: the title screen shows the text of one of them.
+  Read without the app's code, the table differs from the game's only in the three values that the mods changed.
+- Proton's corrections for the game give `DLC.bhd` a new date at every start, with the same content. The app goes by the content.
+
+Not seen: the values of the tables in a character, the texts of the menu, and events. The menu only opens after accepting the
+privacy policy of Bandai Namco.
 
 ## Proposal for linmods
 
@@ -107,8 +122,7 @@ back as the game's own with only that change.
 4. **Mods of older versions**, with Smithbox's differences.
 5. The same for Nightreign, Sekiro, Dark Souls III and Armored Core VI.
 
-To know before writing it: whether me3 starts the game on this app's Proton, whether Seamless Co-op loads as a `[[natives]]`, whether the game
-reads a `regulation.bin` written by us, and the size limit that
-[one post](https://www.bilibili.com/opus/989601374578671625) says exists since 1.16. All four need the game.
+Still to know: whether Seamless Co-op loads as a `[[natives]]`, and the size limit that
+[one post](https://www.bilibili.com/opus/989601374578671625) says exists since 1.16. Both need the game.
 
 Left out: anything that unlocks DLC or touches Easy Anti-Cheat to play on the official servers.

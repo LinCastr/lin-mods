@@ -164,8 +164,8 @@
 - ELDEN RING, experimental: "Play" starts the game with me3, which the app downloads when you ask, instead of ModEngine 2 and
   Elden Mod Loader. When several mods change the tables (`regulation.bin`), the texts or the events, the app makes files
   with the changes of all of them, and says which values two mods change. Tables made for an older version of the game are
-  brought to yours with only what the mod changed. The game with mods has a save of its own. Nobody has tried it in the game
-  yet: tell us if something is wrong.
+  brought to yours with only what the mod changed. The game with mods has a save of its own. Tried only up to
+  the title screen: tell us if something is wrong.
 - ELDEN RING NIGHTREIGN, in the same way, without joining the files.
 - "Include dependencies", next to the button of each mod of the Nexus in Browse: downloads what its page says that it
   needs too, and what those need. It is off, and can't be marked when the page lists nothing that you don't have. The

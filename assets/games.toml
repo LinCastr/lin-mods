@@ -237,6 +237,7 @@ linux = [
 
 [[game]]
 name = "ELDEN RING"
+tried = "2026-12"
 steam = [1245620]
 loader = "files"
 nexus = "eldenring"
