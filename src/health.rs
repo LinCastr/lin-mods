@@ -4,7 +4,7 @@
 use crate::deploy::{DISABLED, Deploy, exists};
 use crate::games::{Game, Loader};
 use crate::install::{is_setting, same_content};
-use crate::records::{self, Record, Records, is_safe, is_shared_dir};
+use crate::records::{self, Owners, Record, Records, is_safe, is_shared_dir};
 use anyhow::Result;
 use std::path::Path;
 use std::time::UNIX_EPOCH;
@@ -52,11 +52,10 @@ fn written(p: &Path) -> u64 {
 
 /// Files that this mod has in use in place of the game's, with where the game's are kept. Not settings: the game
 /// writes those as you play.
-fn in_place(recs: &Records, i: usize) -> impl Iterator<Item = (&String, &String)> {
-    let r: &Record = &recs.mods[i];
+fn in_place<'a>(recs: &'a Records, owners: &Owners, i: usize) -> impl Iterator<Item = (&'a String, &'a String)> {
     recs.originals
         .iter()
-        .filter(move |(f, k)| is_safe(f) && is_safe(k) && r.off.is_none() && !r.replaced.contains_key(*f) && !r.hidden.contains_key(*f) && recs.owner(f) == Some(i))
+        .filter(move |(f, k)| is_safe(f) && is_safe(k) && owners.get(f) == Some(i))
         .filter(|(f, _)| !Path::new(f).extension().is_some_and(is_setting))
 }
 
@@ -73,8 +72,9 @@ pub fn after_update(g: &Game) -> Result<bool> {
     let updated = recs.build.is_some();
     let mut tx = Deploy::new(g.dir());
     if updated {
+        let owners = recs.owners();
         for i in 0..recs.mods.len() {
-            for (f, kept) in in_place(&recs, i) {
+            for (f, kept) in in_place(&recs, &owners, i) {
                 let (now, kept) = (g.dir().join(f), g.dir().join(kept));
                 if now.is_file() && kept.is_file() && written(&now) > recs.mods[i].installed_at + MARGIN && !same_content(&now, &kept) {
                     tx.copy(&now, &kept)?;
@@ -91,6 +91,7 @@ pub fn after_update(g: &Game) -> Result<bool> {
 pub fn check(g: &Game) -> Vec<Damage> {
     let recs = records::load(g.steam.appid);
     let dir = g.dir();
+    let owners = recs.owners();
     let mut out = Vec::new();
     for (i, r) in recs.mods.iter().enumerate().filter(|(_, r)| r.off.is_none()) {
         let there = |f: &str| exists(&dir.join(f)) || exists(&dir.join(DISABLED).join(f));
@@ -101,7 +102,7 @@ pub fn check(g: &Game) -> Vec<Damage> {
         if g.loader != Loader::Files && !crate::reshade::is_ours(r) && gone.len() == r.files.iter().filter(mine).count() {
             continue;
         }
-        let taken: Vec<String> = in_place(&recs, i)
+        let taken: Vec<String> = in_place(&recs, &owners, i)
             .filter(|(f, k)| written(&dir.join(f)) > r.installed_at + 60 && same_content(&dir.join(f), &dir.join(k)))
             .map(|(f, _)| f.clone())
             .collect();

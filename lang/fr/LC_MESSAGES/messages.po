@@ -2903,3 +2903,6 @@ msgstr "Désactivé, avec ce qui en a besoin : {also}"
 
 msgid "It needs these, which aren't here: {}"
 msgstr "Il a besoin de ceux-ci, qui ne sont pas là : {}"
+
+msgid "The app was closed in the middle of a change to the mods, and the change was undone. Do it again."
+msgstr "L'application a été fermée au milieu d'un changement dans les mods, et ce changement a été annulé. Refaites-le."

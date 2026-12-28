@@ -5453,3 +5453,90 @@ fn the_plugin_of_the_deck_talks_to_the_app() {
     assert_eq!((&now["profiles"][0]["in_use"], &now["profiles"][1]["name"]), (&serde_json::json!(true), &serde_json::json!("Two")));
     assert!(run("await p.use(413150, 'none')")["error"].as_str().is_some_and(|e| !e.is_empty() && !e.starts_with("error")));
 }
+
+/// Everything in a folder, with what is in the files.
+fn all_in(dir: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
+    let mut out = std::collections::BTreeMap::new();
+    for e in fs::read_dir(dir).into_iter().flatten().flatten() {
+        let p = e.path();
+        // The other spellings of the folders, which the app makes again by itself (`aliases`).
+        if p.is_symlink() {
+            continue;
+        }
+        if p.is_dir() {
+            out.extend(all_in(&p));
+            out.insert(p, Vec::new());
+        } else {
+            out.insert(p.clone(), fs::read(&p).unwrap());
+        }
+    }
+    out
+}
+
+/// The app is killed at each step of a change: the next start leaves the game as it was before, or as it is after.
+#[test]
+fn a_change_cut_short_is_undone() {
+    let h = Home::new("cut");
+    let game = h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/Skyrim.esm"]);
+    fs::create_dir_all(game.join("Data/textures")).unwrap();
+    fs::write(game.join("Data/textures/a.dds"), "the game's").unwrap();
+    let one = h.zip("One.zip", &[("textures/a.dds", "one a"), ("textures/b.dds", "one b"), ("meshes/x/one.nif", "one")]);
+    let two = h.zip("Two.zip", &[("textures/a.dds", "two a"), ("textures/b.dds", "two b"), ("meshes/y/two.nif", "two")]);
+    h.ok(&["install", "489830", one.to_str().unwrap()]);
+    let two = two.to_str().unwrap();
+    let steps: [&[&str]; 6] = [
+        &["install", "--replace", "489830", two],
+        &["order", "489830", "One", "1"],
+        &["disable", "489830", "One"],
+        &["profiles", "489830", "new", "--empty", "Empty"],
+        &["profiles", "489830", "use", "Default"],
+        &["remove", "489830", "Two"],
+    ];
+    let (data, saved) = (h.0.join(".local/share/linmods"), h.0.join("saved"));
+    let copy = |from: &Path, to: &Path| {
+        let _ = fs::remove_dir_all(to);
+        assert!(Command::new("cp").arg("-a").arg(from).arg(to).status().unwrap().success());
+    };
+    // Killed after the last step, only an empty folder can be left.
+    let game_files = |dir: &Path| all_in(dir).into_iter().filter(|(p, _)| p.is_file() && !p.strip_prefix(dir).unwrap().starts_with(".linmods-replaced") && !p.strip_prefix(dir).unwrap().starts_with(".linmods-disabled")).collect::<Vec<_>>();
+    for args in steps {
+        fs::create_dir_all(&saved).unwrap();
+        copy(&game, &saved.join("game"));
+        copy(&data, &saved.join("data"));
+        let (before, list) = (all_in(&game), h.ok(&["mods", "489830"]));
+        h.ok(args);
+        let (after, list_after) = (game_files(&game), h.ok(&["mods", "489830"]));
+        assert!(before != all_in(&game), "{args:?} changes nothing");
+        let mut cut = 0;
+        for n in 1.. {
+            assert!(n < 200, "{args:?} doesn't end");
+            copy(&saved.join("game"), &game);
+            copy(&saved.join("data"), &data);
+            let out = h.command(args).env("LINMODS_DIE_AT", n.to_string()).output().unwrap();
+            if out.status.success() {
+                break;
+            }
+            assert_eq!(out.status.code(), Some(9), "{args:?} {n}: {}", String::from_utf8_lossy(&out.stderr));
+            cut += 1;
+            // Killed again while it is undone, further each time.
+            for m in [1, 2] {
+                let _ = h.command(&["mods", "489830"]).env("LINMODS_DIE_AT", m.to_string()).output().unwrap();
+            }
+            let now = h.ok(&["mods", "489830"]);
+            assert_eq!(fs::read_dir(data.join("undo")).into_iter().flatten().count(), 0, "{args:?} {n}");
+            if args[0] != "remove" {
+                assert!(all_in(&game) == before && now.contains(&list) || game_files(&game) == after && now.contains(&list_after), "{args:?} cut at {n}:\n{now}\n{:#?}", all_in(&game).keys());
+            }
+            // Done again, it ends as if nothing had happened.
+            let _ = h.run(args);
+            assert!(game_files(&game) == after, "{args:?} again after {n}:\n{:#?}", all_in(&game).keys());
+        }
+        assert!(cut > 3, "{args:?}: {cut}");
+        copy(&saved.join("game"), &game);
+        copy(&saved.join("data"), &data);
+        h.ok(args);
+    }
+    h.ok(&["restore", "489830"]);
+    assert_eq!(fs::read_to_string(game.join("Data/textures/a.dds")).unwrap(), "the game's");
+    assert!(!game.join("Data/textures/b.dds").exists() && !game.join("Data/meshes").exists());
+}

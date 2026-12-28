@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- When the app is killed in the middle of an install, or of any other change to the mods, the next start puts the game's
+  folder back as it was before it. Until now the files that were already copied stayed there, and the app took them for the
+  game's own. After a power cut this can still miss the last steps, which the system may not have written to the disk.
+- With hundreds of mods: changing profiles and "Restore to vanilla" no longer read every kept folder again for each mod, and
+  the window and "Check" find much faster who each file belongs to.
+
 ## 0.2.5
 
 - **The app is now called linmods** (it was lin-mods). Settings, mods, profiles and downloads move

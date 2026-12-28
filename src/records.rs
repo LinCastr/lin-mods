@@ -3,8 +3,10 @@
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::cell::Cell;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
+use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -163,12 +165,70 @@ fn path(appid: u32) -> PathBuf {
 
 /// Held while a game's files and record change, so two installs at once (two downloads, or
 /// the window and the command line) don't overwrite each other's record.
-pub fn lock(appid: u32) -> Result<fs::File> {
+pub fn lock(appid: u32) -> Result<Lock> {
+    let f = lock_file(appid)?;
+    f.lock()?;
+    crate::deploy::recover(appid);
+    Ok(Lock::new(f, appid))
+}
+
+fn lock_file(appid: u32) -> Result<fs::File> {
     fs::create_dir_all(data_dir())?;
     let p = data_dir().join(format!("{appid}.lock"));
-    let f = fs::File::create(&p).with_context(|| tr!("opening {}", "abrindo {}", p.display()))?;
-    f.lock()?;
-    Ok(f)
+    fs::File::create(&p).with_context(|| tr!("opening {}", "abrindo {}", p.display()))
+}
+
+thread_local! {
+    static HELD: Cell<Option<u32>> = const { Cell::new(None) };
+}
+
+/// The game whose lock this thread holds: `Deploy` keeps its log on disk under its number.
+pub fn held() -> Option<u32> {
+    HELD.get()
+}
+
+pub struct Lock {
+    _file: fs::File,
+    before: Option<u32>,
+    /// It stays in its thread.
+    _here: PhantomData<*const ()>,
+}
+
+impl Lock {
+    fn new(file: fs::File, appid: u32) -> Self {
+        Lock { _file: file, before: HELD.replace(Some(appid)), _here: PhantomData }
+    }
+}
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        HELD.set(self.before);
+    }
+}
+
+/// At the start: undoes the changes that the app was in the middle of when it was killed. A game that another copy of
+/// the app is changing now is left alone. Says whether anything was undone.
+pub fn recover() -> bool {
+    let mut any = false;
+    for appid in crate::deploy::unfinished() {
+        if let Ok(f) = lock_file(appid)
+            && f.try_lock().is_ok()
+        {
+            any |= crate::deploy::recover(appid);
+        }
+    }
+    any
+}
+
+/// What to tell the user after `recover`.
+pub fn recovered() -> String {
+    tr!("The app was closed in the middle of a change to the mods, and the change was undone. Do it again.", "O app foi fechado no meio de uma mudança nos mods, e a mudança foi desfeita. Faça de novo.")
+}
+
+/// Tells a saved record from the one there was before.
+pub fn stamp(appid: u32) -> String {
+    use std::os::unix::fs::MetadataExt;
+    fs::metadata(path(appid)).map_or(String::new(), |m| format!("{}:{}.{}:{}", m.len(), m.mtime(), m.mtime_nsec(), m.ino()))
 }
 
 /// Paths in a record are used only when they stay inside the game folder: relative, with no
@@ -192,7 +252,32 @@ pub fn save(appid: u32, recs: &Records) -> Result<()> {
     fs::rename(&tmp, &p).with_context(|| tr!("saving {}", "salvando {}", p.display()))
 }
 
+/// `Records::owner` for many files at once: it goes through all the files only when it is made.
+pub struct Owners<'a> {
+    recs: &'a Records,
+    /// Path of a file or folder → the mods that are on and have it, in order.
+    of: HashMap<&'a str, Vec<usize>>,
+}
+
+impl Owners<'_> {
+    pub fn get(&self, rel: &str) -> Option<usize> {
+        let above = rel.match_indices('/').map(|(i, _)| &rel[..i]);
+        let all = above.chain([rel]).filter_map(|p| self.of.get(p)).flatten().copied();
+        all.filter(|i| !self.recs.mods[*i].replaced.contains_key(rel) && !self.recs.mods[*i].hidden.contains_key(rel)).min()
+    }
+}
+
 impl Records {
+    pub fn owners(&self) -> Owners<'_> {
+        let mut of: HashMap<&str, Vec<usize>> = HashMap::new();
+        for (i, r) in self.mods.iter().enumerate().filter(|(_, r)| r.off.is_none()) {
+            for f in &r.files {
+                of.entry(f).or_default().push(i);
+            }
+        }
+        Owners { recs: self, of }
+    }
+
     /// Record whose copy is the one in use at this path (the path itself or a folder
     /// containing it).
     pub fn owner(&self, rel: &str) -> Option<usize> {
@@ -306,6 +391,10 @@ mod tests {
         r.put(rec("A v2", &["Mods/A.dll", "UserLibs/L.dll"]));
         assert_eq!(r.mods.iter().map(|m| m.name.as_str()).collect::<Vec<_>>(), ["A v2", "B"]);
         assert_eq!(r.owner("Mods/Pasta/sub"), None);
+        let all = r.owners();
+        for f in r.mods.iter().flat_map(|m| &m.files).map(String::as_str).chain(["Mods/Pasta/sub", "Mods", "Mods/Pasta/sub/x", ""]) {
+            assert_eq!(all.get(f), r.owner(f), "{f}");
+        }
     }
 
     #[test]

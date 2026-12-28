@@ -80,19 +80,19 @@ pub fn number(recs: &mut Records) {
 }
 
 /// The mods with a copy of `rel` at this moment, the one in use last.
-fn stack(recs: &Records, rel: &str) -> Option<Vec<usize>> {
-    let top = recs.owner(rel)?;
+fn stack(recs: &Records, rel: &str, top: usize) -> Vec<usize> {
     let mut all: Vec<usize> = (0..recs.mods.len()).filter(|i| recs.mods[*i].replaced.contains_key(rel)).collect();
     all.sort_by_key(|i| &recs.mods[*i].replaced[rel]);
     all.push(top);
-    Some(all)
+    all
 }
 
 /// The game folder as a profile.
 pub fn current(g: &Game, recs: &mut Records) -> Profile {
     number(recs);
     let files: BTreeSet<&String> = recs.mods.iter().flat_map(|r| r.replaced.keys()).collect();
-    let stacks = files.into_iter().filter_map(|f| Some((f.clone(), stack(recs, f)?.into_iter().map(|i| recs.mods[i].uid).collect()))).collect();
+    let owners = recs.owners();
+    let stacks = files.into_iter().filter_map(|f| Some((f.clone(), stack(recs, f, owners.get(f)?).into_iter().map(|i| recs.mods[i].uid).collect()))).collect();
     Profile { on: units(g, recs).into_iter().filter(|u| u.on).map(|u| u.key).collect(), stacks, order: recs.mods.iter().map(|r| r.uid).collect(), plugins: crate::plugins::order(g), tmods: crate::tmod::enabled(g), own: recs.own }
 }
 
@@ -100,7 +100,7 @@ pub fn current(g: &Game, recs: &mut Records) -> Profile {
 pub fn restack(g: &Game, recs: &mut Records, tx: &mut Deploy, stacks: &BTreeMap<String, Vec<u64>>) -> Result<()> {
     let dir = g.dir();
     for (f, saved) in stacks.iter().filter(|(f, _)| is_safe(f) && exists(&dir.join(f))) {
-        let Some(now) = stack(recs, f) else { continue };
+        let Some(now) = recs.owner(f).map(|top| stack(recs, f, top)) else { continue };
         if now.iter().filter_map(|i| recs.mods[*i].replaced.get(f)).any(|k| !is_safe(k) || !exists(&dir.join(k))) {
             continue;
         }
