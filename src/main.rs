@@ -1222,6 +1222,9 @@ fn main() {
     } else {
         // Error texts from the core follow the language too.
         i18n::apply_without_ui(&config::load().lang);
+        if records::recover() {
+            eprintln!("{}", records::recovered());
+        }
     }
     let result = match args.as_slice() {
         [] => gui::run(None),

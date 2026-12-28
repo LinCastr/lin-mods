@@ -1578,6 +1578,7 @@ fn install_loader(ui: &AppWindow, state: &State, appid: i32, which: &str) {
 
 pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
     desktop::refresh_desktop_file();
+    let undone = crate::records::recover();
     let ui = AppWindow::new()?;
     // Only works after the platform exists (AppWindow::new creates it).
     let app_id = std::env::var("LINMODS_APP_ID").unwrap_or_else(|_| "linmods".into());
@@ -2646,6 +2647,9 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
     }
     for p in crate::defs::problems() {
         set_msg(&ui, p.clone(), true);
+    }
+    if undone {
+        set_msg(&ui, crate::records::recovered(), true);
     }
     snapshot_mode(&ui, &state);
     welcome(&ui);

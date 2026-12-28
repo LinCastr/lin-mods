@@ -4,6 +4,7 @@ use crate::deploy::{self, DISABLED, Deploy, KEPT, exists};
 use crate::games::{Game, Loader};
 use crate::records::{self, Records, is_inside, is_safe};
 use anyhow::{Context, Result, bail};
+use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
@@ -542,9 +543,6 @@ fn prune_all(dir: &Path, r: &records::Record) {
     for f in r.files.iter().filter(|f| is_safe(f)) {
         prune(dir, &dir.join(f));
     }
-    for sub in [KEPT, DISABLED] {
-        remove_empty(&dir.join(sub));
-    }
 }
 
 /// Folders left empty by a mod that `switch` or `move_unit` moved.
@@ -574,14 +572,17 @@ pub struct Contest {
 
 pub fn contests(game: &Game) -> Vec<Contest> {
     let recs = records::load(game.steam.appid);
+    let owners = recs.owners();
     let mut out: Vec<Contest> = Vec::new();
+    let mut at: HashMap<(&str, &str), usize> = HashMap::new();
     for l in &recs.mods {
         for f in l.replaced.keys().filter(|f| !crate::me3::is_joined(game, f)) {
-            let Some(w) = recs.owner(f).map(|i| &recs.mods[i].name) else { continue };
-            match out.iter_mut().find(|c| c.winner == *w && c.loser == l.name) {
-                Some(c) => c.files.push(f.clone()),
-                None => out.push(Contest { winner: w.clone(), loser: l.name.clone(), files: vec![f.clone()] }),
-            }
+            let Some(w) = owners.get(f).map(|i| &recs.mods[i].name) else { continue };
+            let i = *at.entry((w, &l.name)).or_insert_with(|| {
+                out.push(Contest { winner: w.clone(), loser: l.name.clone(), files: Vec::new() });
+                out.len() - 1
+            });
+            out[i].files.push(f.clone());
         }
     }
     out
@@ -692,7 +693,7 @@ pub fn trash(p: &Path) -> Result<()> {
 fn remove_record(game: &Game, recs: &mut Records, i: usize) -> Result<String> {
     let dir = game.dir();
     if game.loader == Loader::Files || crate::reshade::is_ours(&recs.mods[i]) {
-        return remove_files(dir, recs, i);
+        return remove_files(game, recs, i);
     }
     let mut rec = recs.mods.remove(i);
     while let Some(f) = rec.files.first().cloned() {
@@ -733,11 +734,14 @@ fn remove_record(game: &Game, recs: &mut Records, i: usize) -> Result<String> {
 
 /// A mod of a game without a loader can have thousands of files: they go to the trash as one
 /// folder with the mod's name.
-fn remove_files(dir: &Path, recs: &mut Records, i: usize) -> Result<String> {
+fn remove_files(game: &Game, recs: &mut Records, i: usize) -> Result<String> {
+    let dir = game.dir();
     let before = recs.mods[i].clone();
     if before.off.is_none() {
         let mut tx = Deploy::new(dir);
         switch(dir, recs, &mut tx, i, false)?;
+        // Of many mods, each one is saved as it goes: the app can be killed before the last.
+        records::save(game.steam.appid, recs)?;
         tx.commit();
         prune_all(dir, &before);
     }
@@ -755,7 +759,7 @@ fn remove_files(dir: &Path, recs: &mut Records, i: usize) -> Result<String> {
             let _ = fs::rename(&to, &from);
             return Err(e);
         }
-        remove_empty(&dir.join(DISABLED));
+        let _ = fs::remove_dir(dir.join(DISABLED));
     }
     Ok(recs.mods.remove(i).name)
 }

@@ -7,6 +7,9 @@ keeps a record of every file it puts there, and this page says what that record 
 ## Installing
 
 - An install is one operation: if anything fails halfway, what was already copied is undone.
+- The same goes for the app being closed halfway: each step is written down before it is made, in
+  `~/.local/share/linmods/undo/`, and the next start undoes them. A power cut can lose the last steps, if the system hadn't
+  written them to the disk yet.
 - An archive can only write inside the game folder. Paths that leave it, symbolic links and special
   files are refused.
 - Some games read mods from the Windows user's folder (Documents, AppData). There is a link to it in the

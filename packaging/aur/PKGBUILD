@@ -1,6 +1,6 @@
 # Maintainer: LinCastr
 pkgname=linmods
-pkgver=0.2.5
+pkgver=0.2.6
 pkgrel=1
 pkgdesc="Native mod manager for Steam, Heroic, Lutris and Bottles games"
 arch=(x86_64)
