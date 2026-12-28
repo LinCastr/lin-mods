@@ -255,7 +255,7 @@ pub fn refresh_info(info: &mut std::collections::HashMap<String, crate::meta::Ne
             let Some(((d, _), have)) = some.iter().find(|((d, i), _)| *i == id && d.eq_ignore_ascii_case(domain)) else { continue };
             let key = meta::info_key(d, id);
             if let Some(game) = n["gameId"].as_u64().filter(|_| !have.is_empty()) {
-                files += &format!(" m{}: modFiles(modId: {id}, gameId: {game}) {{ fileId groupId date version category }}", keys.len());
+                files += &format!(" m{}: modFiles(modId: {id}, gameId: {game}) {{ fileId groupId date version category scannedV2 }}", keys.len());
                 keys.push(key.clone());
             }
             info.insert(key, NexusInfo { version: s("version"), picture: s("thumbnailUrl").or(s("pictureUrl")), status: s("status").filter(|s| s != "published").unwrap_or_default(), fetched: crate::records::now(), files: Vec::new() });
@@ -278,6 +278,7 @@ pub fn refresh_info(info: &mut std::collections::HashMap<String, crate::meta::Ne
                         version: f["version"].as_str().unwrap_or_default().trim().into(),
                         old: matches!(kind, "" | "OLD_VERSION" | "ARCHIVED" | "REMOVED" | "DELETED"),
                         main: kind == "MAIN",
+                        bad: f["scannedV2"] == "QUARANTINED",
                     })
                 })
                 .collect();

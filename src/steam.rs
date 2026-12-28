@@ -5,6 +5,10 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+/// When Steam updates a game: 0 is as in its settings, 1 only when it is opened, 2 before the others and 3 always.
+const UPDATES: &str = "AutoUpdateBehavior";
+const ON_LAUNCH: &str = "1";
+
 #[derive(Debug, Clone)]
 pub struct SteamGame {
     pub appid: u32,
@@ -20,6 +24,39 @@ impl SteamGame {
         let steamapps = self.dir.parent()?.parent()?;
         let text = fs::read_to_string(steamapps.join(format!("appmanifest_{}.acf", self.appid))).ok()?;
         text.lines().find_map(|l| Some(l.trim().strip_prefix("\"buildid\"")?.trim().trim_matches('"').to_string()))
+    }
+
+    /// Steam's file about the game. None for the ones of other launchers.
+    fn manifest(&self) -> Option<PathBuf> {
+        let p = self.dir.parent()?.parent()?.join(format!("appmanifest_{}.acf", self.appid));
+        (self.other.is_none() && p.is_file()).then_some(p)
+    }
+
+    /// Does Steam only update the game when it is opened? None when its file doesn't say.
+    pub fn waits_to_update(&self) -> Option<bool> {
+        let v = vdf::parse(&fs::read_to_string(self.manifest()?).ok()?);
+        Some(v.get("AppState")?.str(UPDATES)?.trim() == ON_LAUNCH)
+    }
+
+    /// Changes it in Steam's file, which Steam writes over while it is open: the caller sees that it is closed.
+    pub fn wait_to_update(&self, on: bool) -> std::io::Result<()> {
+        let none = || std::io::Error::from(std::io::ErrorKind::NotFound);
+        let at = self.manifest().ok_or_else(none)?;
+        let text = fs::read_to_string(&at)?;
+        let mut found = false;
+        let line = |l: &str| {
+            let rest = l.trim_start().strip_prefix(&format!("\"{UPDATES}\""));
+            let Some(old) = rest.map(|r| r.trim().trim_matches('"')) else { return l.to_string() };
+            found = true;
+            l.replacen(&format!("\"{old}\""), &format!("\"{}\"", if on { ON_LAUNCH } else { "0" }), 1)
+        };
+        let new = text.split('\n').map(line).collect::<Vec<_>>().join("\n");
+        if !found {
+            return Err(none());
+        }
+        let tmp = at.with_extension("acf.linmods");
+        fs::write(&tmp, new)?;
+        fs::rename(tmp, at)
     }
 
     /// Command that starts the game.

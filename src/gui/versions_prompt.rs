@@ -5,7 +5,7 @@ use crate::games::Game;
 use crate::records::NexusSource;
 use crate::thunderstore::PackageRef;
 use crate::versions::{self, From, Version};
-use crate::{collections, downloads, mods, nexus};
+use crate::{collections, downloads, log, mods, nexus};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -125,7 +125,26 @@ fn install(ui: &AppWindow, state: &State, appid: u32, v: Version) {
     }
     let weak = ui.as_weak();
     set_progress(ui, tr!("Downloading…", "Baixando…"));
-    std::thread::spawn(move || get(weak, game, source));
+    std::thread::spawn(move || check_and_get(weak, game, source, &v.name));
+}
+
+/// `get`, after saying what is known about the file when somebody should know it first. Not for the window's thread.
+pub fn check_and_get(weak: slint::Weak<AppWindow>, game: Game, source: NexusSource, name: &str) {
+    let look = || crate::before::look(&game, name, &source).inspect_err(|e| log::line(&format!("before downloading {name}: {e:#}"))).unwrap_or_default();
+    let found = if nexus::is(&source.domain) && !name.is_empty() { look() } else { Default::default() };
+    if found.is_empty() {
+        return get(weak, game, source);
+    }
+    let mut text: Vec<String> = found.about_dlc().into_iter().collect();
+    if !found.taken.is_empty() {
+        text.push(replace_prompt::question(&replace_prompt::describe(&found.taken)));
+    }
+    let mut owners: Vec<String> = found.taken.into_iter().map(|(_, o)| o).collect();
+    owners.sort();
+    owners.dedup();
+    let (appid, name) = (game.steam.appid as i32, name.to_string());
+    let json = serde_json::to_string(&(source, owners)).unwrap_or_default();
+    let _ = weak.upgrade_in_event_loop(move |ui| ui.invoke_before_found(appid, name.into(), text.join("\n\n").into(), json.into()));
 }
 
 /// Downloads and installs a file, or opens its page on the Nexus when the account isn't Premium.
@@ -167,6 +186,21 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
         if let Some(ui) = weak.upgrade().filter(|ui| !ui.get_confirm_open()) {
             browse_tab::confirm(&ui, &mut st.borrow_mut(), &title, &text, &tr!("Update", "Atualizar"), browse_tab::Pending::Update(id.into()));
         }
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_before_found(move |appid, name, text, json| {
+        let Some(ui) = weak.upgrade() else { return };
+        set_progress(&ui, "");
+        let Ok((source, owners)) = serde_json::from_str::<(NexusSource, Vec<String>)>(&json) else { return };
+        let mut st = st.borrow_mut();
+        let Some(game) = st.games.iter().find(|g| g.steam.appid == appid as u32).cloned() else { return };
+        // Another question is open, or another game: the install asks about the files anyway.
+        if ui.get_confirm_open() || st.game().is_none_or(|g| g.steam.appid != game.steam.appid) {
+            let weak = ui.as_weak();
+            std::thread::spawn(move || get(weak, game, source));
+            return;
+        }
+        browse_tab::confirm(&ui, &mut st, &tr!("Download {name}?", "Baixar {name}?"), &text, &tr!("Download", "Baixar"), browse_tab::Pending::File(source, owners));
     });
     let (weak, st) = (ui.as_weak(), state.clone());
     ui.on_versions_found(move |appid, title, json| {

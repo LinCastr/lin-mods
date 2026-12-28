@@ -27,6 +27,8 @@ pub struct Result {
 pub enum Pending {
     /// A mod of the Nexus.
     Get(Want),
+    /// This file of the Nexus, which replaces files of these mods.
+    File(crate::records::NexusSource, Vec<String>),
     /// Missing dependencies.
     GetAll(Vec<Want>),
     /// The results that are marked.
@@ -652,6 +654,13 @@ pub fn confirm_accept(ui: &AppWindow, state: &mut State) {
         Some(Pending::Get(want)) => {
             if let Some(game) = state.game().cloned() {
                 nexus_get::one(ui, game, want);
+            }
+        }
+        Some(Pending::File(source, owners)) => {
+            if let Some(game) = state.game().cloned() {
+                crate::before::agree(&source, owners);
+                let weak = ui.as_weak();
+                std::thread::spawn(move || versions_prompt::get(weak, game, source));
             }
         }
         Some(Pending::GetAll(wants)) => {

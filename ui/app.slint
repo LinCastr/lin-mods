@@ -3679,6 +3679,7 @@ export component AppWindow inherits Window {
     callback say-worked(bool);
     callback show-news(string);
     callback news-found(string, string, string);
+    callback before-found(int, string, string, string);
     callback versions-found(int, string, string);
     // A list to choose one line from.
     in-out property <bool> pick-open;
@@ -3754,6 +3755,9 @@ export component AppWindow inherits Window {
     in property <bool> start-changed;
     // 0: not a game of Proton. 2: there is a log to open.
     in property <int> proton-log;
+    // -1: Steam doesn't say.
+    in property <int> game-updates: -1;
+    callback toggle-game-updates(bool);
     callback toggle-start(string, bool);
     callback copy-start();
     callback play-with-log();
@@ -4544,6 +4548,20 @@ export component AppWindow inherits Window {
                                 Button {
                                     text: @tr("Copy and open Steam");
                                     clicked => { root.copy-start(); }
+                                }
+                            }
+                        }
+                        if root.game-updates >= 0: StartRow {
+                            name: @tr("Update the game only when it is opened");
+                            what: @tr("Steam stops doing it by itself, so mods don't stop working from one day to the next. Opening the game still updates it first");
+                            Rectangle {
+                                width: 32px;
+                                Toggle {
+                                    y: (parent.height - self.height) / 2;
+                                    label: @tr("Update the game only when it is opened");
+                                    key: "game-updates";
+                                    on: root.game-updates == 1;
+                                    toggled(v) => { root.toggle-game-updates(v); }
                                 }
                             }
                         }

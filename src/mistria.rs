@@ -31,7 +31,7 @@ fn seen(g: &Game) -> PathBuf {
     dir().join(g.steam.appid.to_string())
 }
 
-fn stamp(p: &Path) -> String {
+pub fn stamp(p: &Path) -> String {
     let Ok(m) = fs::metadata(p) else { return "-".into() };
     let at = m.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).unwrap_or_default();
     format!("{} {}", m.len(), at.as_nanos())

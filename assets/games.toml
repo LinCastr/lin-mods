@@ -3,7 +3,7 @@
 
 # One more at each change of this file: installed copies read the list of the repository, and
 # leave it out when it is older than the one they came with.
-revision = 9
+revision = 10
 
 [[game]]
 name = "Stardew Valley"
@@ -31,6 +31,7 @@ tried = "2026-12"
 steam = [292030]
 loader = "files"
 nexus = "witcher3"
+dlc = { "Hearts of Stone" = ["dlc/ep1", "dlc-tombstones/ep1"], "Blood and Wine" = ["dlc/bob", "dlc-tombstones/bob"] }
 mods = "Mods"
 roots = ["Mods", "DLC", "bin"]
 marker = "content"
@@ -72,6 +73,7 @@ name = "Cyberpunk 2077"
 steam = [1091500]
 loader = "files"
 nexus = "cyberpunk2077"
+dlc = { "Phantom Liberty" = ["archive/pc/ep1"], "REDmod" = ["tools/redmod/bin/redMod.exe"] }
 mods = ""
 roots = ["archive", "bin", "engine", "mods", "r6", "red4ext"]
 loose = { archive = "archive/pc/mod", xl = "archive/pc/mod", reds = "r6/scripts" }
@@ -81,6 +83,7 @@ needs = [
     { name = "Cyber Engine Tweaks", mods = "bin/x64/plugins/cyber_engine_tweaks/mods/", has = ["bin/x64/plugins/cyber_engine_tweaks.asi"], page = "https://www.nexusmods.com/cyberpunk2077/mods/107" },
     { name = "redscript", mods = "r6/scripts/", has = ["engine/tools/scc.exe"], page = "https://www.nexusmods.com/cyberpunk2077/mods/1511" },
     { name = "RED4ext", mods = "red4ext/plugins/", has = ["red4ext/RED4ext.dll"], page = "https://www.nexusmods.com/cyberpunk2077/mods/2380" },
+    { name = "REDmod", mods = "mods/", has = ["tools/redmod/bin/redMod.exe"], page = "https://store.steampowered.com/app/2060310/" },
     { name = "ArchiveXL", mods = "*.xl", has = ["red4ext/plugins/ArchiveXL/ArchiveXL.dll"], page = "https://www.nexusmods.com/cyberpunk2077/mods/4198" },
     { name = "TweakXL", mods = "r6/tweaks/", has = ["red4ext/plugins/TweakXL/TweakXL.dll"], page = "https://www.nexusmods.com/cyberpunk2077/mods/4197" },
 ]
@@ -107,6 +110,7 @@ name = "The Elder Scrolls V: Skyrim"
 steam = [72850]
 loader = "files"
 nexus = "skyrim"
+dlc = { "Dawnguard" = ["Data/Dawnguard.esm"], "Hearthfire" = ["Data/HearthFires.esm"], "Dragonborn" = ["Data/Dragonborn.esm"] }
 mods = "Data"
 plugins = "skyrim"
 roots = ["Data"]
@@ -124,6 +128,7 @@ name = "Fallout 4"
 steam = [377160]
 loader = "files"
 nexus = "fallout4"
+dlc = { "Automatron" = ["Data/DLCRobot.esm"], "Wasteland Workshop" = ["Data/DLCworkshop01.esm"], "Far Harbor" = ["Data/DLCCoast.esm"], "Contraptions Workshop" = ["Data/DLCworkshop02.esm"], "Vault-Tec Workshop" = ["Data/DLCworkshop03.esm"], "Nuka World" = ["Data/DLCNukaWorld.esm"] }
 nexus_too = ["fallout4london"]
 mods = "Data"
 plugins = "fallout4"
@@ -142,6 +147,7 @@ name = "Fallout: New Vegas"
 steam = [22380]
 loader = "files"
 nexus = "newvegas"
+dlc = { "Dead Money" = ["Data/DeadMoney.esm"], "Honest Hearts" = ["Data/HonestHearts.esm"], "Old World Blues" = ["Data/OldWorldBlues.esm"], "Lonesome Road" = ["Data/LonesomeRoad.esm"], "Gun Runners' Arsenal" = ["Data/GunRunnersArsenal.esm"] }
 mods = "Data"
 plugins = "falloutnv"
 roots = ["Data"]
@@ -159,6 +165,7 @@ name = "Fallout 3"
 steam = [22300, 22370]
 loader = "files"
 nexus = "fallout3"
+dlc = { "Operation: Anchorage" = ["Data/Anchorage.esm"], "The Pitt" = ["Data/ThePitt.esm"], "Broken Steel" = ["Data/BrokenSteel.esm"], "Point Lookout" = ["Data/PointLookout.esm"], "Mothership Zeta" = ["Data/Zeta.esm"] }
 mods = "Data"
 plugins = "fallout3"
 roots = ["Data"]
@@ -176,6 +183,7 @@ name = "The Elder Scrolls III: Morrowind"
 steam = [22320]
 loader = "files"
 nexus = "morrowind"
+dlc = { "Tribunal" = ["Data Files/Tribunal.esm"], "Bloodmoon" = ["Data Files/Bloodmoon.esm"] }
 mods = "Data Files"
 plugins = "morrowind"
 roots = ["Data Files"]
@@ -188,6 +196,7 @@ name = "The Elder Scrolls IV: Oblivion"
 steam = [22330]
 loader = "files"
 nexus = "oblivion"
+dlc = { "Shivering Isles" = ["Data/DLCShiveringIsles.esp"], "Knights of the Nine" = ["Data/Knights.esp"], "Mehrune's Razor" = ["Data/DLCMehrunesRazor.esp"] }
 mods = "Data"
 plugins = "oblivion"
 roots = ["Data"]
@@ -205,6 +214,7 @@ name = "Starfield"
 steam = [1716740]
 loader = "files"
 nexus = "starfield"
+dlc = { "Shattered Space" = ["Data/ShatteredSpace.esm"] }
 mods = "Data"
 plugins = "starfield"
 roots = ["Data"]
@@ -242,6 +252,7 @@ tried = "2026-12"
 steam = [1245620]
 loader = "files"
 nexus = "eldenring"
+dlc = { "Shadow of the Erdtree" = ["Game/DLC.bdt"] }
 me3 = "eldenring"
 needs = [
     { name = "Elden Mod Loader", mods = "Game/mods/", has = ["Game/dinput8.dll"], page = "https://www.nexusmods.com/eldenring/mods/117" },
@@ -535,6 +546,7 @@ name = "RimWorld"
 steam = [294100]
 loader = "files"
 nexus = "rimworld"
+dlc = { "Royalty" = ["Data/Royalty"] }
 mods = "Mods"
 marker = "About"
 saves = ["~/.config/unity3d/Ludeon Studios/RimWorld by Ludeon Studios/Saves"]
@@ -1412,6 +1424,7 @@ name = "XCOM 2"
 steam = [268500]
 loader = "files"
 nexus = "xcom2"
+dlc = { "War of the Chosen" = ["XCom2-WarOfTheChosen"] }
 mods = "XCom2-WarOfTheChosen/XComGame/Mods"
 roots = ["XCom2-WarOfTheChosen", "XComGame"]
 markers = [{ has = "*.XComMod", to = "XCom2-WarOfTheChosen/XComGame/Mods" }]

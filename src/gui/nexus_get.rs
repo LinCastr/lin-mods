@@ -178,7 +178,7 @@ pub fn one(ui: &AppWindow, game: Game, want: Want) {
         };
         match found.as_slice() {
             [] => open_page(&weak, &page),
-            [Version { from: From::Nexus { source, .. }, .. }] => versions_prompt::get(weak, game, source.clone()),
+            [Version { from: From::Nexus { source, .. }, .. }] => versions_prompt::check_and_get(weak, game, source.clone(), &want.name),
             list => {
                 let list = serde_json::to_string(list).unwrap_or_default();
                 let (appid, title) = (game.steam.appid as i32, tr!("Which file of {}?", "Qual arquivo de {}?", want.name));

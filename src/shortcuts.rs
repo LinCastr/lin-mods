@@ -139,7 +139,7 @@ fn save(user: &Path, e: &Entries) -> Result<()> {
     Ok(fs::rename(new, file)?)
 }
 
-fn steam_open() -> bool {
+pub fn steam_open() -> bool {
     let roots: Vec<PathBuf> = steam::steam_roots().iter().filter_map(|r| fs::canonicalize(r).ok()).collect();
     fs::read_dir("/proc").into_iter().flatten().flatten().any(|e| {
         fs::read_to_string(e.path().join("comm")).is_ok_and(|c| c.trim() == "steam") && fs::read_link(e.path().join("exe")).is_ok_and(|p| roots.iter().any(|r| p.starts_with(r)))

@@ -812,3 +812,9 @@ msgstr "Actualizar desde la lista…"
 
 msgid "Stop following the list"
 msgstr "Dejar de seguir la lista"
+
+msgid "Update the game only when it is opened"
+msgstr "Actualizar el juego solo al abrirlo"
+
+msgid "Steam stops doing it by itself, so mods don't stop working from one day to the next. Opening the game still updates it first"
+msgstr "Steam deja de hacerlo por su cuenta, y los mods no dejan de funcionar de un día para otro. Al abrir el juego todavía se actualiza antes"

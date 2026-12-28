@@ -4,6 +4,7 @@ mod i18n;
 mod aliases;
 mod archive;
 mod backups;
+mod before;
 mod bethesda;
 mod bnd;
 mod bsa;
@@ -76,6 +77,7 @@ mod proton;
 mod r2modman;
 mod rdr2;
 mod records;
+mod redmod;
 mod regulation;
 mod reloaded;
 mod repak;
@@ -124,6 +126,8 @@ Mods
   enable|disable <game> <mod>
   remove <game> <mod>             send it to the trash
   conflicts <game>                files that more than one mod has, and whose is in use
+  conflicts <game> <address>      what a file of the Nexus would replace, before downloading it,
+                                  and the DLC that it needs
   prefer <game> <mod> <other>     use the first mod's copies instead of the other's
   config <game> [<file> [<setting> <value>]]
                                   list or change the mods' settings
@@ -152,6 +156,8 @@ Mods
   play <game> --log               open it once with Proton's log on, and say where the log is
   start <game> [<name> on|off]    what goes along when the game starts (GameMode, MangoHud,
                                   Gamescope), and the launch option for Steam with it
+  steam-updates <game> [on-launch|default]
+                                  whether Steam only updates the game when it is opened
   profiles <game> rename <name> <new name>
   saves <game> [copy | use <n>]   list the copies of the saves, make one, or go back to one
   plugins <game>                  list the plugins (.esp, .esm, .esl) in load order
@@ -312,6 +318,12 @@ fn run(args: &[String]) -> Result<()> {
                 println!("{line}");
             }
         }
+        ("steam-updates", [q]) => match game(q)?.steam.waits_to_update() {
+            Some(true) => println!("{}", tr!("Steam only updates it when it is opened.", "A Steam só atualiza quando ele é aberto.")),
+            Some(false) => println!("{}", tr!("Steam updates it by itself.", "A Steam atualiza ele sozinha.")),
+            None => println!("{}", tr!("Steam doesn't say when it updates it.", "A Steam não diz quando atualiza ele.")),
+        },
+        ("steam-updates", [q, how @ ("on-launch" | "default")]) => start::wait_to_update(&game(q)?, *how == "on-launch")?,
         ("play", [q, name @ ..]) if name.len() < 2 => {
             let g = game(q)?;
             let done = play::with_profile(&g, name.first().copied().unwrap_or(&profiles::names(&g)[0]));
@@ -473,6 +485,19 @@ fn run(args: &[String]) -> Result<()> {
                     println!("  {f}");
                 }
             }
+        }
+        ("conflicts", [q, page]) => {
+            let g = game(q)?;
+            let file = nexus::page_of(page).filter(|(domain, ..)| g.matches_nexus(domain));
+            let Some((domain, mod_id, Some(file_id))) = file else {
+                bail!("{}", tr!("it has to be the address of a file of this game on the Nexus, with \"file_id=\"", "tem que ser o endereço de um arquivo deste jogo no Nexus, com \"file_id=\""));
+            };
+            let found = before::look(&g, "", &records::NexusSource { domain, mod_id, file_id, version: None })?;
+            if found.taken.is_empty() {
+                println!("{}", tr!("No conflicts.", "Nenhum conflito."));
+            }
+            found.taken.iter().for_each(|(f, owner)| println!("{f}  ({owner})"));
+            found.about_dlc().into_iter().for_each(|t| println!("{t}"));
         }
         ("config", [q]) => mod_settings::files(&game(q)?).iter().for_each(|f| println!("{}  ({})", f.path, f.name)),
         ("config", [q, file]) => {
@@ -1146,7 +1171,7 @@ fn updates(g: &games::Game) -> Result<()> {
     let mut info = meta::load_info();
     nexus::refresh_info(&mut info, &list, false)?;
     let mut newer = 0;
-    for (m, what) in list.iter().filter_map(|m| Some((m, meta::of(&info, m)?.gone()?))) {
+    for (m, what) in list.iter().filter_map(|m| Some((m, meta::of(&info, m)?.mark(m)?))) {
         println!("{}: {what}", m.name);
     }
     for m in &list {

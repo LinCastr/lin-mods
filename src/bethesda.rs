@@ -127,6 +127,9 @@ pub fn swapped_in(g: &Game) -> Vec<String> {
 
 /// The launch option that is missing for the extender to load.
 pub fn missing_option(g: &Game) -> Option<(&'static str, String)> {
+    if let Some(o) = crate::redmod::missing_option(g) {
+        return Some(o);
+    }
     let def = g.def.filter(|_| g.loader == crate::games::Loader::Files && !crate::me3::starts(g))?;
     if def.paradox.is_some() && !crate::paradox::in_use(g) {
         return None;
@@ -171,6 +174,7 @@ pub fn not_started(g: &Game) -> Option<&'static str> {
 /// game's lock.
 pub fn sync(g: &Game) -> Result<()> {
     crate::mistria::undo(g)?;
+    crate::redmod::undo(g)?;
     if crate::reloaded::applies(g) {
         crate::reloaded::sync(g)?;
     }

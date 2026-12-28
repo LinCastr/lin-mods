@@ -272,7 +272,7 @@ pub const REQUIREMENTS: &str = "gameId modRequirements { nexusRequirements { nod
 
 /// Does the author say that the mod works without it? The Nexus has no field for that: pages of patches list a
 /// hundred mods, "optional" only in the notes.
-fn is_optional(notes: &str) -> bool {
+pub fn is_optional(notes: &str) -> bool {
     const SAYS: [&str; 22] = [
         "optional", "if you", "if using", "when using", "alternativ", "not required", "not needed", "not necessary", "not mandatory", "soft req", "no hard req", "recomm", "suggest", "compatib", "only for", "only if",
         "only needed", "only required", "supported", "either", "or this", "instead",

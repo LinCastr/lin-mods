@@ -340,6 +340,14 @@ pub fn with_log(g: &Game) -> Result<PathBuf> {
     Ok(log)
 }
 
+/// Has Steam update the game only when it is opened, or as in its settings.
+pub fn wait_to_update(g: &Game, on: bool) -> Result<()> {
+    if crate::shortcuts::steam_open() {
+        bail!("{}", tr!("close Steam first, or change it there: Properties of the game, Updates", "feche a Steam antes, ou mude por lá: Propriedades do jogo, Atualizações"));
+    }
+    g.steam.wait_to_update(on).with_context(|| tr!("couldn't change Steam's file about {}", "não foi possível mudar o arquivo da Steam sobre {}", g.steam.name))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

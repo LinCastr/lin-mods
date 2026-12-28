@@ -90,6 +90,9 @@ keeps a record of every file it puts there, and this page says what that record 
 - "In the Steam library" adds an entry to `userdata/<user>/config/shortcuts.vdf`, with the pictures of the game in `grid/`, for
   whoever opened Steam last. Your other entries stay byte by byte. Steam has to be closed, because it writes over that file while
   it is open.
+- "Update the game only when it is opened" changes one line (`AutoUpdateBehavior`) of Steam's file about the game,
+  `appmanifest_<game>.acf`: the same choice that is in the properties of the game. With Steam open the app doesn't write there, and opens
+  that page instead.
 
 ## Lists
 
@@ -149,6 +152,7 @@ keeps a record of every file it puts there, and this page says what that record 
 | Darktide's `mods/mod_load_order.txt` | The mods that are on: the loader loads only what is there. It uses the last one, so the top of the Order tab goes last. Comments and lines that aren't of the app's mods stay. |
 | Darktide's `bundle/bundle_database.data` | The bundle of Darktide Mod Loader. The app runs the program that comes with the loader on a copy, and keeps the game's own as `.bak`. Every update of the game takes the change out: it is done again when you install a mod or press **Play**, and undone without the loader. |
 | Fields of Mistria's `assets.zip` | The mods that are on. [Mods of Mistria Installer](https://github.com/Garethp/Mods-of-Mistria-Installer) writes it, when you press **Play** and something changed since the last time, and keeps the game's own. The app downloads its newest version to `mistria/`. Without mods, it puts the game's own back. |
+| Cyberpunk 2077's `r6/cache/modded` | What REDmod, CD PROJEKT RED's own tool, makes of the mods in `mods/`. The app runs it, in Proton, when you press **Play** and they changed since the last time, and takes the folder away when no mod for REDmod is left. |
 | Files of Hades and Hades II in `Content` | The changes that the `modfile.txt` of the mods asks for, as Mod Importer makes them: Lua imports, texts (SJSON), tables (CSV) and whole files. The game's own are kept in `.linmods-replaced/`; they are changed again when the mods or the game change, and come back when no mod needs it. A mod that asks for something else (XML, maps) is pointed out on the game's page. |
 | `OwlcatModificationManagerSettings.json` of Wrath of the Righteous and Rogue Trader | The names of the mods made with the game's own tool, so that the game loads them. One that you turn off in the game stays off. |
 | `data`, `DATA`, `Data/textures`, `Data/TEXTURES`… in Skyrim, Fallout and the others of the same engine, in Proton | Links to the folder beside them with the same name. The game asks for them in any case, and Wine would read the whole folder to find each one. They are only there while a mod that is on has files in the folders of `Data`. |

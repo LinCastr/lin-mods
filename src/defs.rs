@@ -157,6 +157,9 @@ pub struct GameDef {
     /// What some of the mods don't work without, and the player has to get.
     #[serde(default)]
     pub needs: Vec<Need>,
+    /// The game's DLC, by the names that the Nexus gives them, and files or folders that only come with each: one is enough.
+    #[serde(default)]
+    pub dlc: BTreeMap<String, Vec<String>>,
     /// Programs that have to start in the place of the game's: the first one that is there.
     #[serde(default)]
     pub launch: Vec<Launch>,
@@ -221,6 +224,7 @@ impl GameDef {
         // Loaders that are a .dll or an .exe.
         n.dlls.clear();
         n.needs.clear();
+        n.dlc.clear();
         n.launch = l.launch.clone();
         n
     }
@@ -304,7 +308,7 @@ fn check(games: Vec<GameDef>) -> Result<Vec<GameDef>> {
         if let Some(h) = g.linux.iter().filter_map(|l| l.has.as_ref()).find(|h| !is_safe(h)) {
             bail!("{}: {}", g.name, tr!("{h:?} has to be a path inside the game folder", "{h:?} tem que ser um caminho dentro da pasta do jogo"));
         }
-        let dirs = [&g.mods].into_iter().filter(|m| !m.is_empty()).chain(g.folders.values()).chain(g.loose.values().filter(|l| !l.is_empty())).chain(g.beside.values().filter(|b| !b.is_empty())).chain(&g.roots).chain(&g.dlls).chain(g.markers.iter().map(|m| &m.to));
+        let dirs = [&g.mods].into_iter().filter(|m| !m.is_empty()).chain(g.folders.values()).chain(g.loose.values().filter(|l| !l.is_empty())).chain(g.beside.values().filter(|b| !b.is_empty())).chain(&g.roots).chain(&g.dlls).chain(g.markers.iter().map(|m| &m.to)).chain(g.dlc.values().flatten());
         for d in dirs {
             if !is_safe(d) {
                 bail!("{}: {}", g.name, tr!("{d:?} has to be a path inside the game folder", "{d:?} tem que ser um caminho dentro da pasta do jogo"));

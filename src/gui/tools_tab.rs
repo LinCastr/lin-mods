@@ -45,6 +45,7 @@ fn refresh_start(ui: &AppWindow, g: &Game) {
     let items = start::extras(g, &line).into_iter().map(|e| StartItem { key: e.key.into(), name: e.name.into(), what: e.what.into(), there: e.there, on: e.on });
     ui.set_start_items(ModelRc::new(VecModel::from(items.collect::<Vec<_>>())));
     ui.set_start_line(line.into());
+    ui.set_game_updates(g.steam.waits_to_update().map_or(-1, i32::from));
     ui.set_proton_log(if !g.steam.uses_proton() || g.steam.other.is_some() { 0 } else if start::log_of(g).is_file() { 2 } else { 1 });
 }
 
@@ -163,6 +164,18 @@ pub fn connect(ui: &AppWindow, state: &Rc<RefCell<State>>) {
         if let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game()) {
             toggle_start(&ui, g, &key, on);
         }
+    });
+    let (weak, st) = (ui.as_weak(), state.clone());
+    ui.on_toggle_game_updates(move |on| {
+        let (Some(ui), Some(g)) = (weak.upgrade(), st.borrow().game().cloned()) else { return };
+        if crate::shortcuts::steam_open() {
+            // It keeps this in memory, and writes over the file.
+            super::open(&format!("steam://gameproperties/{}", g.steam.appid));
+            set_msg(&ui, tr!("Steam is open: choose it there, in Updates.", "A Steam está aberta: escolha por lá, em Atualizações."), false);
+        } else if let Err(e) = start::wait_to_update(&g, on) {
+            set_msg(&ui, format!("{e:#}"), true);
+        }
+        refresh_start(&ui, &g);
     });
     let (weak, st) = (ui.as_weak(), state.clone());
     ui.on_say_worked(move |yes| {

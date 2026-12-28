@@ -214,7 +214,7 @@ the pages come one after the other, already on the right file.
 ## Supported games
 
 Any game from Steam (native or Flatpak, every library folder), Heroic (Epic, GOG, Amazon,
-sideloaded), Lutris, Bottles or Faugus Launcher that has, or can get, one of:
+Zoom, Humble, itch.io, sideloaded), Lutris, Bottles or Faugus Launcher that has, or can get, one of:
 
 | Loader | Games | Install from the app |
 | --- | --- | --- |

@@ -1595,6 +1595,29 @@ fn news_of_a_mod_and_keeping_its_version() {
     assert!(h.records(413150)["labels"].is_null());
 }
 
+/// A file that the site's antivirus caught after it was installed.
+#[test]
+fn a_file_in_quarantine_is_marked() {
+    let h = Home::new("quarantine");
+    let sv = h.game(413150, "Stardew Valley", &["StardewModdingAPI.dll", "StardewValley"]);
+    for (name, file) in [("Good", 5), ("Bad", 6)] {
+        fs::create_dir_all(sv.join("Mods").join(name)).unwrap();
+        fs::write(sv.join(format!("Mods/{name}/manifest.json")), format!(r#"{{"Name":"{name}","UniqueID":"x.{name}","Version":"1.0.0"}}"#)).unwrap();
+        let z = h.zip(&format!("{name}-77-{file}.zip"), &[(&format!("{name}/manifest.json"), &format!(r#"{{"Name":"{name}","UniqueID":"x.{name}","Version":"1.0.0"}}"#))]);
+        h.ok(&["install", "stardew", z.to_str().unwrap()]);
+    }
+    let mut recs = h.records(413150);
+    for (i, file) in [5, 6].into_iter().enumerate() {
+        recs["mods"][i]["nexus"] = serde_json::json!({"domain": "stardewvalley", "mod_id": 77, "file_id": file, "version": "1.0.0"});
+    }
+    fs::write(h.0.join(".local/share/linmods/413150.json"), recs.to_string()).unwrap();
+    let file = |id: u32, scan: &str| serde_json::json!({"fileId": id, "groupId": id, "date": 1, "version": "1.0.0", "category": "MAIN", "scannedV2": scan});
+    let node = serde_json::json!({"modId": 77, "gameId": 1303, "version": "1.0.0", "status": "published", "game": {"domainName": "stardewvalley"}});
+    let answer = serde_json::json!({"data": {"legacyModsByDomain": {"nodes": [node]}, "m0": [file(5, "VERIFIED"), file(6, "QUARANTINED")]}});
+    let said = online(&h, vec![("/graphql".into(), answer.to_string().into())], &["updates", "stardew"]).1;
+    assert!(said.contains("Bad: in quarantine on the Nexus") && !said.contains("Good: "), "{said}");
+}
+
 /// The entry in the applications menu goes to its profile and opens the game.
 #[test]
 fn a_game_opens_with_a_profile() {
@@ -2788,6 +2811,66 @@ fn fields_of_mistria_gets_its_mods_on_play() {
     assert_eq!(read(archive), "an update");
 }
 
+/// REDmod prepares its mods when they change: here it is a Proton that writes what the program would.
+#[test]
+fn cyberpunk_prepares_the_mods_of_redmod_on_play() {
+    use std::os::unix::fs::PermissionsExt;
+    let h = Home::new("redmod");
+    let g = h.game(1091500, "Cyberpunk 2077", &["bin/x64/Cyberpunk2077.exe", "archive/pc/content/a.archive"]);
+    let p = prefix(&h, 1091500);
+    let proton = h.0.join("Proton X");
+    fs::create_dir_all(proton.join("files/share/fonts")).unwrap();
+    let script = format!("#!/bin/sh\necho run >> '{0}/runs'\n[ -e '{0}/broken' ] && {{ mkdir -p tools/redmod/bin; echo 'bad script' > tools/redmod/bin/REDmodLog.txt; exit 1; }}\nmkdir -p r6/cache/modded\nls mods > r6/cache/modded/mods.json\n", h.0.display());
+    fs::write(proton.join("proton"), script).unwrap();
+    fs::create_dir_all(h.0.join("bin")).unwrap();
+    fs::write(h.0.join("bin/xdg-open"), format!("#!/bin/sh\ncp \"$(command -v sleep)\" '{0}/game-sleep'\nexec '{0}/game-sleep' 0.5\n", g.display())).unwrap();
+    for f in [proton.join("proton"), h.0.join("bin/xdg-open")] {
+        fs::set_permissions(f, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    fs::write(p.parent().unwrap().join("config_info"), format!("X-1\n{}/files/share/fonts/\n", proton.display())).unwrap();
+    let runs = || fs::read_to_string(h.0.join("runs")).unwrap_or_default().lines().count();
+    let install = |name: &str, files: &[(&str, &str)]| h.ok(&["install", "cyberpunk", h.zip(name, files).to_str().unwrap()]);
+
+    // One with its folder, one as the game's, one with another part.
+    install("Quiet.zip", &[("QuietHorn/info.json", r#"{"name":"Quiet Horn","version":"1"}"#), ("QuietHorn/archives/a.archive", "a"), ("QuietHorn/customSounds/a.wav", "s"), ("readme.txt", "r")]);
+    install("Loud.zip", &[("mods/LoudHorn/info.json", r#"{"name":"LoudHorn"}"#), ("mods/LoudHorn/archives/b.archive", "b")]);
+    install("Both.zip", &[("Both/info.json", r#"{"name":"Both"}"#), ("Both/tweaks/a.tweak", "t"), ("archive/pc/mod/c.archive", "c")]);
+    for f in ["mods/QuietHorn/info.json", "mods/QuietHorn/archives/a.archive", "mods/QuietHorn/customSounds/a.wav", "mods/LoudHorn/info.json", "mods/Both/tweaks/a.tweak", "archive/pc/mod/c.archive"] {
+        assert!(g.join(f).is_file(), "{f}");
+    }
+    assert!(!g.join("readme.txt").exists() && !g.join("archive/pc/mod/a.archive").exists());
+    // An info.json that isn't of REDmod changes nothing.
+    install("Plain.zip", &[("Plain/info.json", r#"{"name":"Plain"}"#), ("Plain/d.archive", "d")]);
+    assert!(g.join("archive/pc/mod/d.archive").is_file() && !g.join("mods/Plain").exists());
+
+    // Without the DLC there is nothing to run, and the app says that it is missing.
+    h.ok(&["play", "cyberpunk"]);
+    assert_eq!(runs(), 0);
+    let about = || h.ok(&["diagnose", "cyberpunk"]);
+    assert!(about().contains("REDmod") && !about().contains("-modded"), "{}", about());
+    fs::create_dir_all(g.join("tools/redmod/bin")).unwrap();
+    fs::write(g.join("tools/redmod/bin/redMod.exe"), "x").unwrap();
+    assert!(about().contains("%command% -modded"), "{}", about());
+
+    h.ok(&["play", "cyberpunk"]);
+    h.ok(&["play", "cyberpunk"]);
+    let made = g.join("r6/cache/modded/mods.json");
+    assert_eq!((runs(), read(made.clone()).as_str()), (1, "Both\nLoudHorn\nQuietHorn\n"));
+    let bat = read(h.0.join(".local/share/linmods/redmod/deploy.bat"));
+    assert!(bat.contains(r#"\tools\redmod\bin\redMod.exe" deploy -force -root="Z:\"#) && bat.lines().nth(2).unwrap().ends_with(r#"\Cyberpunk 2077""#), "{bat}");
+    // One that fails is tried again.
+    h.ok(&["disable", "cyberpunk", "Loud"]);
+    fs::write(h.0.join("broken"), "").unwrap();
+    h.ok(&["play", "cyberpunk"]);
+    fs::remove_file(h.0.join("broken")).unwrap();
+    h.ok(&["play", "cyberpunk"]);
+    assert_eq!((runs(), read(made.clone()).as_str()), (3, "Both\nQuietHorn\n"));
+    // Without mods, what it made goes away.
+    h.ok(&["remove", "cyberpunk", "Both"]);
+    h.ok(&["remove", "cyberpunk", "Quiet"]);
+    assert!(!g.join("r6/cache/modded").exists());
+}
+
 #[test]
 fn reshade_goes_beside_the_program() {
     let h = Home::new("reshade");
@@ -3239,6 +3322,50 @@ fn endorses_and_tracks_only_mods_of_the_nexus() {
         assert!(!ask("404", &args).0, "{args:?}");
     }
     assert!(ask("{}", &["endorse", "skyrim", "Mine", "on"]).1.contains("isn't from the Nexus"));
+}
+
+/// The site tells what is inside a file, and what the page asks for: nothing is downloaded.
+#[test]
+fn conflicts_and_dlc_before_the_download() {
+    let h = Home::new("before");
+    let g = h.game(72850, "Skyrim", &["TESV.exe", "Data/Skyrim.esm", "Data/Dawnguard.esm"]);
+    let z = h.zip("Old.zip", &[("textures/Rock.dds", "old"), ("textures/tree.dds", "old")]);
+    h.ok(&["install", "skyrim", z.to_str().unwrap()]);
+    let dlc = |n: &str, notes: &str| serde_json::json!({"gameExpansion": {"name": n}, "notes": notes});
+    let answer = |files: &[&str]| {
+        let page = serde_json::json!({"gameId": 110, "modRequirements": {"dlcRequirements": [dlc("Dawnguard", ""), dlc("Dragonborn", ""), dlc("Hearthfire", "optional"), dlc("Unknown", "")]}});
+        let nodes: Vec<_> = files.iter().map(|f| serde_json::json!({"filePath": f})).collect();
+        let v = serde_json::json!({"data": {"legacyModsByDomain": {"nodes": [page]}, "modFileContents": {"totalCount": files.len(), "nodes": nodes}}});
+        vec![("/graphql".to_string(), v.to_string().into_bytes())]
+    };
+    let page = "https://www.nexusmods.com/skyrim/mods/9?tab=files&file_id=90";
+    let (ok, said) = online(&h, answer(&["New/Data/Textures/rock.dds", "New\\Data\\textures\\other.dds", "New/readme.txt", "../../../escaped"]), &["conflicts", "skyrim", page]);
+    assert!(ok && said.contains("Data/textures/Rock.dds  (Old)") && !said.contains("tree") && !said.contains("other"), "{said}");
+    assert!(said.contains("isn't installed here: Dragonborn."), "{said}");
+    assert!(!g.join("Data/textures/other.dds").exists() && !h.0.join("escaped").exists());
+    // An installer asks what goes in, and there is nothing to say yet.
+    let (ok, said) = online(&h, answer(&["textures/Rock.dds", "fomod/ModuleConfig.xml"]), &["conflicts", "skyrim", page]);
+    assert!(ok && said.starts_with("No conflicts.") && said.contains("Dragonborn"), "{said}");
+    for bad in ["https://www.nexusmods.com/skyrim/mods/9", "https://www.nexusmods.com/fallout4/mods/9?tab=files&file_id=90"] {
+        assert!(!online(&h, answer(&[]), &["conflicts", "skyrim", bad]).0, "{bad}");
+    }
+}
+
+/// Steam's own choice, in its file about the game: only that line changes.
+#[test]
+fn a_game_updates_only_when_it_is_opened() {
+    let h = Home::new("steam-updates");
+    h.game(413150, "Stardew Valley", &["StardewModdingAPI.dll", "StardewValley"]);
+    let at = h.steamapps().join("appmanifest_413150.acf");
+    assert!(h.ok(&["steam-updates", "stardew"]).contains("doesn't say"));
+    let before = read(at.clone()).replace("\n}", "\n\t\"AutoUpdateBehavior\"\t\t\"0\"\n\t\"BytesToDownload\"\t\t\"0\"\n}");
+    fs::write(&at, &before).unwrap();
+    assert!(h.ok(&["steam-updates", "stardew"]).contains("by itself"));
+    h.ok(&["steam-updates", "stardew", "on-launch"]);
+    assert_eq!(read(at.clone()), before.replace("Behavior\"\t\t\"0\"", "Behavior\"\t\t\"1\""));
+    assert!(h.ok(&["steam-updates", "stardew"]).contains("only updates it when it is opened"));
+    h.ok(&["steam-updates", "stardew", "default"]);
+    assert_eq!(read(at), before);
 }
 
 /// Version 3 of the API says what each file needs, with versions.

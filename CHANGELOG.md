@@ -64,7 +64,18 @@
   Not tried in the games themselves.
 - What LOOT says about each plugin is beside it in the Plugins tab, and "Clean" opens xEdit on the ones that need it. Not tried with
   the real xEdit.
-- A mod whose page was removed or hidden on the Nexus is pointed out in the list, with one notice.
+- A mod whose page was removed or hidden on the Nexus is pointed out in the list, with one notice. So is one whose file the
+  Nexus put in quarantine, because its antivirus found something in it.
+- Installing a mod of the Nexus says before the download which files of other mods it would replace, and which DLC its page asks for
+  and isn't installed. It needs no key, and `linmods conflicts <game> <address of the file>` does the same. Not for mods with an
+  installer of their own, which ask what goes in, nor for several at once. The DLC is known in 12 games, among them Skyrim, Fallout, The
+  Witcher 3 and Cyberpunk 2077.
+- "Update the game only when it is opened", in the Tools tab and as `linmods steam-updates`: Steam's own setting for each game, so
+  that an update doesn't stop the mods from one day to the next. With Steam open, the app opens the page of Steam that has it.
+- Cyberpunk 2077: mods made for REDmod go whole to `mods/`, sounds included. Before, one that came without that folder lost
+  everything but its archive. "Play" has REDmod prepare them when they change, and the app says when the free DLC or the launch
+  option `-modded` is missing. Tried with a program that stands for REDmod, not in the game itself.
+- The games that Heroic 3.0 installs from Zoom, Humble and itch.io. Not tried with the real Heroic 3.0.
 - The Order and Conflicts tabs, and `linmods conflicts`, also show the conflicts inside `.bsa` and `.ba2`, and inside the `.pak` and
   `.utoc` of the Unreal Engine, with the reason why one wins.
 - "Files of the mods", in the Tools tab, and `linmods check <game>`: which files are gone, or changed since they were installed.

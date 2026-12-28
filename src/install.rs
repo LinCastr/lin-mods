@@ -355,6 +355,53 @@ pub fn same_content(a: &Path, b: &Path) -> bool {
 
 /// Writes the plan to the game folder and records it. On any error the folder goes back to
 /// how it was. Without `replace`, stops with a `Conflict` before writing over another mod.
+/// Does the place of a mod's files depend only on their names?
+pub fn can_foresee(game: &Game) -> bool {
+    let by_name = |d: &GameDef| d.zipped.is_none() && !d.lml && d.addins.is_none() && d.paradox.is_none() && !d.bundles && !d.patches && d.catalog.is_none();
+    game.loader == Loader::Files && game.def.is_some_and(by_name)
+}
+
+/// The files of other mods that a file of the Nexus would replace, from the names of what is `inside`: nothing was
+/// downloaded yet. The plan is the one of an install, made with empty files. None when the person is going to choose
+/// what goes in.
+pub fn would_replace(game: &Game, name: &str, nexus: &NexusSource, inside: &[String]) -> Result<Vec<(String, String)>> {
+    let recs = records::load(game.steam.appid);
+    let Some(def) = game.def.filter(|_| can_foresee(game) && !recs.mods.is_empty()) else { return Ok(Vec::new()) };
+    let tmp = TempDir::new()?;
+    for f in inside {
+        let f = f.replace('\\', "/");
+        let own = f.rsplit('/').next().unwrap_or_default();
+        if own.eq_ignore_ascii_case("ModuleConfig.xml") || own.eq_ignore_ascii_case("ModConfig.json") {
+            return Ok(Vec::new());
+        }
+        if !records::is_safe(&f) {
+            continue;
+        }
+        let at = tmp.0.join(&f);
+        fs::create_dir_all(at.parent().unwrap_or(&tmp.0))?;
+        fs::File::create(at)?;
+    }
+    let stem = if is_plain_name(name) { name } else { "mod" };
+    if variants(def, &tmp.0, stem).is_some() {
+        return Ok(Vec::new());
+    }
+    // What can't be placed says so when it is installed.
+    let Ok(mut plan) = plan_files(def, &tmp.0, stem) else { return Ok(Vec::new()) };
+    crate::folders::plain_names(game, &mut plan.files);
+    let mut names = Names::new(game.dir());
+    let fitted = |(_, to): &(PathBuf, PathBuf)| text(&names.fit(&if def.lowercase { PathBuf::from(to.to_string_lossy().to_lowercase()) } else { to.clone() }));
+    let files: Vec<String> = plan.files.iter().map(fitted).collect();
+    let me = recs.same_mod(&Record { name: name.into(), files: files.clone(), nexus: Some(nexus.clone()), ..Default::default() });
+    let covered = |f: &String| me.is_some_and(|i| recs.mods[i].replaced.contains_key(f) || recs.mods[i].hidden.contains_key(f));
+    let mut out = Vec::new();
+    for f in files.into_iter().filter(|f| !records::is_shared_dir(f) && !crate::me3::is_joined(game, f) && !covered(f)) {
+        if let Some(i) = recs.owner(&f).filter(|i| Some(*i) != me && exists(&game.dir().join(&f))) {
+            out.push((f, recs.mods[i].name.clone()));
+        }
+    }
+    Ok(out)
+}
+
 fn place(game: &Game, mut plan: Plan, mut rec: Record, replace: bool, fresh: bool) -> Result<Record> {
     let appid = game.steam.appid;
     let _lock = records::lock(appid)?;
@@ -1025,6 +1072,14 @@ fn plan_files(def: &GameDef, root: &Path, stem: &str) -> Result<Plan> {
     files.sort();
     let mods = Path::new(&def.mods);
     let mut plan = Plan::default();
+    for (d, name) in crate::redmod::find(def, root, &files, stem) {
+        plan.files.extend(files.iter().filter_map(|f| Some((f.clone(), Path::new("mods").join(&name).join(f.strip_prefix(&d).ok()?)))));
+        files.retain(|f| !f.starts_with(&d));
+    }
+    // What is left may be another part of the mod, or only its papers.
+    if !plan.files.is_empty() && files.iter().all(|f| is_leaflet(f)) {
+        return Ok(plan);
+    }
     // "modinfo.ini" is for Fluffy Mod Manager, and every mod for the RE Engine has one.
     let top_doc = |r: &Path| r.components().count() == 1 && (is_leaflet(r) || r.as_os_str().eq_ignore_ascii_case("modinfo.ini"));
     // The folder closest to the top for which `hit` accepts a file's path inside it.

@@ -151,6 +151,9 @@ fn status_of(g: &Game) -> (String, bool, String, bool) {
         let names = missing.iter().map(|n| n.name.as_str()).collect::<Vec<_>>().join(", ");
         return (tr!("Missing, and some mods need it: {names}.", "Falta, e alguns mods precisam: {names}."), true, String::new(), false);
     }
+    if crate::redmod::waiting(g) {
+        return (tr!("The mods go into the game when you press \"Play\".", "Os mods entram no jogo quando você clica em \"Jogar\"."), false, String::new(), false);
+    }
     let from = match &g.steam.other {
         Some(l) => format!(" · {}", l.name),
         None if g.steam.uses_proton() => " · Proton".into(),
@@ -269,7 +272,7 @@ fn refresh_mods(ui: &AppWindow, state: &State) {
                 .or_else(|| m.nexus_key.as_ref().map(|(d, id)| crate::meta::nexus_icon(d, *id)).filter(|p| p.is_file()));
             let icon = icon_path.map(|p| state.icon(&p)).unwrap_or_default();
             let deprecated = m.package().map(|p| p.key());
-            let gone = m.nexus_key.as_ref().and_then(|(d, id)| state.gone.get(&crate::meta::info_key(d, *id))).cloned().unwrap_or_default();
+            let gone = crate::meta::mark_key(&m).and_then(|k| state.gone.get(&k)).cloned().unwrap_or_default();
             let nexus_id = m.nexus_key.as_ref().filter(|(d, _)| nexus::is(d)).map(|(_, id)| id.to_string());
             let on_nexus = m.nexus_key.clone().filter(|(d, _)| nexus::is(d));
             let since = labels.off.get(&m.id).filter(|_| mode == 2).map(|t| tr!("off since {}", "desligado desde {}", date(*t))).unwrap_or_default();
@@ -497,8 +500,8 @@ fn check_updates(ui: &AppWindow, state: &mut State, appid: u32, force: bool) {
         }
         let total = remotes.len() + packages.len() + bananas.len() + repos.len() + listed.len();
         let mut info = crate::meta::load_info();
-        let gone = |info: &std::collections::HashMap<String, crate::meta::NexusInfo>, m: &mods::Mod| crate::meta::of(info, m).and_then(|i| i.gone());
-        let known: Vec<bool> = remotes.iter().map(|m| gone(&info, m).is_some()).collect();
+        let gone = |info: &std::collections::HashMap<String, crate::meta::NexusInfo>, m: &mods::Mod| crate::meta::of(info, m).and_then(|i| i.mark(m));
+        let known: Vec<Option<String>> = remotes.iter().map(|m| gone(&info, m)).collect();
         let offline = nexus::refresh_info(&mut info, &remotes, force).err().map(|e| format!("{e:#}"));
         if let Some(e) = &offline {
             log::line(&format!("nexus versions: {e}"));
@@ -524,14 +527,21 @@ fn check_updates(ui: &AppWindow, state: &mut State, appid: u32, force: bool) {
             crate::meta::save_info(&info);
         }
         // Said once, when it is found out; the list keeps the mark.
-        let left: Vec<(&mods::Mod, String)> = remotes.iter().zip(known).filter(|(_, known)| !known).filter_map(|(m, _)| Some((m, gone(&info, m)?))).collect();
+        let left = remotes.iter().zip(known).filter_map(|(m, known)| Some((m, gone(&info, m).filter(|now| known.as_ref() != Some(now))?)));
+        let (bad, left): (Vec<_>, Vec<_>) = left.partition(|(m, _)| crate::meta::of(&info, m).is_some_and(|i| i.is_bad(m)));
+        if !bad.is_empty() {
+            let names = bad.iter().map(|(m, _)| m.name.as_str()).collect::<Vec<_>>().join(", ");
+            let msg = tr!("The Nexus put the files of these mods of {} in quarantine, because its antivirus found something in them: {names}. It can be a mistake, but turn them off until the site clears them.", "O Nexus pôs os arquivos destes mods do {} em quarentena, porque o antivírus dele encontrou algo neles: {names}. Pode ser engano, mas desligue-os até o site liberar.", g.steam.name);
+            log::line(&msg);
+            let _ = weak.upgrade_in_event_loop(move |ui| set_msg(&ui, msg, true));
+        }
         if !left.is_empty() {
             let names = left.iter().map(|(m, what)| format!("{} ({what})", m.name)).collect::<Vec<_>>().join(", ");
             let msg = tr!("The pages of these mods of {} are closed: {names}. They stay installed. The site doesn't say why: it can be the author's choice, or a problem with the files.", "As páginas destes mods do {} foram fechadas: {names}. Eles continuam instalados. O site não diz o motivo: pode ser escolha do autor, ou um problema com os arquivos.", g.steam.name);
             log::line(&msg);
             let _ = weak.upgrade_in_event_loop(move |ui| set_msg(&ui, msg, true));
         }
-        found.extend(remotes.iter().filter_map(|m| Some((format!("gone:{}", crate::meta::info_key(&m.nexus_key.as_ref()?.0, m.nexus_key.as_ref()?.1)), gone(&info, m)?.into()))));
+        found.extend(remotes.iter().filter_map(|m| Some((format!("gone:{}", crate::meta::mark_key(m)?), gone(&info, m)?.into()))));
         for (c, n) in crate::curated::newer(&g) {
             let msg = tr!("Revision {n} of {} is out: profile menu › Collections.", "Saiu a revisão {n} de {}: menu do perfil › Coleções.", c.name);
             let _ = weak.upgrade_in_event_loop(move |ui| set_msg(&ui, msg, false));
@@ -974,7 +984,14 @@ fn download_and_install(weak: slint::Weak<AppWindow>, game: Game, id: u64, of_co
         let made = crate::curated::waiting(&game, mod_id, dl.source.file_id).and_then(|c| crate::curated::load(&game, &c).ok());
         let installed = match &made {
             Some(m) => crate::curated::install(&game, m, &dl.path, &dl.mod_name, &dl.source, fresh),
-            None => install::install_archive(&game, &dl.path, Some(dl.mod_name.clone()), Some(dl.source.clone()), &how),
+            None => {
+                let install = |how: &install::How| install::install_archive(&game, &dl.path, Some(dl.mod_name.clone()), Some(dl.source.clone()), how);
+                match install(&how) {
+                    // The question was made before the download.
+                    Err(e) if e.downcast_ref::<install::Conflict>().is_some_and(|c| crate::before::agreed(&dl.source, c)) => install(&install::How { replace: true, ..how.clone() }),
+                    r => r,
+                }
+            }
         };
         match installed {
             Ok(rec) => {

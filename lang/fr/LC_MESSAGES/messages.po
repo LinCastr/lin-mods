@@ -2852,3 +2852,36 @@ msgstr "le jeu se lance avec un seul de ses mods à la fois, celui de l'option d
 
 msgid "this mod is for the first edition of the game (Classic), not for the Definitive Edition: look for its file on the mod's page"
 msgstr "ce mod est pour la première édition du jeu (Classic), pas pour la Definitive Edition : cherchez son fichier sur la page du mod"
+
+msgid "in quarantine on the Nexus"
+msgstr "en quarantaine sur Nexus"
+
+msgid "The Nexus put the files of these mods of {} in quarantine, because its antivirus found something in them: {names}. It can be a mistake, but turn them off until the site clears them."
+msgstr "Nexus a mis en quarantaine les fichiers de ces mods de {}, car son antivirus y a trouvé quelque chose : {names}. C'est peut-être une erreur, mais désactivez-les jusqu'à ce que le site les libère."
+
+msgid "Steam only updates it when it is opened."
+msgstr "Steam ne le met à jour qu'à l'ouverture."
+
+msgid "Steam updates it by itself."
+msgstr "Steam le met à jour tout seul."
+
+msgid "Steam doesn't say when it updates it."
+msgstr "Steam ne dit pas quand il le met à jour."
+
+msgid "close Steam first, or change it there: Properties of the game, Updates"
+msgstr "fermez d'abord Steam, ou changez-le là-bas : Propriétés du jeu, Mises à jour"
+
+msgid "couldn't change Steam's file about {}"
+msgstr "impossible de changer le fichier de Steam sur {}"
+
+msgid "Steam is open: choose it there, in Updates."
+msgstr "Steam est ouvert : choisissez-le là-bas, dans Mises à jour."
+
+msgid "Its page asks for DLC that isn't installed here: {}."
+msgstr "Sa page demande des DLC qui ne sont pas installés ici : {}."
+
+msgid "Download {name}?"
+msgstr "Télécharger {name} ?"
+
+msgid "it has to be the address of a file of this game on the Nexus, with \"file_id=\""
+msgstr "ce doit être l'adresse d'un fichier de ce jeu sur Nexus, avec \"file_id=\""

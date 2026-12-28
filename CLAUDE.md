@@ -126,12 +126,14 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/records.rs` | `~/.local/share/linmods/<appid>.json`: which files each mod and the loader installed, and the copies kept in `.linmods-replaced/`. |
 | `src/nexus.rs` | Nexus API v1, `nxm://` links, API key in the keyring (file fallback, 0600). |
 | `src/thunderstore.rs` | Thunderstore's API, which Hexium answers too (`Store`; a package written `hexium:Owner-Name` is of the second): package refs, dependency resolution, download, install (CLI `ts install`). |
+| `src/redmod.rs` | Cyberpunk 2077: finds the mods for REDmod in an archive, has it prepare them before "Play" when they changed, and takes what it made away when there are none. |
 | `src/launchers.rs` | Heroic, Lutris, Bottles and Faugus games as `SteamGame`s: an AppID of the app's own (0x4000_0000 up), how to start them, their prefix. |
 | `src/proton.rs` | DLL overrides in the prefix's `user.reg`, Visual C++ through protontricks. |
 | `src/browse.rs` | Search: Nexus GraphQL (`api.nexusmods.com/v2/graphql`, no key) and Thunderstore lists; "already installed / similar" matching. |
 | `src/gamebanana.rs` | GameBanana's API (no key). Its mods are a `NexusSource` with the domain "gamebanana": check `nexus::is` where the Nexus' own rules apply. |
 | `src/github.rs` | Mods from the releases of a repository, with updates. A `NexusSource` with the domain "github", the number of the repository and of the file. |
 | `src/web.rs` | The app's own window for download pages of the Nexus: another process (`linmods web`), WebKitGTK loaded with dlopen. It never clicks or reads the page. Files of "Manual Download" go to `downloads/manual-*/`, and `nexus_get::by_hand` finds out which file of the mod it is. |
+| `src/before.rs` | What is said about a file of the Nexus before the download: the files of other mods that it would replace (`install::would_replace`, from the names of what is inside) and the DLC that is missing (`dlc` in the definitions). |
 | `src/deps.rs` | Missing dependencies (SMAPI manifests → smapi.io, Nexus requirements). |
 | `src/collections.rs` | Nexus collections: link, list (GraphQL, no key), what is missing. |
 | `src/profiles.rs` | Profiles: the one in use is what is on disk, the others are lists in the record. `enter` changes everything in one `Deploy`. |

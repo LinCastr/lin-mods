@@ -18,6 +18,8 @@ install [--replace] [--clean] [--option <group>=<option>]... <game> <file.zip|.7
 enable|disable <game> <mod>
 remove <game> <mod>             send it to the trash
 conflicts <game>                files that more than one mod has, and whose is in use
+conflicts <game> <address>      what a file of the Nexus would replace, before downloading it,
+                                and the DLC that it needs
 prefer <game> <mod> <other>     use the first mod's copies instead of the other's
 config <game> [<file> [<setting> <value>]]
                                 list or change the mods' settings
@@ -37,6 +39,8 @@ profiles <game> rename <name> <new name>
 profiles <game> follow [update|off]
                                 what changed in the list that the profile was imported from,
                                 when it came from an address; bring it, or stop following it
+steam-updates <game> [on-launch|default]
+                                whether Steam only updates the game when it is opened
 plugins <game>                  list the plugins (.esp, .esm, .esl) in load order
 plugins <game> on|off <plugin>  turn a plugin on or off
 plugins <game> sort             put them in the order LOOT suggests

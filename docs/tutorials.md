@@ -51,6 +51,10 @@ Fallout 4, Fallout: New Vegas, Oblivion and Starfield go the same way, with thei
    **Fix**, with the game closed.
 4. Press **Play**. Cyber Engine Tweaks asks for a key the first time: that key opens its menu.
 
+A few mods, mostly the ones with new sounds, are made for **REDmod**, a free DLC of the game: get it on the game's page in the
+store. **Play** prepares these mods when they change, which can take some minutes, and the game only loads them with the launch
+option that the app shows (`-modded`).
+
 After an update of the game, these few are the first to need a new version. **Check for updates** says when there is one.
 
 ## Lethal Company
