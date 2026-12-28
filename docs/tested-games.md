@@ -9,7 +9,7 @@ tried in the game itself. These were, by somebody who played:
 | Red Dead Redemption 2 | 2026-12 | Script Hook and mods of several kinds |
 | Kingdom Come: Deliverance | 2026-12 | Two small mods that change the same text, in both orders, up to the main menu of version 1.9.8; eight mods of the Nexus, seen loading in the game's log |
 | Persona 5 Royal | 2026-12 | A mod of the title through Reloaded-II and Persona Essentials, with the 14 mods that it needs: the title screen, the menu and the list of saves. Not played further |
-| ELDEN RING | 2026-12 | Two small mods that change the same tables and texts, joined and started with me3, up to the title screen of version 1.17.3, which shows the text of one of them. The changed values weren't seen in the game |
+| ELDEN RING | 2026-12 | Two small mods that change the same tables and texts, joined and started with me3, in version 1.17.3: the menu shows the texts of both, and a new character starts with the level of one and the strength of the other. A few steps in the first room. Events and big mods weren't tried |
 | The Witcher 2: Assassins of Kings Enhanced Edition | 2026-12 | The version for Linux, up to the main menu: another file of texts, a loose file of the menu, and a new `.dzip` archive |
 | Stardew Valley | 2026-12 | The version for Linux (1.6.15), up to the title screen: SMAPI 4.5.2 installed by the app, Content Patcher and a pack that changes the title |
 | Raft | 2026-12 | A mod of Thunderstore with BepInEx, installed by the app, in Proton: its window opens in the main menu, and off it doesn't load |

@@ -98,18 +98,21 @@ back as the game's own with only that change.
 
 ### In the game
 
-Tried on 2026-12-27, version 1.17.3, through me3 and Proton, up to the title screen:
+Tried on 2026-12-27 and 28, version 1.17.3, through me3 and Proton, up to the first room:
 
 - Without mods, me3 starts the game on the app's Proton.
 - With the first `regulation.bin` that the app wrote, the game closed by itself on a black screen, because of the window of ZSTD. The same
   tables open with 64 KB, which is what Smithbox and soulstruct use, and close with 2, 4 and 64 MB. Sizes in between weren't tried. Saying the
   size of what is inside makes no difference. The game's own file says 64 MB and opens: why is not known.
-- Two mods that change the same row of `CharaInitParam` and the same file of texts, joined: the title screen shows the text of one of them.
+- Two mods that change the same row of `CharaInitParam` and the same file of texts, joined: the title screen and the menu show the
+  texts of both, and a new character has the level and the vigor of one and the strength of the other, in the game too.
   Read without the app's code, the table differs from the game's only in the three values that the mods changed.
 - Proton's corrections for the game give `DLC.bhd` a new date at every start, with the same content. The app goes by the content.
 
-Not seen: the values of the tables in a character, the texts of the menu, and events. The menu only opens after accepting the
-privacy policy of Bandai Namco.
+- The screen that chooses the class shows other rows (3100 and up) than the one the character starts with (3000 and up): a mod that
+  changes only the second looks as if it did nothing there.
+
+Not seen: events. The menu only opens after accepting the privacy policy of Bandai Namco; the one about analysis of data can be declined.
 
 ## Proposal for linmods
 
