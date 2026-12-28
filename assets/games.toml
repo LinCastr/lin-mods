@@ -7,6 +7,7 @@ revision = 9
 
 [[game]]
 name = "Stardew Valley"
+tried = "2026-12"
 steam = [413150]
 loader = "smapi"
 nexus = "stardewvalley"
@@ -1387,6 +1388,7 @@ markers = [{ has = "Manifest.xml", to = "Win64/ovldata" }]
 
 [[game]]
 name = "The Witcher 2: Assassins of Kings Enhanced Edition"
+tried = "2026-12"
 steam = [20920]
 loader = "files"
 nexus = "witcher2"
@@ -2219,6 +2221,7 @@ unreal = true
 
 [[game]]
 name = "Manor Lords"
+tried = "2026-12"
 steam = [1363080]
 loader = "files"
 nexus = "manorlords"

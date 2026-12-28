@@ -4,13 +4,16 @@
 
 - **The app is now called linmods** (it was lin-mods). Settings, mods, profiles and downloads move
   over the first time it opens.
+- **0.2.4 and older can't update themselves to this version**: they say that it can't be verified, because the address of the
+  downloads changed with the name. Download it by hand this time, from the
+  [releases page](https://github.com/LinCastr/linmods/releases).
 - More than 150 new games, among them GTA IV and V, Helldivers 2, Armored Core VI, Fallout 76, DOOM Eternal, PAYDAY 2,
   Silent Hill 2, Far Cry, God of War, STAR WARS Jedi, XCOM 2, Civilization VI, Kenshi, Factorio and Celeste. The list is in
   the README. Not tried in the games themselves.
 - The versions for Linux of Baldur's Gate 3 (the Steam Deck's), XCOM 2, Civilization VI, Total War: WARHAMMER III and THREE
   KINGDOMS: the mods go to the folders that they read, which aren't the Windows ones. Not tried in the games themselves.
-- Persona 5 Royal and Persona 4 Golden, with Reloaded-II, which the app gets by itself as in Persona 3 Reload. Not tried in the
-  games themselves.
+- Persona 5 Royal and Persona 4 Golden, with Reloaded-II, which the app gets by itself as in Persona 3 Reload. Tried in
+  Persona 5 Royal, up to the menu.
 - Skyrim and Fallout: installing a mod with a plugin of the script extender says when Visual C++ is missing, and "Install
   Visual C++" only shows in games with a mod that uses it. The preloader of SSE Engine Fixes loads in Proton.
 - "Problems" says why the game closed by itself, first of all which mod the file named in the report is from. It reads Crash
@@ -166,7 +169,7 @@
   with the changes of all of them, and says which values two mods change. Tables made for an older version of the game are
   brought to yours with only what the mod changed. The game with mods has a save of its own. Tried only up to
   the title screen: tell us if something is wrong.
-- ELDEN RING NIGHTREIGN, in the same way, without joining the files.
+- ELDEN RING NIGHTREIGN, in the same way. Not tried in the game itself.
 - "Include dependencies", next to the button of each mod of the Nexus in Browse: downloads what its page says that it
   needs too, and what those need. It is off, and can't be marked when the page lists nothing that you don't have. The
   Nexus doesn't say which ones are optional: the app goes by the notes of the author, also when it asks after an install.
@@ -182,11 +185,11 @@
 - Fixed: Kingdom Come: Deliverance puts the folder of the mods aside the first time it opens. Mods installed before that now load.
 - Fixed: in Kingdom Come: Deliverance, the Order tab changed nothing when the folder of a mod had a space in its name. Install
   these mods again.
+- `linmods enable`, `disable`, `remove`, `files` and `order` take the name that `linmods mods` shows, not only the one in
+  parentheses.
 - Fixed: in The Witcher 3, with three or more mods that change the same script, the notice about the one that stays out could
   name the wrong mod.
 - A new icon.
-- `linmods enable`, `disable`, `remove`, `files` and `order` take the name that `linmods mods` shows, not only the one in
-  parentheses.
 
 ## 0.2.4
 

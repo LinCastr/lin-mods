@@ -10,6 +10,10 @@ tried in the game itself. These were, by somebody who played:
 | Kingdom Come: Deliverance | 2026-12 | Two small mods that change the same text, in both orders, up to the main menu of version 1.9.8; eight mods of the Nexus, seen loading in the game's log |
 | Persona 5 Royal | 2026-12 | A mod of the title through Reloaded-II and Persona Essentials, with the 14 mods that it needs: the title screen, the menu and the list of saves. Not played further |
 | ELDEN RING | 2026-12 | Two small mods that change the same tables and texts, joined and started with me3, up to the title screen of version 1.17.3, which shows the text of one of them. The changed values weren't seen in the game |
+| The Witcher 2: Assassins of Kings Enhanced Edition | 2026-12 | The version for Linux, up to the main menu: another file of texts, a loose file of the menu, and a new `.dzip` archive |
+| Stardew Valley | 2026-12 | The version for Linux (1.6.15), up to the title screen: SMAPI 4.5.2 installed by the app, Content Patcher and a pack that changes the title |
+| Raft | 2026-12 | A mod of Thunderstore with BepInEx, installed by the app, in Proton: its window opens in the main menu, and off it doesn't load |
+| Manor Lords | 2026-12 | The game opens a `.pak` put in `~mods`, up to the main menu. What a mod changes wasn't seen |
 | Persona 3 Reload | 2026-12 | FEMC through Reloaded-II: the start of the game, a day at the dorm, Tartarus and a battle |
 
 A game that isn't here isn't known not to work: nobody said yet.
