@@ -32,8 +32,10 @@ for the first of these that it finds:
 | --- | --- |
 | `roots` | Folders that exist in the game folder. An archive that has one is laid over the game folder; when several of its folders have one, the app asks which to install. |
 | `unreal` | `true` for Unreal Engine games: fills in `.pak` mods in `Content/Paks/~mods`, `LogicMods`, UE4SS and its Lua mods, and settings like `Engine.ini` in the prefix. The other keys can still change or add to it. |
+| `tmod` | `true` for tModLoader: the app writes the list of the mods that are on (`Mods/enabled.json`), those of the Workshop too. |
+| `srmm` | For the games of the Yakuza series that Shin Ryu Mod Manager knows: the folder of the game's program (`"media"`, or `""` for the game folder). Fills in one folder for each mod in its `mods`, and has "Play" run the manager. |
 | `marker` | A file or folder every mod has. The folder holding it is the mod, and goes to `mods`. |
-| `markers` | The same for games whose kinds of mod go to different folders: a list of `{ has = "Info.json", to = "Mods" }`. `has` can be `"*.ext"`. The first that a folder has says where it goes. `versions = true`: it may be in a folder of the mod named as a version of the game (`42`). `all = true`: folders with the same name are different mods, not versions to choose from. `named = true`: the folder takes the name of what `has` found, without the extension. `"*.ext"` can also be a folder. |
+| `markers` | The same for games whose kinds of mod go to different folders: a list of `{ has = "Info.json", to = "Mods" }`. `has` can be `"*.ext"`, or `"name*"` for `name`, `name.anything` and `name_anything`. The first that a folder has says where it goes. `versions = true`: it may be in a folder of the mod named as a version of the game (`42`). `all = true`: folders with the same name are different mods, not versions to choose from. `named = true`: the folder takes the name of what `has` found, without the extension. `"*.ext"` can also be a folder. |
 | `inside` | What a mod puts directly in `mods`: folder names, or `"*.ext"`. |
 | `beside` | A file, a folder (`"Name/"`) or `"*.ext"`, and where the folder of the archive that has it goes. Names come before `"*.ext"`. |
 | `loose` | Loose files by extension (`pak`, a longer `"partsbnd.dcx"`, or a name with a `*` in it, `"pl*.dat"`), and the folder each goes to. When they come in several folders, the app asks which. |
@@ -55,7 +57,7 @@ And these say where things go:
 | `dlc` | The game's DLC, by the names that the Nexus gives them, and files or folders that only come with each (one is enough): `{ "Hearts of Stone" = ["dlc/ep1"] }`. Before downloading a mod whose page asks for one that isn't there, the app says so. |
 | `paradox` | For the strategy games of Paradox, the name of their list of mods in the player's folder: `"dlc_load.json"` or, when mods have a `.metadata` folder, `"content_load.json"`. |
 | `nexus_too` | Other names in addresses of the Nexus whose mods go in this game, like a big mod with a page of its own (`["fallout4london"]`). |
-| `catalog` | The site with the whole list of the game's mods: `"ckan"` (Kerbal Space Program), `"ficsit"` (Satisfactory), `"modlinks"` (Hollow Knight) or `"beatmods"` (Beat Saber). It shows in Browse, and its mods come with what they need. |
+| `catalog` | The site with the whole list of the game's mods: `"ckan"` (Kerbal Space Program), `"ficsit"` (Satisfactory), `"modlinks"` (Hollow Knight), `"beatmods"` (Beat Saber) or `"geode"` (Geometry Dash). It shows in Browse, and its mods come with what they need. |
 | `lml` | `true` for Red Dead Redemption 2, whose archives mix several kinds of mod. The other keys about where files go aren't used. |
 | `me3` | The name that [me3](https://github.com/garyttierney/me3) gives the game (`eldenring`, `nightreign`, `armoredcore6`, `sekiro`, `darksouls3`). The app offers to install it and starts the game with it: the folder of `mods` is its package, and the `.dll` files in `Game/mods` its natives. |
 | `patches` | `true` for the RE Engine: a mod's `.pak` files are linked in the game folder as the next patches of the game. |

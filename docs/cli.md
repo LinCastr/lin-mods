@@ -48,12 +48,13 @@ generated <game>                list the files that mods created while you playe
 restore <game>                  send everything the app installed to the trash
 deps <game>                     list missing dependencies (SMAPI, and the Nexus with a key)
 workshop <game>                 what Steam keeps for a game, from the Steam Workshop
+workshop <game> <mod> on|off    turn a mod of the Workshop on or off (tModLoader)
 worked <game> yes|no            print the address of a form to say that mods work in a game, or not
 updates <game>                  check the game's mods for new versions
 endorse <game> <mod> on|off     endorse a mod of the Nexus with your account
 track <game> <mod> on|off       track a mod of the Nexus with your account
 search <game> <site> [words]    search mods on a site: nexus, ts (Thunderstore), gb (GameBanana), hexium,
-                                or list (CKAN, ficsit.app, Modlinks or BeatMods, by the game)
+                                or list (CKAN, ficsit.app, Modlinks, BeatMods or Geode, by the game)
 list install <game> <name>      install a mod of the game's own list and what it needs
 gb install <game> <mod> [file]  install a mod from GameBanana (its address or number)
 ts install <game> <package>     install a Thunderstore package and its dependencies

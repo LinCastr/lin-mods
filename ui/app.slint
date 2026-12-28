@@ -907,11 +907,16 @@ export struct WorkshopItem {
     text: string,
     page: string,
     old: bool,
+    // In the games whose list the app writes: the name there.
+    can-switch: bool,
+    on: bool,
+    key: string,
 }
 
 component WorkshopRow inherits Rectangle {
     in property <WorkshopItem> item;
     callback open();
+    callback toggled(bool);
     height: 34px;
     border-radius: Theme.radius;
     background: ta.has-hover ? #ffffff06 : transparent;
@@ -942,6 +947,14 @@ component WorkshopRow inherits Rectangle {
             color: Theme.dim;
             font-size: 12px;
             vertical-alignment: center;
+        }
+        if item.can-switch: VerticalLayout {
+            alignment: center;
+            Toggle {
+                label: item.name;
+                on: item.on;
+                toggled(v) => { root.toggled(v); }
+            }
         }
     }
 }
@@ -3590,6 +3603,7 @@ export component AppWindow inherits Window {
     in property <[WorkshopItem]> workshop;
     in property <string> workshop-count;
     in-out property <bool> workshop-open;
+    callback switch-workshop(string, bool);
     callback rename-group(string);
     callback group-up(string);
     callback group-down(string);
@@ -4398,6 +4412,7 @@ export component AppWindow inherits Window {
                         for w in root.workshop: WorkshopRow {
                             item: w;
                             open => { root.open-url(w.page); }
+                            toggled(v) => { root.switch-workshop(w.key, v); }
                         }
                     }
                     if root.mods.length == 0 && root.current >= 0: Text {

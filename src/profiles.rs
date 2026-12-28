@@ -23,6 +23,9 @@ pub struct Profile {
     /// The game's plugins in load order, and which are on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     plugins: Option<Vec<(String, bool)>>,
+    /// tModLoader's own list, with the mods of the Workshop (see `tmod`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    tmods: Option<BTreeSet<String>>,
     #[serde(default, skip_serializing_if = "sets::Own::is_shared")]
     pub own: sets::Own,
 }
@@ -32,6 +35,11 @@ impl Profile {
     pub fn without(&self, g: &Game, recs: &Records, ids: &[String]) -> Profile {
         let off: BTreeSet<String> = units(g, recs).into_iter().filter(|u| ids.contains(&u.id)).map(|u| u.key).collect();
         Profile { on: self.on.difference(&off).cloned().collect(), ..self.clone() }
+    }
+
+    /// The same, without the mods of the Workshop.
+    pub fn without_workshop(self) -> Profile {
+        Profile { tmods: self.tmods.map(|_| BTreeSet::new()), ..self }
     }
 
     /// The same, with the mods of `now` that are on and weren't there then (`known`, ids).
@@ -85,7 +93,7 @@ pub fn current(g: &Game, recs: &mut Records) -> Profile {
     number(recs);
     let files: BTreeSet<&String> = recs.mods.iter().flat_map(|r| r.replaced.keys()).collect();
     let stacks = files.into_iter().filter_map(|f| Some((f.clone(), stack(recs, f)?.into_iter().map(|i| recs.mods[i].uid).collect()))).collect();
-    Profile { on: units(g, recs).into_iter().filter(|u| u.on).map(|u| u.key).collect(), stacks, order: recs.mods.iter().map(|r| r.uid).collect(), plugins: crate::plugins::order(g), own: recs.own }
+    Profile { on: units(g, recs).into_iter().filter(|u| u.on).map(|u| u.key).collect(), stacks, order: recs.mods.iter().map(|r| r.uid).collect(), plugins: crate::plugins::order(g), tmods: crate::tmod::enabled(g), own: recs.own }
 }
 
 /// Puts the copies of the files that several mods have in the order the profile had them.
@@ -163,8 +171,12 @@ fn enter(g: &Game, mut recs: Records, to: String, keep: bool) -> Result<Option<S
         mods::prune_unit(g, &recs, u.record, &u.id);
     }
     sets::discard(g, gone);
+    let listed = target.tmods.as_ref().map_or(Ok(()), |l| crate::tmod::set(g, l));
     crate::bethesda::tidy(g);
     crate::plugins::tidy(g);
+    if let Err(e) = listed {
+        return Ok(Some(format!("{e:#}")));
+    }
     let plugins = crate::plugins::turn_on_new(g, &before).and_then(|()| target.plugins.map_or(Ok(()), |p| crate::plugins::set_order(g, &p)));
     Ok(plugins.err().map(|e| tr!("the mods changed, but the plugins aren't as this profile had them: {e:#}", "os mods mudaram, mas os plugins não ficaram como neste perfil: {e:#}")))
 }
@@ -240,7 +252,7 @@ pub fn create(g: &Game, name: &str, empty: bool) -> Result<Option<String>> {
     let mut recs = records::load(g.steam.appid);
     let name = new_name(&recs, name)?;
     if empty {
-        recs.profiles.insert(name.clone(), Profile::default());
+        recs.profiles.insert(name.clone(), Profile { tmods: crate::tmod::enabled(g).map(|_| BTreeSet::new()), ..Profile::default() });
         return enter(g, recs, name, true);
     }
     let now = current(g, &mut recs);
@@ -272,6 +284,9 @@ pub fn merge(g: &Game, other: &str) -> Result<Option<String>> {
     to.on.extend(from.on);
     for (f, s) in from.stacks {
         to.stacks.entry(f).or_insert(s);
+    }
+    if let (Some(ours), Some(theirs)) = (&mut to.tmods, from.tmods) {
+        ours.extend(theirs);
     }
     if let (Some(ours), Some(theirs)) = (&mut to.plugins, from.plugins) {
         for (name, on) in theirs {

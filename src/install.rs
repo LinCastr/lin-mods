@@ -231,7 +231,7 @@ pub fn extract(archive: &Path, dest: &Path) -> Result<()> {
         Ok(())
     } else if ext == "zip" || ext == "dazip" {
         extract_zip(archive, dest)
-    } else if ext == "dll" {
+    } else if ["dll", "geode", "tmod"].contains(&ext.as_str()) {
         // A mod that is only this. 7-Zip would open it.
         fs::copy(archive, dest.join(archive.file_name().unwrap_or_default()))?;
         Ok(())
@@ -766,7 +766,11 @@ fn marked(def: &GameDef, files: &[PathBuf], stem: &str) -> Vec<(PathBuf, PathBuf
             let at = match has.strip_prefix("*.") {
                 // The settings of a loader aren't a mod.
                 Some(ext) => f.components().position(|c| Path::new(c.as_os_str()).extension().is_some_and(|e| e.eq_ignore_ascii_case(ext))).filter(|_| !def.beside.keys().any(|k| k.eq_ignore_ascii_case(&name_of(f)))),
-                None => f.components().position(|c| c.as_os_str().eq_ignore_ascii_case(has)),
+                None => f.components().position(|c| match has.strip_suffix('*') {
+                    // "db.en" and "db_ps4" are of "db*", and "Dbz Pack" isn't.
+                    Some(start) => c.as_os_str().to_string_lossy().to_lowercase().strip_prefix(&start.to_lowercase()).is_some_and(|r| r.is_empty() || r.starts_with(['.', '_'])),
+                    None => c.as_os_str().eq_ignore_ascii_case(has),
+                }),
             };
             let Some(i) = at else { continue };
             let (mut d, what) = (f.components().take(i).collect::<PathBuf>(), f.components().skip(i).take(1).collect::<PathBuf>());

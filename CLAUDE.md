@@ -91,6 +91,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/hades.rs` | Hades: reads `modfile.txt`, changes the game's files (Lua, SJSON, CSV) and keeps the clean ones (`Records::edited`). |
 | `src/darktide.rs` | Darktide: has the loader's own program (in Proton) make the game load the mods, after every update of it. |
 | `src/mistria.rs` | Fields of Mistria: gets Mods of Mistria Installer (for Linux) and runs it before "Play", when the mods or the game changed. |
+| `src/shinryu.rs` | Yakuza, Like a Dragon and Judgment (`srmm` in the definitions): writes the order (`ModList.ml`), puts the loader of Shin Ryu Mod Manager in the game and runs its version for Linux before "Play", when the mods or the game changed. |
 | `src/reloaded.rs` | Reloaded-II: its mods in `Reloaded-II/Mods/`, what they need (GitHub, GameBanana, its NuGet site), .NET in the prefix, `ReloadedII.json` and `AppConfig.json`. |
 | `src/me3.rs` | ELDEN RING, Nightreign, Armored Core VI, Sekiro and Dark Souls III: downloads me3, writes its profile (`me3/<appid>/`), joins the tables, texts and events of the mods, and starts the game with it. |
 | `src/regulation.rs` | Reads, writes and merges `regulation.bin` by row and field, with a `Kit` for each game: `assets/eldenring*`, `nightreign*` and `armoredcore6*` (made by `packaging/eldenring.py` from Smithbox's definitions). |
@@ -155,10 +156,11 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/needs.rs` | What each file of the Nexus needs, with versions (version 3 of its API, with a key). `deps.rs` goes by the page when it doesn't answer. |
 | `src/worked.rs` | "It worked" and "It didn't": the address of a form on GitHub. The games somebody confirmed have `tried` in `assets/games.toml` and a row in `docs/tested-games.md`. |
 | `src/paradox.rs` | The strategy games of Paradox: writes the mods that are on, in order, to the list that the game loads. |
-| `src/workshop.rs`, `src/gui/workshop_list.rs` | What Steam keeps for a game from the Steam Workshop, only to look. |
+| `src/workshop.rs`, `src/gui/workshop_list.rs` | What Steam keeps for a game from the Steam Workshop, to look; those of tModLoader can be turned on and off. |
+| `src/tmod.rs` | tModLoader: its list of the mods that are on (`enabled.json`), those of the Workshop too, one for each profile; reads from a `.tmod` what it needs. |
 | `src/openmw.rs` | OpenMW: the plugins and archives of Morrowind's mods in its `openmw.cfg`. |
 | `src/repak.rs` | The `.pak` of the RE Engine: reads the numbers of the files in one, and makes one of loose files. |
-| `src/catalog.rs` | Sites that give their whole list at once: CKAN, ficsit.app, Hollow Knight's Modlinks and BeatMods. `NexusSource`s with domains of their own. |
+| `src/catalog.rs` | Sites that give their whole list at once: CKAN, ficsit.app, Hollow Knight's Modlinks, BeatMods and Geode. `NexusSource`s with domains of their own. |
 | `src/organizer.rs` | Mod Organizer 2: copies the mods of one of its profiles to a new one here. |
 | `src/meta.rs` | Mod icons (64px PNG cache) and cached Nexus mod info (6 h TTL). |
 | `src/loaders.rs` | Installing MelonLoader / BepInEx (5 for Mono, 6 BE for IL2CPP) into Unity games. |
@@ -252,7 +254,7 @@ Next / open:
   the binary and publishes them with that version's notes from `CHANGELOG.md`. Bump `Cargo.toml`,
   `Cargo.lock` and `packaging/aur/PKGBUILD` first. Only when the user asks.
 - ELDEN RING through me3, with tables, texts and events joined and old tables brought up to date, is there as experimental,
-  tried in the game (1.17.3) only up to the title screen, with joined tables and texts. The game closes by itself when the ZSTD window of
+  tried in the game (1.17.3) with joined tables and texts of two small mods, up to the first room. Joined events weren't tried. The game closes by itself when the ZSTD window of
   `regulation.bin` is 2 MB or more (`dcx::zstd` uses 64 KB), and Proton gives `DLC.bhd` a new date at every start (`archive::mark`). After an update of
   the game, run `packaging/eldenring.py` with a new Smithbox (`docs/elden-ring-research.md`).
 - Not tried on the real thing yet: every game without a loader (Skyrim, Baldur's Gate 3, RE Engine, Unreal,

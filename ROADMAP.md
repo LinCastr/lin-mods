@@ -23,7 +23,6 @@ Nothing here is new code: it is trying what exists. 0.2.5 comes out after this, 
 | --- | --- | --- |
 | 2 | Red Dead Redemption 2 with real mods: `lml`, `.asi`, loose folders | |
 | 3 | Persona 3 Reload with FEMC through Reloaded-II: an All-Out Attack and a boss. The rest was tried on 2026-12-27: a day at the dorm, a social link, Tartarus and a whole battle with Personas | |
-| 4 | ELDEN RING through me3, past the title screen: a new character with the values of two mods, and playing. On 2026-12-27 the game opened with the joined tables and texts. The menu asks to accept the privacy policy of Bandai Namco, which is for the owner of the account to decide. Copy the saves first | |
 | 6 | Fix what shows up, then publish. Updaters up to 0.2.4 refuse the repository's new address: those people have to download 0.2.5 by hand, and the notes should say so | |
 
 ## 2. Decided
@@ -50,7 +49,7 @@ No code solves these.
 | 60 | Register linmods with the Nexus | The owner of the repository. [Their policy](https://help.nexusmods.com/article/114-api-acceptable-use-policy) asks public apps to contact support when there is a version to test. Until then, everyone pastes their own key, which the policy doesn't see as the way for a public app. It asks for no minimum of users, downloads or age. What to send: a version to test that works with a personal key, then a name, a short description and a logo that shows on a dark background. The code being open helps |
 | 61 | Publish to the AUR (`packaging/aur/PKGBUILD`) | Someone with an account there. New accounts are closed for now (seen on 2026-12-27) |
 | 73 | CachyOS' repository | Whoever publishes the AUR package (61): theirs usually comes from there, by [request](https://github.com/CachyOS/CachyOS-PKGBUILDS/issues) |
-| 62 | Try on the real thing | Anyone with the game: Skyrim, Fallout 4, Baldur's Gate 3, RE Engine, Hades, Balatro, Project Zomboid, Darktide, Owlcat's games, The Sims 4, RimWorld, Helldivers 2; a Nexus collection and a Wabbajack list from start to end; tools; sharing through Thunderstore; protontricks |
+| 62 | Try on the real thing | Anyone with the game: Skyrim, Fallout 4, Baldur's Gate 3, RE Engine, Hades, Balatro, Project Zomboid, Darktide, Owlcat's games, The Sims 4, RimWorld, Helldivers 2, ELDEN RING with big mods and joined events, Cyberpunk 2077 with mods for REDmod, the Yakuza series, Geometry Dash, tModLoader; a Nexus collection and a Wabbajack list from start to end; tools; sharing through Thunderstore; protontricks |
 | 63 | Controller and Steam Deck | Anyone with one |
 
 ## 5. Known small fixes
@@ -77,6 +76,9 @@ the game per profile, a portable version.
 | Mods for Marvel Rivals, FINAL FANTASY XIV, EA Sports FC and other online games | They have many downloads, and can cost the person their account |
 | Brotato, Dome Keeper, Pair A Dice and RAM on Thunderstore | They read mods from the Workshop. What is on Thunderstore is for the Brotato of 2023, is only the loader (Dome Keeper, Pair A Dice), or needs one that rewrites the game's own `.pck` (RAM) |
 | Ancient Dungeon VR | Thunderstore doesn't say where its mods go: r2modman leaves it to the player |
+| Minecraft | Prism and Modrinth do it well, with the game's own launcher in the middle, and it isn't a game of Steam |
+| Virtua Fighter 5 R.E.V.O., with the rest of the Yakuza engine | It is played online and starts through its anti-cheat |
+| Keeping an old version of a mod of the Workshop | Steam only gives the newest one |
 | Darktide's `patch.bin` | It isn't ours to hand out |
 
 ## Who was looked at

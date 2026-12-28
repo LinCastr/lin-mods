@@ -245,7 +245,7 @@ Games without a loader work too when the app knows where their mods go:
   **Goat Simulator 3**, **SOULCALIBUR VI**, **RV There Yet?**, **Panicore** and other Unreal Engine games of Thunderstore
 - **Balatro** and **Risk of Rain Returns** (also from Thunderstore), **Project Zomboid**, **Slay the Spire 2**, **RimWorld**, **The Sims** 3 and 4, **Celeste** (with
   Everest), **Factorio**, **Cities: Skylines**, **Kerbal Space Program**, **Starbound**, **Kenshi**, **BATTLETECH**,
-  **Darkest Dungeon**, **Planet Zoo**, **Satisfactory**, **Hollow Knight**, **Beat Saber**, **Fields of Mistria**, **My Summer Car** and **My Winter Car**, **Lobotomy Corporation**
+  **Darkest Dungeon**, **Planet Zoo**, **Satisfactory**, **Hollow Knight**, **Beat Saber**, **Geometry Dash** (Geode), **tModLoader** (Terraria, with the mods of the Workshop), **Fields of Mistria**, **My Summer Car** and **My Winter Car**, **Lobotomy Corporation**
 - **Stellaris**, **Crusader Kings III**, **Hearts of Iron IV**, **Europa Universalis IV**, **Victoria 3** and **Imperator: Rome**
 - **Grand Theft Auto** IV and V (ScriptHookV, ASI, .NET scripts and `mods`; what goes inside an `.rpf` needs OpenIV),
   **Red Dead Redemption**
@@ -266,8 +266,10 @@ Games without a loader work too when the app knows where their mods go:
   **Halo: The Master Chief Collection**, **Borderlands** 3 and 4, **Space Marine 2**, **Civilization VI**, **Teardown**,
   **Derail Valley**, **Railroader**
 - **Far Cry** 3 and 4, **Watch_Dogs** 1 and 2, **Assassin's Creed IV**, **Mafia II**, **Bully**, **GTA: The Trilogy**,
-  **Yakuza 0**, **Days Gone**, **The Last of Us Part II**, **God of War Ragnarök**, **CONTROL**, **Dishonored**,
+  **Days Gone**, **The Last of Us Part II**, **God of War Ragnarök**, **CONTROL**, **Dishonored**,
   **Shadow of War**, **Atomic Heart**
+- **Yakuza** 0, 3 to 6, Kiwami 1 to 3 and Like a Dragon (the versions of 2025 too), **Judgment** and **Lost Judgment**, **Like a Dragon** Gaiden, Infinite Wealth
+  and Pirate Yakuza in Hawaii (with Shin Ryu Mod Manager, which the app gets and runs)
 - **Batman** Arkham Asylum, City and Origins, **Gotham Knights**, **Midnight Suns**, **Mortal Kombat 1**, **JoJo's Bizarre
   Adventure: All-Star Battle R**, **NARUTO** Storm 4 and Storm Connections, **METAL GEAR RISING**
 - **Silent Hill 2** and **f**, **Resident Evil** HD Remaster and 4 (2005), **Onimusha: Way of the Sword**, **Tomb Raider**

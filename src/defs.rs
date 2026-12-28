@@ -145,7 +145,10 @@ pub struct GameDef {
     /// A strategy game of Paradox: the name of its list of mods, in the player's folder (see `paradox`).
     #[serde(default)]
     pub paradox: Option<String>,
-    /// The site with the whole list of its mods: "ckan", "ficsit", "modlinks" or "beatmods" (see `catalog`).
+    /// tModLoader: the app writes the list of the mods that are on (see `tmod`).
+    #[serde(default)]
+    pub tmod: bool,
+    /// The site with the whole list of its mods: "ckan", "ficsit", "modlinks", "beatmods" or "geode" (see `catalog`).
     #[serde(default)]
     pub catalog: Option<crate::catalog::Site>,
     /// Red Dead Redemption 2: its mods come in kinds that these keys can't tell (see `rdr2`).
@@ -154,6 +157,10 @@ pub struct GameDef {
     /// What me3 calls the game: it can start it with the mods (see `me3`).
     #[serde(default)]
     pub me3: Option<String>,
+    /// A game of the Yakuza series: the folder of its program, where Shin Ryu Mod Manager works (see `shinryu`). Fills in
+    /// what they all have in common (see `dragon`).
+    #[serde(default)]
+    pub srmm: Option<String>,
     /// What some of the mods don't work without, and the player has to get.
     #[serde(default)]
     pub needs: Vec<Need>,
@@ -308,7 +315,7 @@ fn check(games: Vec<GameDef>) -> Result<Vec<GameDef>> {
         if let Some(h) = g.linux.iter().filter_map(|l| l.has.as_ref()).find(|h| !is_safe(h)) {
             bail!("{}: {}", g.name, tr!("{h:?} has to be a path inside the game folder", "{h:?} tem que ser um caminho dentro da pasta do jogo"));
         }
-        let dirs = [&g.mods].into_iter().filter(|m| !m.is_empty()).chain(g.folders.values()).chain(g.loose.values().filter(|l| !l.is_empty())).chain(g.beside.values().filter(|b| !b.is_empty())).chain(&g.roots).chain(&g.dlls).chain(g.markers.iter().map(|m| &m.to)).chain(g.dlc.values().flatten());
+        let dirs = [&g.mods].into_iter().filter(|m| !m.is_empty()).chain(g.folders.values()).chain(g.loose.values().filter(|l| !l.is_empty())).chain(g.beside.values().filter(|b| !b.is_empty())).chain(&g.roots).chain(&g.dlls).chain(g.markers.iter().map(|m| &m.to)).chain(g.dlc.values().flatten()).chain(g.srmm.iter().filter(|s| !s.is_empty()));
         for d in dirs {
             if !is_safe(d) {
                 bail!("{}: {}", g.name, tr!("{d:?} has to be a path inside the game folder", "{d:?} tem que ser um caminho dentro da pasta do jogo"));
@@ -409,7 +416,44 @@ pub fn find(g: &SteamGame) -> Option<&'static GameDef> {
     if let Some(l) = d.linux.iter().find(|l| l.has.as_ref().map_or_else(|| !g.uses_proton(), |h| g.dir.join(h).exists())) {
         return Some(keep(&g.dir, d.on_linux(l)));
     }
+    if let Some(at) = &d.srmm {
+        return Some(dragon(d, &g.dir, at));
+    }
     if d.unreal { Some(expand(d, &g.dir)) } else { Some(d) }
+}
+
+/// Folders of the data of the Yakuza games, some with the name of the game's engine or a language after them.
+const DRAGON: [&str; 53] = [
+    "2d*", "2dpar", "asset*", "auth*", "battle*", "boot*", "bootpar", "chara*", "cse*", "db*", "drama*", "effect*", "enemy_dispose", "entity*", "fighter", "flood*", "font*", "fontpar", "grass*", "hact*", "light_anim*", "lua", "map*",
+    "minigame*", "motion*", "movie*", "movie60", "moviesd", "mvstm", "mvuen", "mvusm", "navimesh*", "particle*", "pause*", "pausepar", "puid*", "reactor*", "reactorpar", "scenario*", "shader*", "snda2", "sound*", "soundcpk", "soundpar",
+    "stage*", "stay*", "staypar", "stream*", "strmen", "talk*", "ui*", "vf5_effect_object", "wdr*",
+];
+
+/// The mods of the Yakuza series are folders like the game's data, one for each in `mods`, beside the program.
+fn dragon(d: &'static GameDef, dir: &Path, at: &str) -> &'static GameDef {
+    let at = crate::deploy::Names::new(dir).fit(Path::new(at)).to_string_lossy().to_string();
+    let under = |p: &str| if at.is_empty() { p.to_string() } else { format!("{at}/{p}") };
+    let mut n = d.clone();
+    n.mods = under("mods");
+    match at.split('/').next().filter(|t| !t.is_empty()) {
+        // The first mods took the place of the game's files.
+        None => n.roots.extend(["data".into(), "mods".into()]),
+        Some(top) => {
+            n.roots.push(top.into());
+            n.beside.extend(["data/", "mods/"].map(|k| (k.into(), at.clone())));
+        }
+    }
+    if let Some((top, _)) = at.split_once('/') {
+        n.beside.insert("media/".into(), top.into());
+    }
+    n.markers.extend(["mod-meta.yaml", "mod-image.png"].iter().chain(&DRAGON).map(|h| Marker { has: h.to_string(), to: n.mods.clone(), versions: false, all: false, named: false }));
+    // Loaders of .asi mods, and ReShade.
+    for dll in ["dinput8.dll", "version.dll", "winmm.dll", "dxgi.dll"] {
+        n.beside.insert(dll.into(), at.clone());
+        n.dlls.push(under(dll));
+    }
+    n.beside.insert("*.asi".into(), at.clone());
+    keep(dir, n)
 }
 
 /// The folder of an Unreal game's own files, beside "Engine".
@@ -527,7 +571,7 @@ mod tests {
         // These are on no store.
         let free = ["Daggerfall Unity", "Voices of the Void", "Zoo Tycoon 2"];
         // Some are on Thunderstore and not on the Nexus.
-        assert!(g.iter().all(|g| (!g.steam.is_empty() || free.contains(&g.name.as_str())) && (g.nexus.is_some() || g.unreal || !g.packages.is_empty())));
+        assert!(g.iter().all(|g| (!g.steam.is_empty() || free.contains(&g.name.as_str())) && (g.nexus.is_some() || g.unreal || g.tmod || !g.packages.is_empty())));
         let mut ids: Vec<u32> = g.iter().flat_map(|g| g.steam.clone()).collect();
         let n = ids.len();
         ids.sort();

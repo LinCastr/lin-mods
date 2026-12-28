@@ -75,6 +75,14 @@
 - Cyberpunk 2077: mods made for REDmod go whole to `mods/`, sounds included. Before, one that came without that folder lost
   everything but its archive. "Play" has REDmod prepare them when they change, and the app says when the free DLC or the launch
   option `-modded` is missing. Tried with a program that stands for REDmod, not in the game itself.
+- The Yakuza series: 16 more games, from Yakuza 3 to Kiwami 3, with Judgment, Lost Judgment and Infinite Wealth. "Play" runs Shin Ryu Mod
+  Manager, which the app downloads, when the mods or their order changed, and puts its loader in the game. Tried with the real manager
+  and made-up mods, not in the games themselves.
+- tModLoader (Terraria): the mods that Steam keeps from the Workshop have a switch in the list of mods, and `linmods workshop <game> <mod> on|off`.
+  One goes on with what it needs, and off with what needs it, and each profile has its own list. Tried with
+  tModLoader's own server, which loaded Calamity and an addon from it, and not in the game itself.
+- Geometry Dash: the mods of Geode for the version of the game that is installed, with what each one needs and the loader. Not tried in
+  the game.
 - The games that Heroic 3.0 installs from Zoom, Humble and itch.io. Not tried with the real Heroic 3.0.
 - The Order and Conflicts tabs, and `linmods conflicts`, also show the conflicts inside `.bsa` and `.ba2`, and inside the `.pak` and
   `.utoc` of the Unreal Engine, with the reason why one wins.
@@ -178,8 +186,8 @@
 - ELDEN RING, experimental: "Play" starts the game with me3, which the app downloads when you ask, instead of ModEngine 2 and
   Elden Mod Loader. When several mods change the tables (`regulation.bin`), the texts or the events, the app makes files
   with the changes of all of them, and says which values two mods change. Tables made for an older version of the game are
-  brought to yours with only what the mod changed. The game with mods has a save of its own. Tried only up to
-  the title screen: tell us if something is wrong.
+  brought to yours with only what the mod changed. The game with mods has a save of its own. Tried with two
+  small mods up to the first room, and not with joined events: tell us if something is wrong.
 - ELDEN RING NIGHTREIGN, in the same way. Not tried in the game itself.
 - "Include dependencies", next to the button of each mod of the Nexus in Browse: downloads what its page says that it
   needs too, and what those need. It is off, and can't be marked when the page lists nothing that you don't have. The

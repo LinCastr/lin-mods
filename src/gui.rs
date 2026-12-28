@@ -129,7 +129,7 @@ fn status_of(g: &Game) -> (String, bool, String, bool) {
     if crate::darktide::missing(g) {
         return (tr!("The game starts without its mods until you open it with \"Play\": its updates turn them off.", "O jogo abre sem os mods até você abrir pelo \"Jogar\": as atualizações dele desligam os mods."), true, String::new(), false);
     }
-    if crate::mistria::waiting(g) {
+    if crate::mistria::waiting(g) || crate::shinryu::waiting(g) {
         return (tr!("The mods go into the game when you press \"Play\".", "Os mods entram no jogo quando você clica em \"Jogar\"."), false, String::new(), false);
     }
     if crate::me3::missing(g) {

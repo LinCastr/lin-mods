@@ -1,6 +1,7 @@
 //! Sites that give their whole list at once and need no key: CKAN's (Kerbal Space Program), ficsit.app (Satisfactory),
-//! the modlinks of Hollow Knight and BeatMods (Beat Saber), which has a list for each version of the game. In the records their mods are pages of a domain of their own, as GameBanana's
-//! are. They go by names, and the records by numbers: here a number is made of the name.
+//! the modlinks of Hollow Knight, and BeatMods (Beat Saber) and Geode (Geometry Dash), which have a list for each version
+//! of the game. In the records their mods are pages of a domain of their own, as GameBanana's are. They go by names, and
+//! the records by numbers: here a number is made of the name.
 
 use crate::browse::{Listing, Sort};
 use crate::deps::{Missing, Needed};
@@ -29,20 +30,44 @@ pub enum Site {
     Modlinks,
     /// beatmods.com.
     Beatmods,
+    /// geode-sdk.org.
+    Geode,
 }
 
 /// What every mod of Hollow Knight needs, which isn't in the list.
 const API: &str = "Modding API";
 /// The loader of Beat Saber's mods, in the list of BeatMods.
 const BSIPA: &str = "BSIPA";
+/// The loader of Geometry Dash's mods, which isn't in the list.
+const GEODE: &str = "Geode";
+/// When the program of each version of Geometry Dash was built: the version isn't written in it.
+const GEOMETRY_DASH: [(u32, &str); 15] = [
+    (1702921605, "2.200"),
+    (1704582672, "2.201"),
+    (1704601266, "2.202"),
+    (1704948277, "2.203"),
+    (1705041028, "2.204"),
+    (1717243515, "2.206"),
+    (1731098609, "2.207"),
+    (1731117052, "2.2071"),
+    (1731130219, "2.2072"),
+    (1731156923, "2.2073"),
+    (1731376950, "2.2074"),
+    (1768823161, "2.208"),
+    (1768959392, "2.2081"),
+    (1791899187, "2.209"),
+    (1792203143, "2.2091"),
+];
+/// A version that came after these: the one of the newest loader.
+const NEWEST: &str = "newest";
 /// How many versions of each mod are kept: enough for games that stayed in an old one.
 const MOST: usize = 25;
 /// Bigger than any of the lists.
 const LIMIT: u64 = 512 << 20;
 
 impl Site {
-    fn all() -> [Site; 4] {
-        [Site::Ckan, Site::Ficsit, Site::Modlinks, Site::Beatmods]
+    fn all() -> [Site; 5] {
+        [Site::Ckan, Site::Ficsit, Site::Modlinks, Site::Beatmods, Site::Geode]
     }
 
     pub fn domain(self) -> &'static str {
@@ -51,6 +76,7 @@ impl Site {
             Site::Ficsit => "ficsit",
             Site::Modlinks => "modlinks",
             Site::Beatmods => "beatmods",
+            Site::Geode => "geode",
         }
     }
 
@@ -60,6 +86,7 @@ impl Site {
             Site::Ficsit => "ficsit.app",
             Site::Modlinks => "Modlinks",
             Site::Beatmods => "BeatMods",
+            Site::Geode => "Geode",
         }
     }
 
@@ -70,6 +97,7 @@ impl Site {
             Site::Ficsit => ", ficsit.app",
             Site::Modlinks => ", Modlinks",
             Site::Beatmods => ", BeatMods",
+            Site::Geode => ", Geode",
         }
     }
 
@@ -79,6 +107,7 @@ impl Site {
             Site::Ficsit => "https://ficsit.app",
             Site::Modlinks => "https://github.com/hk-modding/modlinks",
             Site::Beatmods => "https://beatmods.com",
+            Site::Geode => "https://geode-sdk.org",
         }
     }
 }
@@ -139,6 +168,9 @@ struct Release {
     linux: Option<bool>,
     /// CKAN: where each part of the archive goes.
     install: Value,
+    /// Geode: `needs` and `conflicts` were asked for (see `complete`).
+    #[serde(default)]
+    asked: bool,
 }
 
 impl Entry {
@@ -185,15 +217,20 @@ fn ask(site: Site, key: &str) -> Result<Vec<Entry>> {
             let version = key.split_once('-').map(|(_, v)| format!("&gameVersion={v}")).unwrap_or_default();
             Ok(beatmods(&serde_json::from_slice(&bytes(&format!("{base}/api/mods?gameName=BeatSaber&status=verified{version}"))?)?, &base))
         }
+        Site::Geode => geode(key.split_once('-').map(|(_, v)| v)),
     }
 }
 
 type Lists = HashMap<String, Arc<Vec<Entry>>>;
 static LISTS: Mutex<Option<Lists>> = Mutex::new(None);
 
-/// The name of the list for this game: BeatMods has one for each version of it.
+/// The name of the list for this game: BeatMods and Geode have one for each version of it.
 fn key(g: &Game, site: Site) -> String {
-    let version = if site == Site::Beatmods { beat_saber(g) } else { None };
+    let version = match site {
+        Site::Beatmods => beat_saber(g),
+        Site::Geode => geometry_dash(g).map(String::from),
+        _ => None,
+    };
     version.map_or(site.domain().to_string(), |v| format!("{}-{v}", site.domain()))
 }
 
@@ -206,6 +243,15 @@ fn beat_saber(g: &Game) -> Option<String> {
     let start = after.iter().take(256).position(u8::is_ascii_digit)?;
     let text: String = after[start..].iter().take(16).take_while(|b| b.is_ascii_digit() || **b == b'.').map(|b| *b as char).collect();
     (text.split('.').count() == 3 && !text.ends_with('.')).then_some(text)
+}
+
+/// `None`: one that Geode was never made for.
+fn geometry_dash(g: &Game) -> Option<&'static str> {
+    let Some(pe) = crate::pe::Pe::open(&g.dir().join("GeometryDash.exe")) else { return Some(NEWEST) };
+    match GEOMETRY_DASH.iter().rev().find(|(t, _)| *t <= pe.built)? {
+        (t, _) if *t < pe.built && *t == GEOMETRY_DASH[GEOMETRY_DASH.len() - 1].0 => Some(NEWEST),
+        (_, v) => Some(v),
+    }
 }
 
 fn file_of(key: &str) -> PathBuf {
@@ -241,17 +287,21 @@ fn list(g: &Game, site: Site) -> Result<Arc<Vec<Entry>>> {
         return Ok(l);
     }
     let asked = ask(site, key);
-    if site == Site::Beatmods && asked.as_ref().is_ok_and(Vec::is_empty) {
+    if matches!(site, Site::Beatmods | Site::Geode) && asked.as_ref().is_ok_and(Vec::is_empty) {
         bail!("{}", tr!("{} has no mods for this version of the game yet", "o {} ainda não tem mods para esta versão do jogo", site.label()));
     }
     match asked.and_then(|l| if l.is_empty() { bail!("the list is empty") } else { Ok(l) }) {
-        Ok(l) => {
-            fs::create_dir_all(crate::meta::cache_root())?;
-            let tmp = at.with_extension("part");
-            fs::write(&tmp, serde_json::to_string(&l)?)?;
-            fs::rename(&tmp, &at)?;
+        Ok(mut l) => {
+            // What was asked about a version of a mod is still true.
+            let old = known(key).unwrap_or_default();
+            let old: HashMap<&str, &Release> = old.iter().filter_map(|e| Some((e.key.as_str(), e.releases.first().filter(|r| r.asked)?))).collect();
+            for e in l.iter_mut() {
+                if let Some(o) = old.get(e.key.as_str()).filter(|o| e.releases.first().is_some_and(|r| r.version == o.version)) {
+                    e.releases[0] = Release { needs: o.needs.clone(), conflicts: o.conflicts.clone(), asked: true, ..e.releases[0].clone() };
+                }
+            }
             let l = Arc::new(l);
-            LISTS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default().insert(key.clone(), l.clone());
+            keep(key, &l)?;
             Ok(l)
         }
         Err(e) => {
@@ -260,6 +310,71 @@ fn list(g: &Game, site: Site) -> Result<Arc<Vec<Entry>>> {
             known(key).map_or_else(|| Err(e.context(tr!("couldn't reach {}", "falha ao falar com {}", site.label()))), Ok)
         }
     }
+}
+
+fn keep(key: &str, l: &Arc<Vec<Entry>>) -> Result<()> {
+    let at = file_of(key);
+    fs::create_dir_all(crate::meta::cache_root())?;
+    let tmp = at.with_extension("part");
+    fs::write(&tmp, serde_json::to_string(&**l)?)?;
+    fs::rename(&tmp, &at)?;
+    LISTS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default().insert(key.into(), l.clone());
+    Ok(())
+}
+
+/// The list with what these mods need, and what those need too. Geode only says it in the page of each version, which is
+/// asked for here, once.
+fn complete(g: &Game, site: Site, ids: &[u64]) -> Result<Arc<Vec<Entry>>> {
+    let mut l = list(g, site)?;
+    if site != Site::Geode {
+        return Ok(l);
+    }
+    let base = address("https://api.geode-sdk.org", "");
+    let mut seen = HashSet::from([number(GEODE)]);
+    let mut wave: Vec<u64> = ids.to_vec();
+    let mut new = false;
+    loop {
+        wave.retain(|id| seen.insert(*id));
+        let these: Vec<usize> = (0..l.len()).filter(|i| wave.contains(&l[*i].id()) && !l[*i].releases.is_empty()).collect();
+        if these.is_empty() {
+            break;
+        }
+        let ask: Vec<(usize, String)> = these.iter().filter(|i| !l[**i].releases[0].asked).map(|i| (*i, format!("{base}/v1/mods/{}/versions/{}", l[*i].key, l[*i].releases[0].version))).collect();
+        for ((i, url), answer) in ask.iter().zip(at_once(&ask, |(_, url)| bytes(url).and_then(|b| Ok(serde_json::from_slice::<Value>(&b)?)))) {
+            match answer {
+                Ok(v) => {
+                    let r = &mut Arc::make_mut(&mut l)[*i].releases[0];
+                    (r.needs, r.conflicts) = geode_needs(&v["payload"]);
+                    r.asked = true;
+                    new = true;
+                }
+                Err(e) => crate::log::line(&format!("{url}: {e:#}")),
+            }
+        }
+        wave = these.iter().flat_map(|i| &l[*i].releases[0].needs).flatten().map(|n| number(n)).collect();
+    }
+    if new {
+        let key = key(g, site);
+        // It isn't a newer list because of this.
+        let date = fs::metadata(file_of(&key)).and_then(|m| m.modified());
+        keep(&key, &l)?;
+        if let Ok(d) = date {
+            let _ = fs::File::options().write(true).open(file_of(&key)).and_then(|f| f.set_modified(d));
+        }
+    }
+    Ok(l)
+}
+
+/// A few questions at a time, the answers in the same order.
+fn at_once<T: Sync, R: Send>(all: &[T], ask: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let mut out = Vec::new();
+    for some in all.chunks(6) {
+        std::thread::scope(|s| {
+            let asked: Vec<_> = some.iter().map(|t| s.spawn(|| ask(t))).collect();
+            out.extend(asked.into_iter().filter_map(|a| a.join().ok()));
+        });
+    }
+    out
 }
 
 /// The content of each file of a .tar, with its name.
@@ -339,6 +454,7 @@ fn ckan(from: impl Read) -> Result<Vec<Entry>> {
             game: (exact.clone().or(one("ksp_version_min")), exact.or(one("ksp_version_max"))),
             linux: None,
             install: v["install"].clone(),
+            asked: false,
         };
         all.entry(key.into()).or_default().push((v, release));
     })?;
@@ -443,6 +559,71 @@ fn beatmods(v: &Value, base: &str) -> Vec<Entry> {
         })
     };
     mods.iter().filter_map(one).filter(|e| !e.key.is_empty()).collect()
+}
+
+/// The mods for a version of Geometry Dash on Windows, and the loader that they need.
+fn geode(version: Option<&str>) -> Result<Vec<Entry>> {
+    const PAGE: usize = 100;
+    let Some(version) = version else { return Ok(Vec::new()) };
+    let base = address("https://api.geode-sdk.org", "");
+    let get = |url: String| -> Result<Value> { Ok(serde_json::from_slice::<Value>(&bytes(&url)?)?["payload"].take()) };
+    let of_game = if version == NEWEST { String::new() } else { format!("&gd={version}") };
+    let loader = get(format!("{base}/v1/loader/versions/latest?platform=win{of_game}"))?;
+    let version = loader["gd"]["win"].as_str().context("gd")?;
+    let page = |n: &usize| get(format!("{base}/v1/mods?per_page={PAGE}&platforms=win&gd={version}&sort=downloads&page={n}"));
+    let first = page(&1)?;
+    let rest: Vec<usize> = (2..=(first["count"].as_u64().unwrap_or(0) as usize).div_ceil(PAGE)).collect();
+    let mut pages = vec![first];
+    for p in at_once(&rest, page) {
+        pages.push(p?);
+    }
+    let text = |v: &Value| v.as_str().unwrap_or_default().trim().to_string();
+    let win = &loader["downloads"]["win"];
+    let mut out = vec![Entry {
+        key: GEODE.into(),
+        name: GEODE.into(),
+        author: "Geode Team".into(),
+        summary: "Every mod needs it.".into(),
+        page: Site::Geode.home().into(),
+        releases: vec![Release { version: text(&loader["version"]), date: crate::browse::unix_time(&text(&loader["created_at"])), url: text(&win["url"]), sha256: win["hash"].as_str().map(String::from), ..Default::default() }],
+        ..Default::default()
+    }];
+    let one = |m: &Value| {
+        let (key, new) = (text(&m["id"]), &m["versions"][0]);
+        if !crate::install::is_plain_name(&key) || !crate::install::is_plain_name(new["version"].as_str()?) || key == GEODE {
+            return None;
+        }
+        let owners = m["developers"].as_array().into_iter().flatten().filter(|d| d["is_owner"] == true).map(|d| text(&d["display_name"]));
+        Some(Entry {
+            name: text(&new["name"]),
+            author: owners.collect::<Vec<_>>().join(", "),
+            summary: text(&new["description"]),
+            page: format!("https://geode-sdk.org/mods/{key}"),
+            icon: Some(format!("{base}/v1/mods/{key}/logo")),
+            downloads: m["download_count"].as_u64().unwrap_or(0),
+            releases: vec![Release {
+                version: text(&new["version"]),
+                date: crate::browse::unix_time(&text(&new["created_at"])),
+                url: text(&new["download_link"]),
+                sha256: new["hash"].as_str().map(String::from),
+                needs: vec![vec![GEODE.into()]],
+                ..Default::default()
+            }],
+            key,
+        })
+    };
+    out.extend(pages.iter().filter_map(|p| p["data"].as_array()).flatten().filter_map(one));
+    Ok(out)
+}
+
+/// What a version of a mod needs, and what it doesn't work with.
+fn geode_needs(v: &Value) -> (Vec<Vec<String>>, Vec<String>) {
+    let of = |list: &str, kinds: &[&str]| {
+        let kind = |d: &Value| d["importance"].as_str().is_some_and(|i| kinds.contains(&i));
+        v[list].as_array().into_iter().flatten().filter(|d| kind(d)).filter_map(|d| Some(d["mod_id"].as_str()?.to_string())).collect::<Vec<_>>()
+    };
+    let needs = std::iter::once(GEODE.to_string()).chain(of("dependencies", &["required"])).map(|n| vec![n]).collect();
+    (needs, of("incompatibilities", &["breaking", "conflicting"]))
 }
 
 fn modlinks(mods: &str, api: &str) -> Result<Vec<Entry>> {
@@ -628,7 +809,11 @@ pub fn download(domain: &str, id: u64, file_id: u64) -> Result<crate::gamebanana
     let kind = [".tar.gz", ".7z", ".rar"].into_iter().find(|k| end.ends_with(k)).unwrap_or(".zip");
     let plain: String = format!("{}-{}", e.key, r.version).chars().map(|c| if c.is_ascii_alphanumeric() || " -_.".contains(c) { c } else { '_' }).collect();
     // One that is a single file keeps its name.
-    let file_name = if end.ends_with(".dll") && crate::install::is_plain_name(last) { last.to_string() } else { format!("{plain}{kind}") };
+    let file_name = match site {
+        Site::Geode if e.key != GEODE => format!("{}.geode", e.key),
+        _ if end.ends_with(".dll") && crate::install::is_plain_name(last) => last.to_string(),
+        _ => format!("{plain}{kind}"),
+    };
     Ok(crate::gamebanana::Download { mod_name: e.name.clone(), file_name, size: r.size, md5: r.md5.clone(), sha256: r.sha256.clone(), url: r.url.clone(), version: Some(r.version.clone()) })
 }
 
@@ -651,12 +836,15 @@ impl Here {
         if site == Site::Beatmods && g.dir().join("Beat Saber_Data/Managed/IPA.Loader.dll").is_file() {
             ids.insert(number(BSIPA));
         }
+        if site == Site::Geode && g.dir().join("Geode.dll").is_file() {
+            ids.insert(number(GEODE));
+        }
         Here { ids, folders }
     }
 
     fn has(&self, l: &[Entry], key: &str) -> bool {
         let k = key.to_lowercase();
-        let there = |f: &String| *f == k || f.strip_prefix(&k).is_some_and(|r| r.ends_with(".dll") && r.starts_with(['.', '-', '_']));
+        let there = |f: &String| *f == k || f.strip_prefix(&k).is_some_and(|r| (r.ends_with(".dll") || r == ".geode") && r.starts_with(['.', '-', '_']));
         self.ids.contains(&number(key)) || self.folders.iter().any(there) || l.iter().any(|e| self.ids.contains(&e.id()) && e.releases.first().is_some_and(|r| r.provides.iter().any(|p| p.eq_ignore_ascii_case(key))))
     }
 }
@@ -672,7 +860,7 @@ fn provider<'a>(l: &'a [Entry], about: &Of, names: &[String]) -> Option<&'a Entr
 /// Everything that these need and isn't here, what the needed ones need too: the first ones first.
 pub fn all_needed(g: &Game, domain: &str, ids: &[u64]) -> Result<Needed> {
     let site = site(domain).context("no catalog")?;
-    let l = list(g, site)?;
+    let l = complete(g, site, ids)?;
     Ok(needed(&l, &about(g), &Here::new(g, site), ids))
 }
 
@@ -703,7 +891,8 @@ pub fn missing(g: &Game) -> Result<HashMap<String, Vec<Missing>>> {
     if mine.is_empty() {
         return Ok(HashMap::new());
     }
-    let (l, about, here) = (list(g, site)?, about(g), Here::new(g, site));
+    let ids: Vec<u64> = mine.iter().map(|(_, id)| *id).collect();
+    let (l, about, here) = (complete(g, site, &ids)?, about(g), Here::new(g, site));
     let of = |id: u64| {
         let lines = find(&l, id).and_then(|e| about.best(e)).map(|r| r.needs.clone()).unwrap_or_default();
         let absent = lines.into_iter().filter(|names| !names.iter().any(|n| here.has(&l, n)));
@@ -785,6 +974,8 @@ pub fn plan(g: &Game, s: &NexusSource, root: &Path) -> Result<Option<Vec<(PathBu
         Site::Modlinks if e.key == API => mods.parent().unwrap_or(mods).to_path_buf(),
         // As they go in the game folder.
         Site::Beatmods => return Ok(Some(beat_places(&files.iter().map(|f| (f.clone(), rel(f))).collect::<Vec<_>>()))),
+        // The loader goes beside the game, and a mod is one file.
+        Site::Geode => return Ok(None),
         Site::Ficsit | Site::Modlinks => mods.join(&e.key),
     };
     Ok(Some(files.iter().map(|f| (f.clone(), to.join(rel(f)))).collect()))

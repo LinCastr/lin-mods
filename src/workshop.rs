@@ -1,5 +1,6 @@
-//! The mods that Steam keeps for a game (Steam Workshop), only to look: which ones are there, since when, and whether
-//! there is a newer one that Steam didn't get yet. Subscribing is done on their pages.
+//! The mods that Steam keeps for a game (Steam Workshop), to look: which ones are there, since when, and whether
+//! there is a newer one that Steam didn't get yet. Subscribing is done on their pages. Those of tModLoader can be turned
+//! on and off (see `tmod`).
 
 use crate::games::Game;
 use anyhow::{Context, Result};
@@ -29,6 +30,8 @@ pub struct Item {
     pub made: u64,
     /// There is one that Steam didn't download yet.
     pub old: bool,
+    /// In the games whose list the app writes: its name there, and whether it is on.
+    pub switch: Option<(String, bool)>,
 }
 
 pub fn page(id: u64) -> String {
@@ -41,6 +44,15 @@ fn cache(g: &Game) -> PathBuf {
 
 fn known(g: &Game) -> BTreeMap<u64, Info> {
     fs::read_to_string(cache(g)).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+}
+
+/// Where one is.
+pub fn folder(g: &Game, id: u64) -> Option<PathBuf> {
+    Some(g.dir().parent()?.parent()?.join(format!("workshop/content/{}/{id}", g.steam.appid)))
+}
+
+pub fn ids(g: &Game) -> Vec<u64> {
+    installed(g).into_iter().map(|(id, ..)| id).collect()
 }
 
 /// What Steam wrote about the ones that are in the disk: number, size and date.
@@ -66,9 +78,10 @@ pub fn list(g: &Game) -> Vec<Item> {
         return Vec::new();
     }
     let known = known(g);
+    let on = crate::tmod::enabled(g);
     let item = |(id, size, made): (u64, u64, u64)| {
         let info = known.get(&id).filter(|i| !i.name.is_empty());
-        Item { id, name: info.map_or(id.to_string(), |i| i.name.clone()), size, made, old: made > 0 && info.is_some_and(|i| i.updated > made) }
+        Item { id, name: info.map_or(id.to_string(), |i| i.name.clone()), size, made, old: made > 0 && info.is_some_and(|i| i.updated > made), switch: on.as_ref().and_then(|on| crate::tmod::name_of(g, id).map(|n| (n.clone(), on.contains(&n)))) }
     };
     let mut out: Vec<Item> = here.into_iter().map(item).collect();
     out.sort_by_key(|i| i.name.to_lowercase());
@@ -87,7 +100,7 @@ pub fn is_due(g: &Game) -> bool {
 pub fn learn(g: &Game) -> Result<()> {
     let test = if cfg!(debug_assertions) { std::env::var("LINMODS_WORKSHOP").ok() } else { None };
     let at = test.unwrap_or_else(|| DETAILS.into());
-    let ids: Vec<u64> = installed(g).into_iter().map(|(id, ..)| id).collect();
+    let ids = ids(g);
     let mut out = BTreeMap::new();
     for some in ids.chunks(100) {
         let mut form = vec![("itemcount".to_string(), some.len().to_string())];
@@ -106,4 +119,19 @@ pub fn learn(g: &Game) -> Result<()> {
     let tmp = cache(g).with_extension("part");
     fs::write(&tmp, serde_json::to_string(&out)?)?;
     Ok(fs::rename(&tmp, cache(g))?)
+}
+
+/// What to say after one was turned on or off.
+pub fn said(c: &crate::tmod::Changed, on: bool) -> String {
+    let also = c.also.join(", ");
+    let mut out = match (c.also.is_empty(), on) {
+        (true, true) => tr!("Turned on.", "Ligado."),
+        (true, false) => tr!("Turned off.", "Desligado."),
+        (false, true) => tr!("Turned on, with what it needs: {also}", "Ligado, com o que ele precisa: {also}"),
+        (false, false) => tr!("Turned off, with what needs it: {also}", "Desligado, com o que precisa dele: {also}"),
+    };
+    if !c.missing.is_empty() {
+        out = format!("{out}\n{}", tr!("It needs these, which aren't here: {}", "Ele precisa destes, que não estão aqui: {}", c.missing.join(", ")));
+    }
+    out
 }

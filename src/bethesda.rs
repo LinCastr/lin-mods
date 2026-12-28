@@ -175,6 +175,7 @@ pub fn not_started(g: &Game) -> Option<&'static str> {
 pub fn sync(g: &Game) -> Result<()> {
     crate::mistria::undo(g)?;
     crate::redmod::undo(g)?;
+    crate::shinryu::sync(g)?;
     if crate::reloaded::applies(g) {
         crate::reloaded::sync(g)?;
     }
@@ -183,6 +184,9 @@ pub fn sync(g: &Game) -> Result<()> {
     }
     if crate::paradox::applies(g) {
         return crate::paradox::sync(g);
+    }
+    if crate::tmod::applies(g) {
+        return crate::tmod::sync(g);
     }
     if crate::dragonage::applies(g) {
         return crate::dragonage::sync(g);
@@ -252,7 +256,7 @@ pub fn tidy(g: &Game) {
 
 /// `sync` for who doesn't hold the lock.
 pub fn prepare(g: &Game) -> Result<()> {
-    if !crate::reloaded::applies(g) && kind(g).is_none() && !is_76(g) && !crate::larian::applies(g) && !crate::paradox::applies(g) && !crate::dragonage::applies(g) && !crate::patches::applies(g) && !crate::folders::applies(g) && !crate::rimworld::applies(g) && !crate::hades::applies(g) && !crate::me3::is_for(g) {
+    if !crate::reloaded::applies(g) && kind(g).is_none() && !is_76(g) && !crate::larian::applies(g) && !crate::paradox::applies(g) && !crate::tmod::applies(g) && !crate::dragonage::applies(g) && !crate::patches::applies(g) && !crate::folders::applies(g) && !crate::rimworld::applies(g) && !crate::hades::applies(g) && !crate::me3::is_for(g) {
         return Ok(());
     }
     let _lock = records::lock(g.steam.appid)?;

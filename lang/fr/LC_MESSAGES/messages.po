@@ -2885,3 +2885,21 @@ msgstr "Télécharger {name} ?"
 
 msgid "it has to be the address of a file of this game on the Nexus, with \"file_id=\""
 msgstr "ce doit être l'adresse d'un fichier de ce jeu sur Nexus, avec \"file_id=\""
+
+msgid "only the mods of tModLoader are turned on and off here: in the other games it is in the game itself"
+msgstr "seuls les mods de tModLoader s'activent et se désactivent ici : pour les autres jeux, c'est dans le jeu lui-même"
+
+msgid "Turned on."
+msgstr "Activé."
+
+msgid "Turned off."
+msgstr "Désactivé."
+
+msgid "Turned on, with what it needs: {also}"
+msgstr "Activé, avec ce dont il a besoin : {also}"
+
+msgid "Turned off, with what needs it: {also}"
+msgstr "Désactivé, avec ce qui en a besoin : {also}"
+
+msgid "It needs these, which aren't here: {}"
+msgstr "Il a besoin de ceux-ci, qui ne sont pas là : {}"

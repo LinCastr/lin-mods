@@ -4967,6 +4967,242 @@ fn beat_saber_mods_are_of_the_version_of_the_game() {
     assert!(!g.join("winhttp.dll").exists() && !g.join("Beat Saber_Data/Managed/IPA.Loader.dll").exists() && g.join("Beat Saber_Data/Managed/Main.dll").is_file());
 }
 
+/// Shin Ryu Mod Manager makes the list of the loader: here it is a script that writes the names of the list it was given.
+#[test]
+fn yakuza_gets_the_list_of_its_mods_on_play() {
+    use std::os::unix::fs::PermissionsExt;
+    let h = Home::new("yakuza");
+    let g = h.game(638970, "Yakuza 0", &["media/Yakuza0.exe", "media/data/"]);
+    let at = g.join("media");
+    let reg = prefix(&h, 638970).join("user.reg");
+    let script = format!("#!/bin/sh\n[ \"$*\" = '--cli --silent' ] || exit 1\nrm -f YakuzaParless.mlo\n[ -e broken ] && {{ echo 'no good mod'; exit 0; }}\necho run >> '{}/runs'\nmkdir -p srmm-logs mods/Parless\n[ -e YakuzaParless.ini ] || echo RebuildMLO=1 > YakuzaParless.ini\ntr -cd 'A-Za-z_' < ModList.ml > YakuzaParless.mlo\n", h.0.display());
+    let files = serve(vec![("/linux".into(), zipped(&[("ShinRyuModManager", script.as_bytes()), ("YakuzaParless.asi", b"asi"), ("version.dll", b"dll")]))]);
+    let asset = |name: &str, at: &str| format!(r#"{{"name":"{name}","browser_download_url":"{files}/{at}"}}"#);
+    let release = format!(r#"{{"assets":[{},{},{}]}}"#, asset("ShinRyuModManager-5.1.1.zip", "no"), asset("ShinRyuModManager-Linux-Slim-5.1.1.zip", "no"), asset("ShinRyuModManager-Linux-5.1.1.zip", "linux"));
+    let github = serve(vec![("/repos/SRMM-Studio/ShinRyuModManager/releases/latest".into(), release.into())]);
+    fs::create_dir_all(h.0.join("bin")).unwrap();
+    let run = |args: &[&str], github: &str| {
+        let o = h.command(args).env("LINMODS_GITHUB", github).output().unwrap();
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    };
+    let play = |appid: &str, dir: &Path| {
+        fs::write(h.0.join("bin/xdg-open"), format!("#!/bin/sh\nmkdir -p '{0}/open'\ncp \"$(command -v sleep)\" '{0}/open/game-sleep'\nexec '{0}/open/game-sleep' 0.3\n", dir.display())).unwrap();
+        fs::set_permissions(h.0.join("bin/xdg-open"), fs::Permissions::from_mode(0o755)).unwrap();
+        run(&["play", appid], &github);
+    };
+    let install = |appid: &str, name: &str, files: &[(&str, &str)]| h.ok(&["install", appid, h.zip(name, files).to_str().unwrap()]);
+    let runs = || fs::read_to_string(h.0.join("runs")).unwrap_or_default().lines().count();
+    let list = at.join("YakuzaParless.mlo");
+
+    play("638970", &g);
+    assert!(!h.0.join(".local/share/linmods/shinryu").exists(), "nothing to do without mods");
+    install("638970", "Big Mod.zip", &[("Big Mod/mod-meta.yaml", "name: Big"), ("Big Mod/hact/a.par", "x"), ("readme.txt", "r")]);
+    install("638970", "Small.zip", &[("chara_arc/x.bin", "x")]);
+    install("638970", "Music.zip", &[("media/data/soundcpk/bgm.cpk", "x")]);
+    assert!(["mods/Big Mod/hact/a.par", "mods/Small/chara_arc/x.bin", "data/soundcpk/bgm.cpk"].iter().all(|f| at.join(f).is_file()));
+    // One that says that all went well and makes nothing.
+    fs::write(at.join("broken"), "").unwrap();
+    play("638970", &g);
+    assert!(!list.exists() && runs() == 0);
+    fs::remove_file(at.join("broken")).unwrap();
+    play("638970", &g);
+    play("638970", &g);
+    assert_eq!((runs(), read(list.clone()).as_str()), (1, "SRMM_MLSmallBigMod"));
+    assert!(at.join("dinput8.dll").is_file() && !at.join("version.dll").exists() && read(at.join("YakuzaParless.ini")) == "RebuildMLO=0\n");
+    assert!(read(reg.clone()).contains("\"dinput8\"=\"native,builtin\""));
+    // Until the next "Play" there is no list, and the one on top wins.
+    h.ok(&["order", "638970", "Big Mod", "1"]);
+    assert!(!list.exists() && at.join("dinput8.dll").is_file());
+    play("638970", &g);
+    assert_eq!((runs(), read(list.clone()).as_str()), (2, "SRMM_MLBigModSmall"));
+    // Without a connection, the one that is here does it.
+    h.ok(&["disable", "638970", "Big Mod"]);
+    run(&["play", "638970"], "http://127.0.0.1:9");
+    assert_eq!((runs(), read(list.clone()).as_str()), (3, "SRMM_MLSmall"));
+    h.ok(&["disable", "638970", "Small"]);
+    for f in ["YakuzaParless.asi", "dinput8.dll", "ModList.ml", "YakuzaParless.mlo", "YakuzaParless.ini", "srmm-logs", "mods/Parless"] {
+        assert!(!at.join(f).exists(), "{f}");
+    }
+    assert!(!read(reg).contains("dinput8") && at.join("Yakuza0.exe").is_file());
+    // What the user had there stays.
+    fs::write(at.join("YakuzaParless.asi"), "mine").unwrap();
+    h.ok(&["enable", "638970", "Small"]);
+    play("638970", &g);
+    h.ok(&["remove", "638970", "Small"]);
+    assert!(read(at.join("YakuzaParless.asi")) == "mine" && !at.join("dinput8.dll").exists());
+
+    // The newer ones have the program two folders in, and the names of the folders end with the engine and the language.
+    let g = h.game(2072450, "LikeADragon8", &["runtime/media/LikeADragon8.exe"]);
+    prefix(&h, 2072450);
+    install("2072450", "Shop.zip", &[("More Items/db.elvis.en/item.bin", "x"), ("More Items/item.bin.json", "x")]);
+    install("2072450", "Packs.zip", &[("mods/Costumes/ui.elvis/a.dds", "x"), ("mods/Costumes Two/chara/b.dds", "x")]);
+    install("2072450", "Debloat.zip", &[("data/moviesd/a.usm", "x")]);
+    install("2072450", "Script.zip", &[("Fix.asi", "x")]);
+    let at = g.join("runtime/media");
+    for f in ["mods/More Items/db.elvis.en/item.bin", "mods/More Items/item.bin.json", "mods/Costumes/ui.elvis/a.dds", "mods/Costumes Two/chara/b.dds", "data/moviesd/a.usm", "Fix.asi"] {
+        assert!(at.join(f).is_file(), "{f}");
+    }
+    play("2072450", &g);
+    assert!(at.join("version.dll").is_file() && !at.join("dinput8.dll").exists() && at.join("YakuzaParless.mlo").is_file());
+}
+
+/// Geode's list is of the version of the game, which only shows in when its program was built.
+#[test]
+fn geometry_dash_gets_its_mods_from_geode() {
+    let h = Home::new("geode");
+    let g = h.game(322170, "Geometry Dash", &["Resources/"]);
+    let built = |at: u32| {
+        let mut exe = vec![0u8; 400];
+        exe[..2].copy_from_slice(b"MZ");
+        exe[60] = 64;
+        exe[64..72].copy_from_slice(b"PE\0\0\x64\x86\0\0");
+        exe[72..76].copy_from_slice(&at.to_le_bytes());
+        exe[88..90].copy_from_slice(&0x20bu16.to_le_bytes());
+        fs::write(g.join("GeometryDash.exe"), exe).unwrap();
+    };
+    built(1768959392);
+    let sha256 = |b: &[u8]| <sha2::Sha256 as sha2::Digest>::digest(b).iter().map(|b| format!("{b:02x}")).collect::<String>();
+    let loader = zipped(&[("XInput1_4.dll", b"MZ"), ("Geode.dll", b"MZ"), ("GeodeUpdater.exe", b"MZ")]);
+    let one = |id: &str, name: &str, v: &str| format!(r#"{{"id":"{id}","download_count":5,"developers":[{{"display_name":"Ann","is_owner":true}},{{"display_name":"Bob","is_owner":false}}],"versions":[{{"name":"{name}","description":"s","version":"{v}","download_link":"BASE/{id}/download","hash":"{}","created_at":"2026-12-01T00:00:00Z"}}]}}"#, sha256(id.as_bytes()));
+    let list = |mods: &[String]| format!(r#"{{"error":"","payload":{{"count":101,"data":[{}]}}}}"#, mods.join(","));
+    let page = |gd: &str, n: u32| format!("/v1/mods?per_page=100&platforms=win&gd={gd}&sort=downloads&page={n}");
+    let of_loader = |gd: &str, v: &str| format!(r#"{{"payload":{{"version":"{v}","gd":{{"win":"{gd}"}},"created_at":"2026-10-15T22:38:29Z","downloads":{{"win":{{"url":"BASE/geode-win.zip","hash":"{}"}}}}}}}}"#, sha256(&loader));
+    let needs = r#"{"payload":{"dependencies":[{"mod_id":"x.nodes","importance":"required"},{"mod_id":"z.other","importance":"recommended"}],"incompatibilities":[{"mod_id":"z.other","importance":"breaking"}]}}"#;
+    let none = r#"{"payload":{"dependencies":[],"incompatibilities":[]}}"#;
+    let site = serve(vec![
+        ("/v1/loader/versions/latest?platform=win&gd=2.2081".into(), of_loader("2.2081", "5.11.2").into()),
+        ("/v1/loader/versions/latest?platform=win".into(), of_loader("2.3", "7.0.0").into()),
+        (page("2.2081", 1), list(&[one("a.menu", "Menu", "1.0.0"), one("x.nodes", "Nodes", "1.0.0")]).into()),
+        (page("2.2081", 2), list(&[one("z.other", "Other", "1.0.0")]).into()),
+        (page("2.3", 1), list(&[one("a.menu", "Menu", "1.1.0"), one("x.nodes", "Nodes", "1.0.0")]).into()),
+        (page("2.3", 2), list(&[]).into()),
+        ("/v1/mods/a.menu/versions/1.0.0".into(), needs.into()),
+        ("/v1/mods/x.nodes/versions/1.0.0".into(), none.into()),
+        ("/v1/mods/z.other/versions/1.0.0".into(), none.into()),
+        ("/geode-win.zip".into(), loader.clone()),
+        ("/a.menu/download".into(), b"a.menu".to_vec()),
+        ("/x.nodes/download".into(), b"x.nodes".to_vec()),
+        ("/z.other/download".into(), b"z.other".to_vec()),
+    ]);
+    let run = |args: &[&str]| {
+        let out = h.command(args).env("LINMODS_CATALOG", &site).output().unwrap();
+        format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr))
+    };
+    let out = run(&["search", "322170", "list", "menu"]);
+    assert!(out.contains("Menu") && out.contains("Ann") && !out.contains("Bob"), "{out}");
+    let out = run(&["list", "install", "322170", "Menu"]);
+    assert_eq!(out.matches("Installed: ").count(), 3, "{out}");
+    let there = ["Geode.dll", "XInput1_4.dll", "geode/mods/a.menu.geode", "geode/mods/x.nodes.geode"];
+    assert!(there.iter().all(|f| g.join(f).is_file()) && !g.join("geode/mods/z.other.geode").exists(), "{out}");
+    let out = run(&["list", "install", "322170", "Other"]);
+    assert!(out.contains("doesn't work with: Menu"), "{out}");
+    let deps = || run(&["deps", "322170"]);
+    assert!(!deps().contains("Nodes"), "{}", deps());
+    h.ok(&["remove", "322170", "Nodes"]);
+    assert!(deps().contains("Nodes"), "{}", deps());
+    // One from the site, by hand.
+    let by_hand = h.0.join("x.nodes.geode");
+    fs::write(&by_hand, "x").unwrap();
+    h.ok(&["install", "322170", by_hand.to_str().unwrap()]);
+    assert!(g.join("geode/mods/x.nodes.geode").is_file() && !deps().contains("Nodes"), "{}", deps());
+    // A version of the game that came after this one of the app.
+    built(1999999999);
+    let out = run(&["updates", "322170"]);
+    assert!(out.contains("Menu  1.0.0 → 1.1.0") && out.contains("Geode  5.11.2 → 7.0.0"), "{out}");
+    built(1500000000);
+    let out = run(&["search", "322170", "list", "menu"]);
+    assert!(out.contains("Geode has no mods for this version of the game yet"), "{out}");
+}
+
+/// A .tmod with what it needs, and another file before, for the place of `Info` to count.
+fn tmod(name: &str, needs: &[&str], squeezed: bool) -> Vec<u8> {
+    let s = |t: &str| [&[t.len() as u8], t.as_bytes()].concat();
+    let mut info = [s("author"), s("Ann"), s("side"), vec![0]].concat();
+    if !needs.is_empty() {
+        info.extend(s("modReferences"));
+        needs.iter().for_each(|n| info.extend(s(n)));
+        info.extend(s(""));
+    }
+    info.extend(s(""));
+    let size = info.len() as u32;
+    if squeezed {
+        let mut e = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::best());
+        std::io::Write::write_all(&mut e, &[info, vec![0; 200]].concat()).unwrap();
+        info = e.finish().unwrap();
+    }
+    let size = if squeezed { size + 200 } else { size };
+    let mut out = [b"TMOD".to_vec(), s("2025.6.3.0"), vec![7; 280], s(name), s("1.0"), 2u32.to_le_bytes().to_vec()].concat();
+    out.extend([s("icon.png"), 3u32.to_le_bytes().to_vec(), 3u32.to_le_bytes().to_vec()].concat());
+    out.extend([s("Info"), size.to_le_bytes().to_vec(), (info.len() as u32).to_le_bytes().to_vec(), b"png".to_vec(), info].concat());
+    out
+}
+
+/// The mods of the Workshop go on and off in tModLoader's own list, one for each profile.
+#[test]
+fn tmodloader_mods_go_on_and_off() {
+    let h = Home::new("tmod");
+    let g = h.game(1281930, "tModLoader", &["tModLoader.dll", "start-tModLoader.sh"]);
+    let shop = g.parent().unwrap().parent().unwrap().join("workshop");
+    let put = |id: u32, version: &str, name: &str, data: Vec<u8>| {
+        let dir = shop.join(format!("content/1281930/{id}/{version}"));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join(format!("{name}.tmod")), data).unwrap();
+    };
+    put(1, "2025.6", "Calamity", tmod("Calamity", &["Music@1.2"], true));
+    put(1, "2022.9", "Calamity", tmod("Calamity", &["Gone"], false));
+    put(2, "2025.10", "Music", tmod("Music", &[], false));
+    put(3, "2025.6", "Extra", tmod("Extra", &["Calamity"], false));
+    put(4, "2025.6", "Lost", tmod("Lost", &["Nowhere"], true));
+    let one = |id: u32| format!("\"{id}\"\n{{\n\"size\" \"2048\"\n\"timeupdated\" \"100\"\n}}\n");
+    fs::write(shop.join("appworkshop_1281930.acf"), format!("\"AppWorkshop\"\n{{\n\"WorkshopItemsInstalled\"\n{{\n{}{}{}{}}}\n}}\n", one(1), one(2), one(3), one(4))).unwrap();
+    let site = serve(vec![("/".into(), r#"{"response":{"publishedfiledetails":[{"publishedfileid":"1","title":"Calamity Mod","time_updated":100}]}}"#.into())]);
+    let run = |args: &[&str]| {
+        let o = h.command(args).env("LINMODS_WORKSHOP", &site).output().unwrap();
+        format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
+    };
+    // Before the game opens for the first time there is nowhere for a mod of the app.
+    let zip = h.0.join("Mine.tmod");
+    fs::write(&zip, tmod("Mine", &[], false)).unwrap();
+    let mine = zip.to_str().unwrap();
+    assert!(h.run(&["install", "1281930", mine]).1.contains("open tModLoader once"));
+    let user = h.0.join(".local/share/Terraria/tModLoader");
+    fs::create_dir_all(&user).unwrap();
+    let at = user.join("Mods/enabled.json");
+    let list = || serde_json::from_str::<Vec<String>>(&fs::read_to_string(&at).unwrap()).unwrap().join(" ");
+
+    assert!(run(&["workshop", "1281930"]).contains("off  Calamity Mod  https://"));
+    let out = run(&["workshop", "1281930", "calamity mod", "on"]);
+    assert!(out.contains("with what it needs: Music") && list() == "Calamity Music", "{out}");
+    assert!(run(&["workshop", "1281930"]).contains("on   Calamity Mod"));
+    let out = run(&["workshop", "1281930", "4", "on"]);
+    assert!(out.contains("aren't here: Nowhere"), "{out}");
+    run(&["workshop", "1281930", "Extra", "on"]);
+    let out = run(&["workshop", "1281930", "Music", "off"]);
+    assert!(out.contains("Calamity") && out.contains("Extra") && list() == "Lost", "{out}");
+    run(&["workshop", "1281930", "Lost", "off"]);
+    run(&["workshop", "1281930", "Calamity", "on"]);
+
+    // The ones that the app installs go in the same list, and what is chosen in the game stays.
+    h.ok(&["install", "1281930", mine]);
+    assert!(user.join("Mods/Mine.tmod").is_file() && list() == "Calamity Mine Music");
+    fs::write(&at, r#"["Music"]"#).unwrap();
+    h.ok(&["disable", "1281930", "Mine"]);
+    h.ok(&["enable", "1281930", "Mine"]);
+    assert_eq!(list(), "Mine Music");
+    // A list for each profile.
+    h.ok(&["profiles", "1281930", "new", "--empty", "Vanilla"]);
+    assert_eq!(list(), "");
+    run(&["workshop", "1281930", "Extra", "on"]);
+    assert_eq!(list(), "Calamity Extra Music");
+    h.ok(&["profiles", "1281930", "use", "Default"]);
+    assert!(list() == "Mine Music" && user.join("Mods/Mine.tmod").is_file());
+    h.ok(&["profiles", "1281930", "use", "Vanilla"]);
+    assert!(list() == "Calamity Extra Music" && !user.join("Mods/Mine.tmod").exists());
+    h.ok(&["profiles", "1281930", "use", "Default"]);
+    h.ok(&["remove", "1281930", "Mine"]);
+    assert_eq!(list(), "Music");
+}
+
 #[test]
 fn more_games_know_where_their_mods_go() {
     let h = Home::new("more-games");

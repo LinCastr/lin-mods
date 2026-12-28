@@ -89,10 +89,14 @@ fn run(g: &Game, program: &Path, args: &[&str]) -> Result<()> {
     if crate::proton::running(&g.steam) {
         bail!("{}", tr!("close {} first", "feche {} antes", g.steam.name));
     }
-    let log = dir().join("last.log");
-    let out = fs::File::create(&log)?;
     // It waits for a key at the end without that variable.
-    let mut child = Command::new(program).args(args).current_dir(g.dir()).env("EXIT_ON_COMPLETE", "true").stdin(Stdio::null()).stdout(out.try_clone()?).stderr(out).spawn()?;
+    call(NAME, program, args, g.dir(), &[("EXIT_ON_COMPLETE", "true".into())], &dir().join("last.log")).map(|_| ())
+}
+
+/// Runs a program for Linux until its end, five minutes at most. Returns the last line that it wrote.
+pub fn call(name: &str, program: &Path, args: &[&str], at: &Path, env: &[(&str, PathBuf)], log: &Path) -> Result<String> {
+    let out = fs::File::create(log)?;
+    let mut child = Command::new(program).args(args).current_dir(at).envs(env.iter().map(|(k, v)| (k, v))).stdin(Stdio::null()).stdout(out.try_clone()?).stderr(out).spawn()?;
     let start = Instant::now();
     let done = loop {
         if let Some(s) = child.try_wait()? {
@@ -105,12 +109,12 @@ fn run(g: &Game, program: &Path, args: &[&str]) -> Result<()> {
         }
         std::thread::sleep(Duration::from_millis(100));
     };
+    let text = String::from_utf8_lossy(&fs::read(log)?).to_string();
+    let last = text.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or_default().to_string();
     if !done {
-        let text = String::from_utf8_lossy(&fs::read(&log)?).to_string();
-        let last = text.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or_default().to_string();
-        bail!("{NAME}: {last}");
+        bail!("{name}: {last}");
     }
-    Ok(())
+    Ok(last)
 }
 
 /// Puts the mods in the game, when something changed since the last time. It can take a while.

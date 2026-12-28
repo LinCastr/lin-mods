@@ -2550,23 +2550,150 @@ mods = "Mods"
 roots = ["Mods"]
 markers = [{ has = "Definition.json", to = "Mods" }, { has = "Definitions.json", to = "Mods" }, { has = "Info.json", to = "Mods" }]
 
+# Its mods are in the Workshop, and the list of the ones that are on is in the player's folder (see src/tmod.rs).
+[[game]]
+name = "tModLoader"
+steam = [1281930]
+loader = "files"
+tmod = true
+user = "~/.local/share/Terraria/tModLoader"
+mods = ".linmods-user/Mods"
+loose = { tmod = ".linmods-user/Mods" }
+saves = ["~/.local/share/Terraria/tModLoader/Players", "~/.local/share/Terraria/tModLoader/Worlds"]
+settings = ["~/.local/share/Terraria/tModLoader/ModConfigs"]
+
+[[game]]
+name = "Geometry Dash"
+steam = [322170]
+loader = "files"
+nexus = "geometrydash"
+catalog = "geode"
+mods = "geode/mods"
+loose = { geode = "geode/mods" }
+beside = { "Geode.dll" = "" }
+dlls = ["XInput1_4.dll"]
+needs = [
+    { name = "Geode", mods = "*.geode", has = ["Geode.dll"], page = "https://geode-sdk.org/install" },
+]
+
 [[game]]
 name = "Yakuza 0"
 steam = [638970]
 loader = "files"
 nexus = "yakuza0"
-mods = "media/mods"
-roots = ["media"]
-# Folders of the game's own data: one mod each, for Shin Ryu Mod Manager.
-markers = [
-    { has = "mod-meta.yaml", to = "media/mods" }, { has = "2dpar", to = "media/mods" }, { has = "hact", to = "media/mods" }, { has = "chara", to = "media/mods" },
-    { has = "motion_w64", to = "media/mods" }, { has = "scenario", to = "media/mods" }, { has = "fontpar", to = "media/mods" }, { has = "stage", to = "media/mods" }, { has = "bootpar", to = "media/mods" },
-]
-beside = { "dxgi.dll" = "media", "*.asi" = "media" }
-dlls = ["media/dxgi.dll", "media/winmm.dll", "media/dinput8.dll"]
-needs = [
-    { name = "Shin Ryu Mod Manager", mods = "media/mods/", has = ["media/ShinRyuModManager.exe", "media/RyuModManager.exe"], page = "https://github.com/SRMM-Studio/ShinRyuModManager/releases" },
-]
+srmm = "media"
+
+[[game]]
+name = "Yakuza 0 Director's Cut"
+steam = [2988580]
+loader = "files"
+nexus = "yakuza0directorscut"
+srmm = "runtime/media"
+
+[[game]]
+name = "Yakuza Kiwami (Legacy)"
+steam = [834530]
+loader = "files"
+nexus = "yakuzakiwami"
+srmm = "media"
+
+[[game]]
+name = "Yakuza Kiwami"
+steam = [3717330]
+loader = "files"
+nexus = "yakuzakiwami2025"
+srmm = "runtime/media"
+
+[[game]]
+name = "Yakuza Kiwami 2 (Legacy)"
+steam = [927380]
+loader = "files"
+nexus = "yakuzakiwami2"
+srmm = ""
+
+[[game]]
+name = "Yakuza Kiwami 2"
+steam = [3717340]
+loader = "files"
+nexus = "yakuzakiwami22025"
+srmm = "runtime/media"
+
+[[game]]
+name = "Yakuza 3 Remastered"
+steam = [1088710]
+loader = "files"
+nexus = "yakuza3remastered"
+srmm = ""
+
+[[game]]
+name = "Yakuza 4 Remastered"
+steam = [1105500]
+loader = "files"
+nexus = "yakuza4remastered"
+srmm = ""
+
+[[game]]
+name = "Yakuza 5 Remastered"
+steam = [1105510]
+loader = "files"
+nexus = "yakuza5remastered"
+srmm = "main"
+
+[[game]]
+name = "Yakuza 6: The Song of Life"
+steam = [1388590]
+loader = "files"
+nexus = "yakuza6"
+srmm = ""
+
+[[game]]
+name = "Yakuza: Like a Dragon"
+steam = [1235140]
+loader = "files"
+nexus = "yakuzalikeadragon"
+srmm = "runtime/media"
+
+[[game]]
+name = "Judgment"
+steam = [2058180]
+loader = "files"
+nexus = "judgment"
+srmm = "runtime/media"
+
+[[game]]
+name = "Lost Judgment"
+steam = [2058190]
+loader = "files"
+nexus = "lostjudgment"
+srmm = "runtime/media"
+
+[[game]]
+name = "Like a Dragon Gaiden: The Man Who Erased His Name"
+steam = [2375550]
+loader = "files"
+nexus = "likeadragongaiden"
+srmm = "runtime/media"
+
+[[game]]
+name = "Like a Dragon: Infinite Wealth"
+steam = [2072450]
+loader = "files"
+nexus = "likeadragoninfinitewealth"
+srmm = "runtime/media"
+
+[[game]]
+name = "Like a Dragon: Pirate Yakuza in Hawaii"
+steam = [3061810]
+loader = "files"
+nexus = "likeadragonpirateyakuzainhawaii"
+srmm = "runtime/media"
+
+[[game]]
+name = "Yakuza Kiwami 3 & Dark Ties"
+steam = [3937550]
+loader = "files"
+nexus = "yakuzakiwami3"
+srmm = "runtime/media"
 
 [[game]]
 name = "Need for Speed Heat"

@@ -84,6 +84,7 @@ mod repak;
 mod reshade;
 mod rimworld;
 mod sets;
+mod shinryu;
 mod shortcuts;
 mod start;
 mod steam;
@@ -91,6 +92,7 @@ mod sums;
 mod texts;
 mod theme;
 mod thunderstore;
+mod tmod;
 mod tools;
 mod update;
 mod vdf;
@@ -170,6 +172,7 @@ Mods
   restore <game>                  send everything the app installed to the trash
   deps <game>                     list missing dependencies (SMAPI, and the Nexus with a key)
   workshop <game>                 what Steam keeps for a game, from the Steam Workshop
+  workshop <game> <mod> on|off    turn a mod of the Workshop on or off (tModLoader)
   worked <game> yes|no            print the address of a form to say that mods work in a game, or not
   updates <game>                  check the game's mods for new versions
   news <game> <mod>               what its author says that changed since the installed version
@@ -177,7 +180,7 @@ Mods
   endorse <game> <mod> on|off     endorse a mod of the Nexus with your account
   track <game> <mod> on|off       track a mod of the Nexus with your account
   search <game> <site> [words]    search mods on a site: nexus, ts (Thunderstore), gb (GameBanana), hexium,
-                                  or list (CKAN, ficsit.app, Modlinks or BeatMods, by the game)
+                                  or list (CKAN, ficsit.app, Modlinks, BeatMods or Geode, by the game)
   ts install <game> <package>     install a Thunderstore package and its dependencies
                                   (Owner-Name[-1.2.3], a thunderstore.io page or ror2mm:// link;
                                   hexium:Owner-Name or its page for the ones of Hexium)
@@ -795,8 +798,20 @@ fn run(args: &[String]) -> Result<()> {
             }
             for i in all {
                 let old = if i.old { tr!(" (there is a newer version, which Steam didn't download yet)", " (há uma versão mais nova, que a Steam ainda não baixou)") } else { String::new() };
-                println!("{}{old}  {}", i.name, workshop::page(i.id));
+                let on = match i.switch {
+                    Some((_, on)) => if on { "on   " } else { "off  " },
+                    None => "",
+                };
+                println!("{on}{}{old}  {}", i.name, workshop::page(i.id));
             }
+        }
+        ("workshop", [q, id, on @ ("on" | "off")]) => {
+            let g = game(q)?;
+            let same = |t: &str| t.to_lowercase() == id.to_lowercase();
+            let i = workshop::list(&g).into_iter().find(|i| same(&i.name) || same(&i.id.to_string()) || i.switch.as_ref().is_some_and(|(n, _)| same(n)));
+            let i = i.with_context(|| tr!("mod not found: {id}", "mod não encontrado: {id}"))?;
+            let (name, _) = i.switch.with_context(|| tr!("only the mods of tModLoader are turned on and off here: in the other games it is in the game itself", "só os mods do tModLoader são ligados e desligados por aqui: nos outros jogos é no próprio jogo"))?;
+            println!("{}", workshop::said(&tmod::switch(&g, &name, *on == "on")?, *on == "on"));
         }
         ("worked", [q, how @ ("yes" | "no")]) => {
             let g = game(q)?;

@@ -71,7 +71,7 @@ fn put_aside(g: &Game) -> Result<()> {
     let known: Vec<String> = mods::list(g).into_iter().map(|m| m.id).collect();
     let off: Vec<String> = known.iter().filter(|id| Some(*id) != stays.as_ref()).cloned().collect();
     let before = profiles::current(g, &mut recs);
-    let to = before.without(g, &recs, &off);
+    let to = before.without(g, &recs, &off).without_workshop();
     let mut aside = Aside { profile: recs.profile.clone(), before, known, loader: None };
     recs.aside = Some(aside.clone());
     profiles::become_(g, recs, to)?;
