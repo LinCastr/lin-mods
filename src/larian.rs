@@ -5,9 +5,13 @@ use crate::deploy::exists;
 use crate::games::Game;
 use crate::records::{self, Records, is_safe};
 use anyhow::{Context, Result, bail};
+use crate::partners::{All, Need, One};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
+use std::time::SystemTime;
 
 /// What the list says about a mod, which its .pak has in Mods/<folder>/meta.lsx.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -205,6 +209,10 @@ pub fn names(p: &Path) -> Result<Vec<String>> {
 
 /// What the .pak says about itself. `None`: it has no module.
 fn meta(p: &Path) -> Result<Option<Module>> {
+    meta_text(p)?.map(|t| module(&t)).transpose()
+}
+
+fn meta_text(p: &Path) -> Result<Option<String>> {
     let mut f = fs::File::open(p)?;
     let (list, version) = entries(&mut f)?;
     for e in list.iter().map(Vec::as_slice) {
@@ -221,7 +229,7 @@ fn meta(p: &Path) -> Result<Option<Module>> {
         };
         let data = part(&mut f, at, packed)?;
         let data = unpack(data, flags & 15, size)?;
-        return module(&String::from_utf8_lossy(&data)).map(Some);
+        return Ok(Some(String::from_utf8_lossy(&data).into_owned()));
     }
     Ok(None)
 }
@@ -237,6 +245,102 @@ fn module(xml: &str) -> Result<Module> {
         bail!("meta.lsx has no valid UUID");
     }
     Ok(m)
+}
+
+// ---- What the mods say about each other ------------------------------------
+
+/// The game's own modules, which mods say that they need: they aren't in the list. By the names in BG3 Mod Manager's.
+const OWN: [&str; 22] = [
+    "991c9c7a-fb80-40cb-8f0d-b92d4e80e9b1", // Gustav
+    "28ac9ce2-2aba-8cda-b3b5-6e922f71b6b8", // GustavDev
+    "cb555efe-2d9e-131f-8195-a89329d218ea", // GustavX
+    "ed539163-bb70-431b-96a7-f5b2eda5376b", // Shared
+    "3d0c5ff8-c95d-c907-ff3e-34b204f1c630", // SharedDev
+    "9dff4c3b-fda7-43de-a763-ce1383039999", // Engine
+    "e842840a-2449-588c-b0c4-22122cfce31b", // DiceSet_01 to 07
+    "b176a0ac-d79f-ed9d-5a87-5c2c80874e10",
+    "e0a4d990-7b9b-8fa9-d7c6-04017c6cf5b1",
+    "77a2155f-4b35-4f0c-e7ff-4338f91426a4",
+    "6efc8f44-cc2a-0273-d4b1-681d3faa411b",
+    "ee4989eb-aab8-968f-8674-812ea2f4bfd7",
+    "bf19bab4-4908-ef39-9065-ced469c0f877",
+    "b77b6210-ac50-4cb1-a3d5-5702fb9c744c", // Honour
+    "767d0062-d82c-279c-e16b-dfee7fe94cdd", // HonourX
+    "ee5a55ff-eb38-0b27-c5b0-f358dc306d34", // ModBrowser
+    "630daa32-70f8-3da5-41b9-154fe8410236", // MainUI
+    "e1ce736b-52e6-e713-e9e7-e6abbb15a198", // CrossplayUI
+    "55ef175c-59e3-b44b-3fb2-8f86acc5d550", // PhotoMode
+    // What the game's tools write where there is none.
+    "00000000-0000-0000-0000-000000000000",
+    "game",
+    "",
+];
+
+/// The modules under a node of a list: id in lowercase, and name.
+fn listed(xml: &str, node: &str) -> Vec<(String, String)> {
+    let Ok(doc) = roxmltree::Document::parse(xml.trim_start_matches('\u{feff}').trim_end_matches('\0')) else { return Vec::new() };
+    let Some(top) = doc.descendants().find(|n| n.has_tag_name("node") && n.attribute("id") == Some(node)) else { return Vec::new() };
+    let get = |n: roxmltree::Node, id: &str| n.children().find(|c| c.attribute("id") == Some(id)).and_then(|c| c.attribute("value")).unwrap_or("").to_string();
+    let all = top.descendants().filter(|n| n.has_tag_name("node") && n.attribute("id") == Some("ModuleShortDesc"));
+    all.map(|n| (get(n, "UUID").to_lowercase(), get(n, "Name"))).collect()
+}
+
+fn one(xml: &str) -> Option<One> {
+    let m = module(xml).ok()?;
+    let others = |node: &str| listed(xml, node).into_iter().filter(|(id, name)| !OWN.contains(&id.as_str()) && !name.starts_with("DiceSet_"));
+    let needs = others("Dependencies").map(|(id, name)| Need { name: if name.is_empty() { id.clone() } else { name }, ids: vec![id], page: None }).collect();
+    Some(One { id: m.uuid.to_lowercase(), name: m.name, needs, against: others("Conflicts").map(|(id, _)| id).collect() })
+}
+
+/// The same, read again only when the file changes: the window asks often.
+fn one_of(p: &Path) -> Option<One> {
+    type Known = HashMap<PathBuf, (SystemTime, Option<One>)>;
+    static KNOWN: Mutex<Option<Known>> = Mutex::new(None);
+    let made = fs::metadata(p).and_then(|m| m.modified()).ok()?;
+    let known = || KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((t, o)) = known().get_or_insert_default().get(p)
+        && *t == made
+    {
+        return o.clone();
+    }
+    let o = meta_text(p).ok().flatten().and_then(|t| one(&t));
+    known().get_or_insert_default().insert(p.into(), (made, o.clone()));
+    o
+}
+
+/// The mods that Baldur's Gate 3 loads, also the ones that the app didn't install.
+pub fn partners(g: &Game) -> Option<All> {
+    if !applies(g) || g.def?.nexus.as_deref() != Some("baldursgate3") {
+        return None;
+    }
+    let is_pak = |f: &str| f.to_lowercase().ends_with(".pak");
+    let (mut on, mut off) = (Vec::<One>::new(), BTreeMap::new());
+    let mut mine = BTreeSet::new();
+    let recs = records::load(g.steam.appid);
+    for r in &recs.mods {
+        for f in r.files.iter().filter(|f| is_safe(f) && is_pak(f)) {
+            let name = f.rsplit('/').next().unwrap_or(f).to_lowercase();
+            match &r.off {
+                Some(at) => off.extend(one_of(&g.dir().join(at).join(f)).map(|o| (o.id, r.name.clone()))),
+                None if r.hidden.contains_key(f) || r.replaced.contains_key(f) => {}
+                None => {
+                    on.extend(one_of(&g.dir().join(f)).map(|o| One { name: r.name.clone(), ..o }));
+                    mine.insert(name);
+                }
+            }
+        }
+    }
+    let list = list_file(g).and_then(|f| fs::read_to_string(f).ok()).unwrap_or_default();
+    let list: BTreeSet<String> = listed(&list, "Mods").into_iter().map(|(id, _)| id).collect();
+    let there = g.user_dir().and_then(|d| fs::read_dir(d.join("Mods")).ok()).into_iter().flatten().flatten();
+    for o in there.filter(|e| e.file_name().to_str().is_some_and(|n| is_pak(n) && !mine.contains(&n.to_lowercase()))).filter_map(|e| one_of(&e.path())) {
+        if list.contains(&o.id) {
+            on.push(o);
+        } else {
+            off.insert(o.id, o.name);
+        }
+    }
+    Some((on, off))
 }
 
 #[cfg(test)]
@@ -256,6 +360,20 @@ mod tests {
         assert!(at(&swapped, "two") < at(&swapped, "one"));
         assert_eq!(with(&swapped, &["one".into(), "two".into()], &[]).unwrap(), LIST);
         assert!(with("<save/>", &[], &[m("one")]).is_err());
+    }
+
+    #[test]
+    fn reads_what_a_mod_needs() {
+        let short = |id: &str, name: &str| format!("<node id=\"ModuleShortDesc\"><attribute id=\"Name\" value=\"{name}\"/><attribute id=\"UUID\" value=\"{id}\"/></node>");
+        let node = |id: &str, all: &str| format!("<node id=\"{id}\"><children>{all}</children></node>");
+        let (lib, foe) = ("396C5966-09b0-40a1-af3f-93a5e9ce71c0", "11111111-1111-1111-1111-111111111111");
+        let needs = node("Dependencies", &(short(OWN[2], "GustavX") + &short(lib, "CommunityLibrary") + &short("x", "DiceSet_99")));
+        let against = node("Conflicts", &(short(OWN[19], "") + &short(foe, "Foe")));
+        let info = "<node id=\"ModuleInfo\"><attribute id=\"Name\" value=\"Mine\"/><attribute id=\"UUID\" value=\"22222222-2222-2222-2222-222222222222\"/></node>";
+        let o = one(&format!("<save>{against}{needs}{info}</save>")).unwrap();
+        assert_eq!((o.name.as_str(), o.needs), ("Mine", vec![Need { ids: vec![lib.to_lowercase()], name: "CommunityLibrary".into(), page: None }]));
+        assert_eq!(o.against, [foe.to_string()].into());
+        assert!(one(&format!("<save>{info}</save>")).unwrap().needs.is_empty());
     }
 
     #[test]

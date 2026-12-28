@@ -1,6 +1,6 @@
 //! What Steam keeps for the game, under the mods of the app.
 
-use super::{AppWindow, WorkshopItem, date, human_size, set_msg};
+use super::{AppWindow, WorkshopItem, date, human_size, problems_prompt, set_msg};
 use crate::games::Game;
 use crate::workshop;
 use slint::{ComponentHandle, ModelRc, VecModel};
@@ -15,6 +15,7 @@ pub fn refresh(ui: &AppWindow, g: &Game) {
         n => tr!("{n} mods", "{n} mods"),
     };
     ui.set_workshop_count(count.into());
+    ui.set_workshop_sorts(list.iter().any(|i| i.switch.is_some()) && crate::rimworld::applies(g));
     let q = ui.get_filter().to_lowercase();
     let item = |i: workshop::Item| WorkshopItem {
         page: workshop::page(i.id).into(),
@@ -36,13 +37,26 @@ pub fn refresh(ui: &AppWindow, g: &Game) {
 
 /// Turns one on or off, in the games where the app does it.
 pub fn switch(ui: &AppWindow, g: &Game, name: &str, on: bool) {
-    match crate::tmod::switch(g, name, on) {
+    match workshop::switch(g, name, on) {
         // Alone, the switch itself shows it.
         Ok(c) if c == Default::default() => {}
         Ok(c) => set_msg(ui, workshop::said(&c, on), !c.missing.is_empty()),
         Err(e) => set_msg(ui, format!("{e:#}"), true),
     }
     refresh(ui, g);
+    problems_prompt::check(&ui.as_weak(), g.clone(), None);
+}
+
+/// Puts the mods in order: off the UI thread, because the rules of the players come from the network.
+pub fn sort(ui: &AppWindow, g: Game) {
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let done = crate::rimworld::sort(&g);
+        let _ = weak.upgrade_in_event_loop(move |ui| match done {
+            Ok(moved) => set_msg(&ui, workshop::sorted(moved), false),
+            Err(e) => set_msg(&ui, format!("{e:#}"), true),
+        });
+    });
 }
 
 /// Asks Steam for the names, once for each game while the app is open.

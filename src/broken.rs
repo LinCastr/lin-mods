@@ -44,12 +44,14 @@ pub fn check(g: &Game) -> Vec<Problem> {
     let mut out = crate::extender::check(g);
     out.extend(crate::rimworld::replaced(g));
     out.extend(recs.mods.iter().filter(|r| r.off.is_none()).filter_map(|r| Some(Problem { name: r.name.clone(), why: why(g, r)? })));
+    out.extend(crate::partners::check(g));
     out
 }
 
 /// For the end of an install.
 pub fn warning(g: &Game, r: &Record) -> Option<String> {
-    why(g, r).map(|w| Problem { name: r.name.clone(), why: w }.text())
+    let own = why(g, r).map(|w| Problem { name: r.name.clone(), why: w });
+    own.or_else(|| crate::partners::check(g).into_iter().find(|p| p.name == r.name)).map(|p| p.text())
 }
 
 #[cfg(test)]

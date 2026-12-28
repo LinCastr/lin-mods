@@ -1932,8 +1932,13 @@ fn a_list_goes_to_a_new_profile() {
 
 /// A .pak of Baldur's Gate 3 with a meta.lsx, in the format of version 18.
 fn pak(folder: &str, uuid: &str) -> Vec<u8> {
+    pak_with(folder, uuid, "")
+}
+
+/// `more`: other nodes of its meta.lsx.
+fn pak_with(folder: &str, uuid: &str, more: &str) -> Vec<u8> {
     let meta = format!(
-        "<?xml version=\"1.0\"?><save><region id=\"Config\"><node id=\"root\"><children><node id=\"ModuleInfo\"><attribute id=\"Folder\" type=\"LSString\" value=\"{folder}\"/><attribute id=\"Name\" type=\"LSString\" value=\"{folder}\"/><attribute id=\"UUID\" type=\"FixedString\" value=\"{uuid}\"/></node></children></node></region></save>"
+        "<?xml version=\"1.0\"?><save><region id=\"Config\"><node id=\"root\"><children>{more}<node id=\"ModuleInfo\"><attribute id=\"Folder\" type=\"LSString\" value=\"{folder}\"/><attribute id=\"Name\" type=\"LSString\" value=\"{folder}\"/><attribute id=\"UUID\" type=\"FixedString\" value=\"{uuid}\"/></node></children></node></region></save>"
     );
     let packed = lz4_flex::block::compress(meta.as_bytes());
     let mut entry = format!("Mods/{folder}/meta.lsx").into_bytes();
@@ -1968,9 +1973,13 @@ fn linux_program(at: &Path) {
 }
 
 fn zip_with_pak(h: &Home, name: &str, uuid: &str) -> String {
+    zip_of_pak(h, name, pak(name, uuid))
+}
+
+fn zip_of_pak(h: &Home, name: &str, data: Vec<u8>) -> String {
     let p = h.0.join(format!("{name}.zip"));
     let mut z = zip::ZipWriter::new(fs::File::create(&p).unwrap());
-    for (f, d) in [(format!("{name}.pak"), pak(name, uuid)), ("info.json".into(), b"{}".to_vec())] {
+    for (f, d) in [(format!("{name}.pak"), data), ("info.json".into(), b"{}".to_vec())] {
         z.start_file(f, zip::write::SimpleFileOptions::default()).unwrap();
         z.write_all(&d).unwrap();
     }
@@ -5539,4 +5548,131 @@ fn a_change_cut_short_is_undone() {
     h.ok(&["restore", "489830"]);
     assert_eq!(fs::read_to_string(game.join("Data/textures/a.dds")).unwrap(), "the game's");
     assert!(!game.join("Data/textures/b.dds").exists() && !game.join("Data/meshes").exists());
+}
+
+/// What a .pak needs, and what it doesn't work with, against what is on.
+#[test]
+fn baldurs_gate_3_mods_say_what_they_need() {
+    let h = Home::new("bg3-needs");
+    let g = h.game(1086940, "Baldurs Gate 3", &["Data/Gustav.pak"]);
+    linux_program(&g.join("bin/bg3"));
+    let user = h.0.join(".local/share/Larian Studios/Baldur's Gate 3");
+    let list = user.join("PlayerProfiles/Public/modsettings.lsx");
+    fs::create_dir_all(list.parent().unwrap()).unwrap();
+    fs::create_dir_all(user.join("Mods")).unwrap();
+    fs::write(&list, BG3_LIST).unwrap();
+    let short = |id: &str, name: &str| format!("<node id=\"ModuleShortDesc\"><attribute id=\"Name\" type=\"LSString\" value=\"{name}\"/><attribute id=\"UUID\" type=\"guid\" value=\"{id}\"/></node>");
+    let (lib, foe) = ("11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222");
+    let more = format!(
+        "<node id=\"Conflicts\"><children>{}</children></node><node id=\"Dependencies\"><children>{}{}</children></node>",
+        short(foe, "Foe"),
+        short("cb555efe-2d9e-131f-8195-a89329d218ea", "GustavX"),
+        short(lib, "Library")
+    );
+    let put = |name: &str, data: Vec<u8>| h.ok(&["install", "1086940", &zip_of_pak(&h, name, data)]);
+    let out = put("Mine", pak_with("Mine", "33333333-3333-3333-3333-333333333333", &more));
+    assert!(out.contains("aren't here or are off: Library"), "{out}");
+    let told = || h.ok(&["problems", "1086940"]);
+    assert!(told().contains("off: Library") && !told().contains("GustavX") && !told().contains("work together"));
+    // One that the user put there and isn't in the game's list.
+    fs::write(user.join("Mods/Lib.pak"), pak("Library", lib)).unwrap();
+    assert!(told().contains("Library (off)"), "{}", told());
+    fs::remove_file(user.join("Mods/Lib.pak")).unwrap();
+    put("Library", pak("Library", lib));
+    assert!(!told().contains("needs"), "{}", told());
+    put("Foe", pak("Foe", foe));
+    assert!(told().contains("Mine: It doesn't work together with: Foe"), "{}", told());
+    h.ok(&["disable", "1086940", "Foe"]);
+    h.ok(&["disable", "1086940", "Library"]);
+    assert!(!told().contains("work together") && told().contains("Library (off)"), "{}", told());
+}
+
+/// The mods of the Workshop go on and off in RimWorld's own list, in order, one list for each profile.
+#[test]
+fn rimworld_mods_of_the_workshop() {
+    let h = Home::new("rimworld-shop");
+    let g = h.game(294100, "RimWorld", &["RimWorldLinux", "Mods/Place mods here.txt"]);
+    fs::write(g.join("Version.txt"), "1.6.4518 rev100").unwrap();
+    let shop = g.parent().unwrap().parent().unwrap().join("workshop");
+    let about = |id: &str, more: &str| format!("<ModMetaData><name>{id} mod</name><packageId>Ann.{id}</packageId>{more}</ModMetaData>");
+    let needs = |id: &str, page: u32| format!("<modDependencies><li><packageId>Ann.{id}</packageId><displayName>{id} mod</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/{page}</steamWorkshopUrl></li></modDependencies>");
+    let put = |n: u32, id: &str, more: &str| {
+        let dir = shop.join(format!("content/294100/{n}/About"));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("About.xml"), about(id, more)).unwrap();
+    };
+    put(1, "Late", &needs("Lib", 2));
+    put(2, "Lib", "");
+    put(3, "Foe", "<incompatibleWith><li>ann.late</li></incompatibleWith>");
+    put(4, "Lost", &needs("Nowhere", 99));
+    put(5, "Both", "");
+    let one = |id: u32| format!("\"{id}\"\n{{\n\"size\" \"2048\"\n\"timeupdated\" \"100\"\n}}\n");
+    fs::write(shop.join("appworkshop_294100.acf"), format!("\"AppWorkshop\"\n{{\n\"WorkshopItemsInstalled\"\n{{\n{}}}\n}}\n", (1..6).map(one).collect::<String>())).unwrap();
+    let site = serve(vec![
+        ("/communityRules.json".into(), r#"{"rules":{"ann.both":{"loadBefore":{"ann.lib":{}}}}}"#.into()),
+        ("/".into(), r#"{"response":{"publishedfiledetails":[{"publishedfileid":"1","title":"Late one","time_updated":100}]}}"#.into()),
+    ]);
+    let run = |args: &[&str]| {
+        let o = h.command(args).env("LINMODS_WORKSHOP", &site).env("LINMODS_GITHUB", &site).output().unwrap();
+        format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
+    };
+    assert!(run(&["workshop", "294100", "1", "on"]).contains("open RimWorld once"));
+    let at = h.0.join(".config/unity3d/Ludeon Studios/RimWorld by Ludeon Studios/Config/ModsConfig.xml");
+    fs::create_dir_all(at.parent().unwrap()).unwrap();
+    let write = |ids: &[&str]| fs::write(&at, format!("<ModsConfigData>\n  <activeMods>\n{}  </activeMods>\n</ModsConfigData>", ids.iter().map(|i| format!("    <li>{i}</li>\n")).collect::<String>())).unwrap();
+    let list = || read(at.clone()).lines().filter_map(|l| l.trim().strip_prefix("<li>")?.strip_suffix("</li>").map(String::from)).collect::<Vec<_>>().join(" ");
+    write(&["ludeon.rimworld", "ludeon.rimworld.royalty"]);
+    const GAME: &str = "ludeon.rimworld ludeon.rimworld.royalty";
+
+    assert!(run(&["workshop", "294100"]).contains("off  Late one  https://"));
+    let out = run(&["workshop", "294100", "late one", "on"]);
+    assert!(out.contains("with what it needs: Lib mod") && list() == format!("{GAME} ann.lib ann.late"), "{out}{}", list());
+    assert!(run(&["workshop", "294100"]).contains("on   Late one"));
+    assert!(!run(&["problems", "294100"]).contains("mod: "));
+    let out = run(&["workshop", "294100", "4", "on"]);
+    assert!(out.contains("aren't here: Nowhere mod"), "{out}");
+    run(&["workshop", "294100", "3", "on"]);
+    let out = run(&["problems", "294100"]);
+    assert!(out.contains("Lost mod: It needs these, which aren't here or are off: Nowhere mod") && out.contains("Foe mod: It doesn't work together with: Late mod"), "{out}");
+    run(&["workshop", "294100", "3", "off"]);
+    run(&["workshop", "294100", "4", "off"]);
+    let out = run(&["workshop", "294100", "Ann.Lib", "off"]);
+    assert!(out.contains("with what needs it: Late mod") && list() == GAME, "{out}");
+
+    // One of the app needs one of the Workshop, and has a switch of its own.
+    let zip = |id: &str, more: &str| h.zip(&format!("{id}.zip"), &[(&format!("{id}/About/About.xml"), &about(id, more))]);
+    run(&["workshop", "294100", "2", "on"]);
+    run(&["install", "294100", zip("Own", &needs("Lib", 2)).to_str().unwrap()]);
+    assert_eq!(list(), format!("{GAME} ann.lib ann.own"));
+    run(&["workshop", "294100", "2", "off"]);
+    assert!(list() == format!("{GAME} ann.own") && run(&["problems", "294100"]).contains("Own: It needs these, which aren't here or are off: Lib mod (off)"));
+    // The same mod in both places.
+    run(&["install", "294100", zip("Both", "").to_str().unwrap()]);
+    run(&["workshop", "294100", "5", "on"]);
+    assert_eq!(list(), format!("{GAME} ann.own ann.both ann.both_steam"));
+    run(&["remove", "294100", "Both"]);
+    // Now there is only one, and the game calls it by its name alone.
+    assert!(list() == format!("{GAME} ann.both ann.own") && run(&["workshop", "294100"]).contains("on   5"));
+
+    // In order, with the rules of the players.
+    write(&["ludeon.rimworld", "ann.late", "ann.lib", "ann.own", "ann.both"]);
+    assert!(run(&["workshop", "294100", "sort"]).contains("ModsConfig.xml.bak"));
+    assert_eq!(list(), "ludeon.rimworld ann.both ann.lib ann.late ann.own");
+    assert!(read(at.with_extension("xml.bak")).contains("ann.late") && run(&["workshop", "294100", "sort"]).contains("already"));
+
+    // A list for each profile, with its order.
+    write(&["ludeon.rimworld", "ann.foe", "ann.both", "ann.lib", "ann.own"]);
+    h.ok(&["profiles", "294100", "new", "--empty", "Vanilla"]);
+    assert_eq!(list(), "ludeon.rimworld");
+    run(&["workshop", "294100", "3", "on"]);
+    h.ok(&["profiles", "294100", "use", "Default"]);
+    assert_eq!(list(), "ludeon.rimworld ann.foe ann.both ann.lib ann.own");
+    // It left the Workshop meanwhile.
+    fs::remove_dir_all(shop.join("content/294100/5")).unwrap();
+    h.ok(&["profiles", "294100", "use", "Vanilla"]);
+    assert_eq!(list(), "ludeon.rimworld ann.foe");
+    h.ok(&["profiles", "294100", "use", "Default"]);
+    assert_eq!(list(), "ludeon.rimworld ann.foe ann.lib ann.own");
+    h.ok(&["remove", "294100", "Own"]);
+    assert_eq!(list(), "ludeon.rimworld ann.foe ann.lib");
 }

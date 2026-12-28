@@ -4,13 +4,17 @@
 
 use crate::folders::closed;
 use crate::games::{Game, Loader};
+use crate::partners::{All, Need, One};
 use crate::problems::{Problem, Why};
 use crate::records;
+use crate::tmod::Changed;
 use anyhow::{Context, Result};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use roxmltree::Node;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, SystemTime};
 
 const FOLDER: &str = "Ludeon Studios/RimWorld by Ludeon Studios/Config";
 const RULES: &str = "https://raw.githubusercontent.com/RimSort/Community-Rules-Database/main/communityRules.json";
@@ -37,30 +41,91 @@ struct Rules {
     /// At the start, right after the game's own, or at the end.
     first: bool,
     last: bool,
+    /// The ones it doesn't work with.
+    against: BTreeSet<String>,
 }
 
-/// The id of a mod and what its author says, for this version of the game ("1.6").
-fn about(xml: &str, version: &str) -> Option<(String, Rules)> {
+/// What a mod says about itself, for one version of the game.
+#[derive(Debug, Default, Clone, PartialEq)]
+struct About {
+    /// In lowercase.
+    id: String,
+    name: String,
+    rules: Rules,
+    needs: Vec<Need>,
+}
+
+fn child<'a, 'b>(n: Node<'a, 'b>, name: &str) -> Option<Node<'a, 'b>> {
+    n.children().find(|c| c.is_element() && c.tag_name().name().eq_ignore_ascii_case(name))
+}
+
+fn items<'a, 'b>(list: Option<Node<'a, 'b>>) -> Vec<Node<'a, 'b>> {
+    list.into_iter().flat_map(|n| n.children().filter(|l| l.is_element() && l.tag_name().name().eq_ignore_ascii_case("li"))).collect()
+}
+
+/// `version`: "1.6".
+fn about(xml: &str, version: &str) -> Option<About> {
     let doc = roxmltree::Document::parse_with_options(xml.trim_start_matches('\u{feff}'), roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() }).ok()?;
     let root = doc.root_element();
-    let named = |n: &roxmltree::Node, name: &str| n.is_element() && n.tag_name().name().eq_ignore_ascii_case(name);
-    let child = |name: &str| root.children().find(|n| named(n, name));
-    let text = |n: roxmltree::Node| n.text().map(|t| t.trim().to_lowercase()).filter(|t| !t.is_empty());
-    let id = child("packageId").and_then(text)?;
-    let mut r = Rules::default();
+    let exact = |n: Node| n.text().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
+    let text = |n: Node| exact(n).map(|t| t.to_lowercase());
+    let mut a = About { id: child(root, "packageId").and_then(text)?, ..Default::default() };
+    a.name = child(root, "name").and_then(exact).unwrap_or_else(|| a.id.clone());
     // The list for this version, or else the one for all.
-    let list = |name: &str| {
-        let own = child(&format!("{name}ByVersion")).and_then(|n| n.children().find(|v| named(v, &format!("v{version}"))));
-        own.or(child(name)).into_iter().flat_map(|n| n.children().filter(|l| named(l, "li")).collect::<Vec<_>>()).collect::<Vec<_>>()
-    };
+    let list = |name: &str| items(child(root, &format!("{name}ByVersion")).and_then(|n| child(n, &format!("v{version}"))).or(child(root, name)));
+    let r = &mut a.rules;
     for name in ["loadAfter", "forceLoadAfter"] {
         r.after.extend(list(name).into_iter().filter_map(text));
     }
     for name in ["loadBefore", "forceLoadBefore"] {
         r.before.extend(list(name).into_iter().filter_map(text));
     }
-    r.after.extend(list("modDependencies").iter().filter_map(|l| l.children().find(|n| named(n, "packageId")).and_then(text)));
-    Some((id, r))
+    r.against.extend(list("incompatibleWith").into_iter().filter_map(text));
+    for l in list("modDependencies") {
+        let Some(id) = child(l, "packageId").and_then(text) else { continue };
+        r.after.insert(id.clone());
+        let name = child(l, "displayName").and_then(exact).unwrap_or_else(|| id.clone());
+        // "steam://url/CommunityFilePage/2009463077", or the page itself.
+        let steam = child(l, "steamWorkshopUrl").and_then(exact).and_then(|u| u.rsplit(['/', '=']).find_map(|n| n.parse().ok()));
+        let other = child(l, "downloadUrl").and_then(exact).filter(|u| u.starts_with("https://"));
+        let ids = std::iter::once(id).chain(items(child(l, "alternativePackageIds")).into_iter().filter_map(text)).collect();
+        a.needs.push(Need { ids, name, page: steam.map(crate::workshop::page).or(other) });
+    }
+    Some(a)
+}
+
+/// The same of a file, read again only when it changes: the window asks often, and there can be hundreds.
+fn about_of(f: &Path, version: &str) -> Option<Arc<About>> {
+    type Known = HashMap<PathBuf, (SystemTime, String, Option<Arc<About>>)>;
+    static KNOWN: Mutex<Option<Known>> = Mutex::new(None);
+    let made = fs::metadata(f).and_then(|m| m.modified()).ok()?;
+    let known = || KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((t, v, a)) = known().get_or_insert_default().get(f)
+        && (*t, v.as_str()) == (made, version)
+    {
+        return a.clone();
+    }
+    let a = fs::read(f).ok().and_then(|b| about(&crate::fomod::decode(&b), version)).map(Arc::new);
+    known().get_or_insert_default().insert(f.into(), (made, version.into(), a.clone()));
+    a
+}
+
+/// The version of the game that is installed: "1.6".
+fn version(g: &Game) -> String {
+    let v = fs::read_to_string(g.dir().join("Version.txt")).unwrap_or_default();
+    v.trim().splitn(3, '.').take(2).collect::<Vec<_>>().join(".")
+}
+
+/// The game writes this after the ids of the ones from the Workshop, when there are two with the same.
+const FROM_STEAM: &str = "_steam";
+
+fn bare(id: &str) -> String {
+    let id = id.to_lowercase();
+    id.strip_suffix(FROM_STEAM).map(String::from).unwrap_or(id)
+}
+
+fn is_games(id: &str) -> bool {
+    id == CORE || id.starts_with("ludeon.rimworld.")
 }
 
 /// The rules of the players, by the id of the mod they are about.
@@ -69,27 +134,26 @@ fn community(json: &str) -> Result<HashMap<String, Rules>> {
     let ids = |v: &serde_json::Value| v.as_object().into_iter().flat_map(|m| m.keys()).map(|k| k.to_lowercase()).collect();
     let on = |v: &serde_json::Value| v["value"].as_bool() == Some(true);
     let all = v["rules"].as_object().context("rules")?;
-    Ok(all.iter().map(|(id, r)| (id.to_lowercase(), Rules { after: ids(&r["loadAfter"]), before: ids(&r["loadBefore"]), first: on(&r["loadTop"]), last: on(&r["loadBottom"]) })).collect())
+    Ok(all.iter().map(|(id, r)| (id.to_lowercase(), Rules { after: ids(&r["loadAfter"]), before: ids(&r["loadBefore"]), first: on(&r["loadTop"]), last: on(&r["loadBottom"]), against: ids(&r["incompatibleWith"]) })).collect())
 }
 
 /// The same mods, moving only what a rule asks for: what goes before a mod is put there with it.
 fn sorted(list: &[String], rules: &HashMap<String, Rules>) -> Vec<String> {
-    let own = |id: &str| id == CORE || id.starts_with("ludeon.rimworld.");
-    let rank = |id: &String| match rules.get(id) {
+    let rank = |id: &String| match rules.get(&bare(id)) {
         _ if id == CORE => 0,
-        _ if own(id) => 1,
+        _ if is_games(id) => 1,
         Some(r) if r.first => 2,
         Some(r) if r.last => 4,
         _ => 3,
     };
     let mut list = list.to_vec();
     list.sort_by_key(rank);
-    let there: HashSet<&String> = list.iter().collect();
+    let there: HashMap<String, &String> = list.iter().map(|id| (bare(id), id)).collect();
     let mut needs: HashMap<&String, Vec<&String>> = HashMap::new();
     for id in &list {
-        let r = rules.get(id);
-        needs.entry(id).or_default().extend(r.iter().flat_map(|r| &r.after).filter(|a| there.contains(a)));
-        for after in r.iter().flat_map(|r| &r.before).filter_map(|b| there.get(b)) {
+        let r = rules.get(&bare(id));
+        needs.entry(id).or_default().extend(r.iter().flat_map(|r| &r.after).filter_map(|a| there.get(a).copied()));
+        for after in r.iter().flat_map(|r| &r.before).filter_map(|b| there.get(b).copied()) {
             needs.entry(after).or_default().push(id);
         }
     }
@@ -224,8 +288,7 @@ pub fn replaced(g: &Game) -> Vec<Problem> {
     if !applies(g) {
         return Vec::new();
     }
-    let version = fs::read_to_string(g.dir().join("Version.txt")).unwrap_or_default();
-    let version = version.trim().splitn(3, '.').take(2).collect::<Vec<_>>().join(".");
+    let version = version(g);
     if version.is_empty() {
         return Vec::new();
     }
@@ -249,8 +312,7 @@ pub fn replaced(g: &Game) -> Vec<Problem> {
     let active = config(g).and_then(|c| active(&crate::fomod::decode(&fs::read(c).ok()?))).unwrap_or_default();
     if let Some(workshop) = workshop(g) {
         for f in in_folder(&workshop) {
-            // The game writes this after the ids of the ones from there, when there are two.
-            add(&f, None, &|id| active.iter().any(|a| a.to_lowercase().trim_end_matches("_steam") == id));
+            add(&f, None, &|id| active.iter().any(|a| bare(a) == id));
         }
     }
     if old.is_empty() {
@@ -287,24 +349,93 @@ fn in_folder(dir: &Path) -> impl Iterator<Item = PathBuf> {
     fs::read_dir(dir).into_iter().flatten().flatten().filter_map(move |e| inner(&inner(&e.path(), "About")?, "About.xml"))
 }
 
+fn is_about(f: &str) -> bool {
+    matches!(f.to_lowercase().split('/').collect::<Vec<_>>()[..], ["mods", _, "about", "about.xml"]) && records::is_safe(f)
+}
+
+/// A mod that the game finds.
+struct Found {
+    /// What the list calls it.
+    key: String,
+    about: Arc<About>,
+    /// Its number in the Workshop.
+    item: Option<u64>,
+}
+
+fn found(g: &Game, version: &str) -> Vec<Found> {
+    let here = ["Data", "Mods"].into_iter().flat_map(|d| in_folder(&g.dir().join(d)).collect::<Vec<_>>());
+    let mut out: Vec<Found> = here.filter_map(|f| about_of(&f, version)).map(|a| Found { key: a.id.clone(), about: a, item: None }).collect();
+    let ids: HashSet<String> = out.iter().map(|f| f.key.clone()).collect();
+    for f in workshop(g).iter().flat_map(|d| in_folder(d)) {
+        let item = f.parent().and_then(Path::parent).and_then(Path::file_name).and_then(|n| n.to_str()?.parse().ok());
+        if let (Some(a), Some(_)) = (about_of(&f, version), item) {
+            let key = if ids.contains(&a.id) { format!("{}{FROM_STEAM}", a.id) } else { a.id.clone() };
+            out.push(Found { key, about: a, item });
+        }
+    }
+    out
+}
+
+/// The key of what is in the list, which can have another letter case, or say that it is from the Workshop with only one there.
+fn key_of(entry: &str, all: &HashMap<String, &Found>) -> String {
+    let id = entry.to_lowercase();
+    if all.contains_key(&id) { id } else { Some(bare(&id)).filter(|b| all.contains_key(b)).unwrap_or(id) }
+}
+
+/// The list without "_steam" in the names of the mods that are there only once now: the game wouldn't find them.
+fn tidy(list: &[String], all: &[Found]) -> Vec<String> {
+    let keys: HashSet<&str> = all.iter().map(|f| f.key.as_str()).collect();
+    let once = |id: &String| Some(bare(id)).filter(|b| !keys.contains(id.to_lowercase().as_str()) && b.len() < id.len() && keys.contains(b.as_str()));
+    list.iter().map(|id| once(id).unwrap_or_else(|| id.clone())).collect()
+}
+
+/// The rules of the players, with what the mods say.
+fn rules(all: &[Found]) -> HashMap<String, Rules> {
+    let mut rules = fs::read_to_string(rules_file()).ok().and_then(|t| community(&t).ok()).unwrap_or_default();
+    for f in all {
+        let r = rules.entry(f.about.id.clone()).or_default();
+        r.after.extend(f.about.rules.after.iter().cloned());
+        r.before.extend(f.about.rules.before.iter().cloned());
+        r.against.extend(f.about.rules.against.iter().cloned());
+    }
+    rules
+}
+
+/// The game's list as it is: where, the text and the mods.
+fn open(at: &Path) -> Result<(String, Vec<String>)> {
+    let text = crate::fomod::decode(&fs::read(at).with_context(|| at.display().to_string())?);
+    let now = active(&text).with_context(|| at.display().to_string())?;
+    Ok((text, now))
+}
+
+/// Writes another list. False: it is the same.
+fn put(g: &Game, at: &Path, (text, now): &(String, Vec<String>), new: &[String]) -> Result<bool> {
+    if new == now {
+        return Ok(false);
+    }
+    closed(g)?;
+    let text = with_active(text, new).with_context(|| at.display().to_string())?;
+    let tmp = at.with_extension("xml.linmods");
+    fs::write(&tmp, text)?;
+    fs::rename(&tmp, at)?;
+    Ok(true)
+}
+
 fn write(g: &Game, again: bool) -> Result<()> {
     let mut recs = records::load(g.steam.appid);
-    let is_about = |f: &str| matches!(f.to_lowercase().split('/').collect::<Vec<_>>()[..], ["mods", _, "about", "about.xml"]);
-    let files: Vec<PathBuf> = recs.mods.iter().filter(|r| r.off.is_none()).flat_map(|r| &r.files).filter(|f| is_about(f) && records::is_safe(f)).map(|f| g.dir().join(f)).collect();
+    let files: Vec<PathBuf> = recs.mods.iter().filter(|r| r.off.is_none()).flat_map(|r| &r.files).filter(|f| is_about(f)).map(|f| g.dir().join(f)).collect();
     if files.is_empty() && recs.listed.is_empty() {
         return Ok(());
     }
     // Without the file, this waits for "Play" after the game was open once.
     let Some(at) = config(g) else { return Ok(()) };
-    let old = crate::fomod::decode(&fs::read(&at)?);
-    let now = active(&old).with_context(|| at.display().to_string())?;
-    let version = fs::read_to_string(g.dir().join("Version.txt")).unwrap_or_default();
-    let version = version.trim().splitn(3, '.').take(2).collect::<Vec<_>>().join(".");
-    let read = |f: &PathBuf| about(&crate::fomod::decode(&fs::read(f).ok()?), &version);
+    let old = open(&at)?;
+    let now = &old.1;
+    let version = version(g);
     let mut mine: Vec<String> = Vec::new();
-    for (id, _) in files.iter().filter_map(read) {
-        if !mine.contains(&id) {
-            mine.push(id);
+    for a in files.iter().filter_map(|f| about_of(f, &version)) {
+        if !mine.contains(&a.id) {
+            mine.push(a.id.clone());
         }
     }
     let on = |id: &String| now.iter().any(|n| n.eq_ignore_ascii_case(id));
@@ -312,25 +443,159 @@ fn write(g: &Game, again: bool) -> Result<()> {
     if !again && mine == recs.listed {
         return Ok(());
     }
-    let mut rules = fs::read_to_string(rules_file()).ok().and_then(|t| community(&t).ok()).unwrap_or_default();
-    for (id, r) in ["Data", "Mods"].map(|d| g.dir().join(d)).into_iter().chain(workshop(g)).flat_map(|d| in_folder(&d).collect::<Vec<_>>()).filter_map(|f| read(&f)) {
-        let all = rules.entry(id).or_default();
-        all.after.extend(r.after);
-        all.before.extend(r.before);
-    }
     // One that the user turned off in the game stays off.
     let others = now.iter().filter(|n| !recs.listed.iter().chain(&mine).any(|m| m.eq_ignore_ascii_case(n))).cloned();
     let own = mine.iter().filter(|m| on(m) || !recs.listed.contains(m)).cloned();
-    let new = sorted(&others.chain(own).collect::<Vec<_>>(), &rules);
-    if new != now {
-        closed(g)?;
-        let text = with_active(&old, &new).with_context(|| at.display().to_string())?;
-        let tmp = at.with_extension("xml.linmods");
-        fs::write(&tmp, text)?;
-        fs::rename(&tmp, &at)?;
-    }
+    let all = found(g, &version);
+    let new = sorted(&tidy(&others.chain(own).collect::<Vec<_>>(), &all), &rules(&all));
+    put(g, &at, &old, &new)?;
     recs.listed = mine;
     records::save(g.steam.appid, &recs)
+}
+
+// ---- The mods of the Workshop --------------------------------------------------------
+
+pub fn never_open(g: &Game) -> String {
+    tr!("open {} once so it creates its list of mods, then press Play here", "abra {} uma vez para ele criar a lista de mods e depois use o Jogar daqui", g.steam.name)
+}
+
+/// The mods of the Workshop, by their numbers: what the list calls each one, and whether it is on.
+pub fn switches(g: &Game) -> HashMap<u64, (String, bool)> {
+    let Some(now) = list(g) else { return HashMap::new() };
+    let all = found(g, &version(g));
+    let by_key: HashMap<String, &Found> = all.iter().map(|f| (f.key.clone(), f)).collect();
+    let on: HashSet<String> = now.iter().map(|n| key_of(n, &by_key)).collect();
+    all.iter().filter_map(|f| Some((f.item?, (f.key.clone(), on.contains(&f.key))))).collect()
+}
+
+/// Turns a mod on, with the ones it needs, or off, with the ones that need it, and puts them in order. The mods of the
+/// app that need it stay: they have a switch of their own.
+pub fn switch(g: &Game, name: &str, on: bool) -> Result<Changed> {
+    let _lock = records::lock(g.steam.appid)?;
+    let at = config(g).with_context(|| never_open(g))?;
+    let old = open(&at)?;
+    let version = version(g);
+    let all = found(g, &version);
+    let by_key: HashMap<String, &Found> = all.iter().map(|f| (f.key.clone(), f)).collect();
+    let this = by_key.get(&name.to_lowercase()).with_context(|| tr!("mod not found: {id}", "mod não encontrado: {id}", id = name))?;
+    let mut new: Vec<(String, String)> = old.1.iter().map(|n| (key_of(n, &by_key), n.clone())).collect();
+    let mut out = Changed::default();
+    if on {
+        let mut left = vec![*this];
+        while let Some(f) = left.pop() {
+            if new.iter().any(|(k, _)| *k == f.key) {
+                continue;
+            }
+            new.push((f.key.clone(), f.key.clone()));
+            if f.key != this.key {
+                out.also.push(f.about.name.clone());
+            }
+            for n in &f.about.needs {
+                if new.iter().any(|(k, _)| n.ids.contains(&bare(k))) {
+                    continue;
+                }
+                match n.ids.iter().find_map(|i| all.iter().find(|f| f.about.id == *i)) {
+                    Some(f) => left.push(f),
+                    None if out.missing.contains(&n.name) => {}
+                    None => out.missing.push(n.name.clone()),
+                }
+            }
+        }
+    } else {
+        let recs = records::load(g.steam.appid);
+        let mine: HashSet<String> = recs.mods.iter().filter(|r| r.off.is_none()).flat_map(|r| &r.files).filter(|f| is_about(f)).filter_map(|f| Some(about_of(&g.dir().join(f), &version)?.id.clone())).collect();
+        new.retain(|(k, _)| *k != this.key);
+        let mut gone = vec![this.about.id.clone()];
+        while let Some(id) = gone.pop() {
+            let there: HashSet<String> = new.iter().map(|(k, _)| bare(k)).collect();
+            let lost = |k: &String| by_key.get(k).is_some_and(|f| !mine.contains(k) && f.about.needs.iter().any(|n| n.ids.contains(&id) && !n.ids.iter().any(|i| there.contains(i))));
+            for f in new.iter().filter(|(k, _)| lost(k)).map(|(k, _)| by_key[k]).collect::<Vec<_>>() {
+                new.retain(|(k, _)| *k != f.key);
+                out.also.push(f.about.name.clone());
+                gone.push(f.about.id.clone());
+            }
+        }
+    }
+    let new: Vec<String> = new.into_iter().map(|(_, n)| n).collect();
+    let new = tidy(&new, &all);
+    put(g, &at, &old, &if on { sorted(&new, &rules(&all)) } else { new })?;
+    Ok(out)
+}
+
+/// Puts the whole list in order, moving only what the mods and the rules of the players ask. The list of before stays in
+/// `ModsConfig.xml.bak`. False: nothing had to move.
+pub fn sort(g: &Game) -> Result<bool> {
+    if let Err(e) = learn() {
+        crate::log::line(&format!("rules of RimWorld: {e:#}"));
+    }
+    let _lock = records::lock(g.steam.appid)?;
+    let at = config(g).with_context(|| never_open(g))?;
+    let old = open(&at)?;
+    let all = found(g, &version(g));
+    let new = sorted(&tidy(&old.1, &all), &rules(&all));
+    if new == old.1 {
+        return Ok(false);
+    }
+    closed(g)?;
+    fs::copy(&at, at.with_extension("xml.bak"))?;
+    put(g, &at, &old, &new)
+}
+
+/// What is on, in order. `None` in the other games, and before the game was open once.
+pub fn list(g: &Game) -> Option<Vec<String>> {
+    let at = config(g).filter(|_| applies(g))?;
+    open(&at).inspect_err(|e| crate::log::line(&format!("{e:#}"))).ok().map(|(_, now)| now)
+}
+
+/// Of a list, only what is the game's own: Core and the expansions.
+pub fn without_mods(list: Vec<String>) -> Vec<String> {
+    list.into_iter().filter(|id| is_games(&id.to_lowercase())).collect()
+}
+
+/// The list of a profile, without the mods that aren't there any more. The caller holds the game's lock.
+pub fn set(g: &Game, list: &[String]) -> Result<()> {
+    let Some(at) = config(g).filter(|_| applies(g)) else { return Ok(()) };
+    let all = found(g, &version(g));
+    let by_key: HashMap<String, &Found> = all.iter().map(|f| (f.key.clone(), f)).collect();
+    let new: Vec<String> = list.iter().filter(|id| is_games(&id.to_lowercase()) || by_key.contains_key(&key_of(id, &by_key))).cloned().collect();
+    put(g, &at, &open(&at)?, &tidy(&new, &all)).map(|_| ())
+}
+
+/// The mods in use, and what each says about the others.
+pub fn partners(g: &Game) -> Option<All> {
+    if !applies(g) {
+        return None;
+    }
+    let version = version(g);
+    let all = found(g, &version);
+    let by_key: HashMap<String, &Found> = all.iter().map(|f| (f.key.clone(), f)).collect();
+    let recs = records::load(g.steam.appid);
+    // By the names in the app's list.
+    let (mut mine, mut off) = (HashMap::new(), BTreeMap::new());
+    for r in &recs.mods {
+        for f in r.files.iter().filter(|f| is_about(f)) {
+            match &r.off {
+                None => mine.extend(about_of(&g.dir().join(f), &version).map(|a| (a.id.clone(), r.name.clone()))),
+                Some(at) => off.extend(about_of(&g.dir().join(at).join(f), &version).map(|a| (a.id.clone(), r.name.clone()))),
+            }
+        }
+    }
+    // Before the game was open once, the ones that it will find.
+    let now: BTreeSet<String> = match list(g) {
+        Some(now) => now.iter().map(|n| key_of(n, &by_key)).collect(),
+        None => all.iter().filter(|f| f.item.is_none()).map(|f| f.key.clone()).collect(),
+    };
+    let rules = rules(&all);
+    let mut on = Vec::new();
+    for f in &all {
+        let (id, name) = (f.about.id.clone(), mine.get(&f.key).unwrap_or(&f.about.name).clone());
+        if now.contains(&f.key) {
+            on.push(One { needs: f.about.needs.clone(), against: rules.get(&id).map(|r| r.against.clone()).unwrap_or_default(), id, name });
+        } else {
+            off.insert(id, name);
+        }
+    }
+    Some((on, off))
 }
 
 #[cfg(test)]
@@ -345,8 +610,13 @@ mod tests {
     fn reads_what_a_mod_says() {
         let xml = "\u{feff}<?xml version=\"1.0\"?><ModMetaData><name>x</name><packageId>Ann.Cool</packageId><loadAfter><li>All.One</li></loadAfter><loadAfterByVersion><v1.5><li>Old.One</li></v1.5><v1.6><li>New.One</li></v1.6></loadAfterByVersion><loadBefore><li>Late</li></loadBefore><modDependencies><li><packageId>brrainz.Harmony</packageId><displayName>Harmony</displayName></li></modDependencies></ModMetaData>";
         let rules = |after: &[&str]| Rules { after: v(after).into_iter().collect(), before: ["late".to_string()].into(), ..Default::default() };
-        assert_eq!(about(xml, "1.6").unwrap(), ("ann.cool".into(), rules(&["new.one", "brrainz.harmony"])));
-        assert_eq!(about(xml, "1.4").unwrap().1, rules(&["all.one", "brrainz.harmony"]));
+        let got = about(xml, "1.6").unwrap();
+        assert_eq!((got.id.as_str(), got.name.as_str(), got.rules), ("ann.cool", "x", rules(&["new.one", "brrainz.harmony"])));
+        assert_eq!(about(xml, "1.4").unwrap().rules, rules(&["all.one", "brrainz.harmony"]));
+        let xml = "<ModMetaData><packageId>a.b</packageId><incompatibleWith><li>Foe.One</li></incompatibleWith><modDependencies><li><packageId>One.X</packageId><displayName>One</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/77</steamWorkshopUrl><alternativePackageIds><li>Two.X</li></alternativePackageIds></li><li><packageId>c</packageId><downloadUrl>http://c</downloadUrl></li></modDependencies></ModMetaData>";
+        let got = about(xml, "1.6").unwrap();
+        assert_eq!(got.needs, [Need { ids: v(&["one.x", "two.x"]), name: "One".into(), page: Some(crate::workshop::page(77)) }, Need { ids: v(&["c"]), name: "c".into(), page: None }]);
+        assert_eq!(got.rules.against, ["foe.one".to_string()].into());
         assert!(about("<a>", "1.6").is_none() && about("<ModMetaData/>", "1.6").is_none());
     }
 
@@ -361,6 +631,7 @@ mod tests {
         assert_eq!(new, v(&["harmony", "ludeon.rimworld", "ludeon.rimworld.royalty", "lib", "a", "d", "b", "c", "y", "x", "textures"]));
         assert_eq!(sorted(&new, &rules).len(), new.len());
         assert_eq!(sorted(&v(&["b", "a"]), &HashMap::new()), v(&["b", "a"]));
+        assert_eq!(sorted(&v(&["b_steam", "d"]), &rules), v(&["d", "b_steam"]));
     }
 
     #[test]

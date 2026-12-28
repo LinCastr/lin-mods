@@ -1,6 +1,6 @@
 //! The mods that Steam keeps for a game (Steam Workshop), to look: which ones are there, since when, and whether
-//! there is a newer one that Steam didn't get yet. Subscribing is done on their pages. Those of tModLoader can be turned
-//! on and off (see `tmod`).
+//! there is a newer one that Steam didn't get yet. Subscribing is done on their pages. Those of tModLoader and RimWorld can
+//! be turned on and off (see `tmod` and `rimworld`).
 
 use crate::games::Game;
 use anyhow::{Context, Result};
@@ -79,9 +79,11 @@ pub fn list(g: &Game) -> Vec<Item> {
     }
     let known = known(g);
     let on = crate::tmod::enabled(g);
+    let of_rimworld = crate::rimworld::switches(g);
+    let switch = |id| of_rimworld.get(&id).cloned().or_else(|| crate::tmod::name_of(g, id).zip(on.as_ref()).map(|(n, on)| (n.clone(), on.contains(&n))));
     let item = |(id, size, made): (u64, u64, u64)| {
         let info = known.get(&id).filter(|i| !i.name.is_empty());
-        Item { id, name: info.map_or(id.to_string(), |i| i.name.clone()), size, made, old: made > 0 && info.is_some_and(|i| i.updated > made), switch: on.as_ref().and_then(|on| crate::tmod::name_of(g, id).map(|n| (n.clone(), on.contains(&n)))) }
+        Item { id, name: info.map_or(id.to_string(), |i| i.name.clone()), size, made, old: made > 0 && info.is_some_and(|i| i.updated > made), switch: switch(id) }
     };
     let mut out: Vec<Item> = here.into_iter().map(item).collect();
     out.sort_by_key(|i| i.name.to_lowercase());
@@ -119,6 +121,19 @@ pub fn learn(g: &Game) -> Result<()> {
     let tmp = cache(g).with_extension("part");
     fs::write(&tmp, serde_json::to_string(&out)?)?;
     Ok(fs::rename(&tmp, cache(g))?)
+}
+
+/// Turns one on or off, by the name that the game's list has for it.
+pub fn switch(g: &Game, name: &str, on: bool) -> Result<crate::tmod::Changed> {
+    if crate::rimworld::applies(g) { crate::rimworld::switch(g, name, on) } else { crate::tmod::switch(g, name, on) }
+}
+
+/// What to say after the list was put in order.
+pub fn sorted(moved: bool) -> String {
+    match moved {
+        true => tr!("The mods are in the order that they ask for. The list of before is in ModsConfig.xml.bak.", "Os mods estão na ordem que eles pedem. A lista de antes está em ModsConfig.xml.bak."),
+        false => tr!("The mods already are in the order that they ask for.", "Os mods já estão na ordem que eles pedem."),
+    }
 }
 
 /// What to say after one was turned on or off.

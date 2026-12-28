@@ -63,6 +63,7 @@ mod nexus_account;
 mod nexus_login;
 mod openmw;
 mod order;
+mod partners;
 mod organizer;
 mod paradox;
 mod packs;
@@ -172,7 +173,8 @@ Mods
   restore <game>                  send everything the app installed to the trash
   deps <game>                     list missing dependencies (SMAPI, and the Nexus with a key)
   workshop <game>                 what Steam keeps for a game, from the Steam Workshop
-  workshop <game> <mod> on|off    turn a mod of the Workshop on or off (tModLoader)
+  workshop <game> <mod> on|off    turn a mod of the Workshop on or off (tModLoader, RimWorld)
+  workshop <game> sort            put the mods in the order that they ask for (RimWorld)
   worked <game> yes|no            print the address of a form to say that mods work in a game, or not
   updates <game>                  check the game's mods for new versions
   news <game> <mod>               what its author says that changed since the installed version
@@ -805,13 +807,20 @@ fn run(args: &[String]) -> Result<()> {
                 println!("{on}{}{old}  {}", i.name, workshop::page(i.id));
             }
         }
+        ("workshop", [q, "sort"]) => {
+            let g = game(q)?;
+            if !rimworld::applies(&g) {
+                bail!("{}", tr!("only for RimWorld", "só para o RimWorld"));
+            }
+            println!("{}", workshop::sorted(rimworld::sort(&g)?));
+        }
         ("workshop", [q, id, on @ ("on" | "off")]) => {
             let g = game(q)?;
             let same = |t: &str| t.to_lowercase() == id.to_lowercase();
             let i = workshop::list(&g).into_iter().find(|i| same(&i.name) || same(&i.id.to_string()) || i.switch.as_ref().is_some_and(|(n, _)| same(n)));
             let i = i.with_context(|| tr!("mod not found: {id}", "mod não encontrado: {id}"))?;
-            let (name, _) = i.switch.with_context(|| tr!("only the mods of tModLoader are turned on and off here: in the other games it is in the game itself", "só os mods do tModLoader são ligados e desligados por aqui: nos outros jogos é no próprio jogo"))?;
-            println!("{}", workshop::said(&tmod::switch(&g, &name, *on == "on")?, *on == "on"));
+            let (name, _) = i.switch.with_context(|| if rimworld::applies(&g) { rimworld::never_open(&g) } else { tr!("only the mods of tModLoader and RimWorld are turned on and off here: in the other games it is in the game itself", "só os mods do tModLoader e do RimWorld são ligados e desligados por aqui: nos outros jogos é no próprio jogo") })?;
+            println!("{}", workshop::said(&workshop::switch(&g, &name, *on == "on")?, *on == "on"));
         }
         ("worked", [q, how @ ("yes" | "no")]) => {
             let g = game(q)?;

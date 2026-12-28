@@ -2886,8 +2886,8 @@ msgstr "¿Descargar {name}?"
 msgid "it has to be the address of a file of this game on the Nexus, with \"file_id=\""
 msgstr "tiene que ser la dirección de un archivo de este juego en Nexus, con \"file_id=\""
 
-msgid "only the mods of tModLoader are turned on and off here: in the other games it is in the game itself"
-msgstr "aquí solo se activan y desactivan los mods de tModLoader: en los demás juegos se hace en el propio juego"
+msgid "only the mods of tModLoader and RimWorld are turned on and off here: in the other games it is in the game itself"
+msgstr "aquí solo se activan y desactivan los mods de tModLoader y RimWorld: en los demás juegos se hace en el propio juego"
 
 msgid "Turned on."
 msgstr "Activado."
@@ -2906,3 +2906,21 @@ msgstr "Necesita estos, que no están aquí: {}"
 
 msgid "The app was closed in the middle of a change to the mods, and the change was undone. Do it again."
 msgstr "La aplicación se cerró en mitad de un cambio en los mods, y el cambio se deshizo. Hazlo de nuevo."
+
+msgid "{name} (off)"
+msgstr "{name} (desactivado)"
+
+msgid "It needs these, which aren't here or are off: {names}"
+msgstr "Necesita estos, que no están aquí o están desactivados: {names}"
+
+msgid "It doesn't work together with: {with}"
+msgstr "No funciona junto con: {with}"
+
+msgid "only for RimWorld"
+msgstr "solo para RimWorld"
+
+msgid "The mods are in the order that they ask for. The list of before is in ModsConfig.xml.bak."
+msgstr "Los mods están en el orden que piden. La lista anterior está en ModsConfig.xml.bak."
+
+msgid "The mods already are in the order that they ask for."
+msgstr "Los mods ya están en el orden que piden."

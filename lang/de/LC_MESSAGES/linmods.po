@@ -818,3 +818,6 @@ msgstr "Das Spiel nur beim Öffnen aktualisieren"
 
 msgid "Steam stops doing it by itself, so mods don't stop working from one day to the next. Opening the game still updates it first"
 msgstr "Steam macht es nicht mehr von selbst, und Mods hören nicht von heute auf morgen auf zu funktionieren. Beim Öffnen wird das Spiel trotzdem vorher aktualisiert"
+
+msgid "Put the mods in order"
+msgstr "Mods in Reihenfolge bringen"

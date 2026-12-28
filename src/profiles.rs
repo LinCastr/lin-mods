@@ -26,6 +26,9 @@ pub struct Profile {
     /// tModLoader's own list, with the mods of the Workshop (see `tmod`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     tmods: Option<BTreeSet<String>>,
+    /// RimWorld's own list, in order, with the mods of the Workshop (see `rimworld`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rimworld: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "sets::Own::is_shared")]
     pub own: sets::Own,
 }
@@ -39,14 +42,25 @@ impl Profile {
 
     /// The same, without the mods of the Workshop.
     pub fn without_workshop(self) -> Profile {
-        Profile { tmods: self.tmods.map(|_| BTreeSet::new()), ..self }
+        Profile { tmods: self.tmods.map(|_| BTreeSet::new()), rimworld: self.rimworld.map(crate::rimworld::without_mods), ..self }
     }
 
     /// The same, with the mods of `now` that are on and weren't there then (`known`, ids).
     pub fn with_new_of(&self, now: &Profile, g: &Game, recs: &Records, known: &[String]) -> Profile {
         let mut out = self.clone();
         out.on.extend(units(g, recs).into_iter().filter(|u| !known.contains(&u.id) && now.on.contains(&u.key)).map(|u| u.key));
+        out.add_rimworld(now.rimworld.clone());
         out
+    }
+}
+
+impl Profile {
+    /// What another list of RimWorld has more, at the end.
+    fn add_rimworld(&mut self, more: Option<Vec<String>>) {
+        if let Some(ours) = &mut self.rimworld {
+            let new: Vec<String> = more.into_iter().flatten().filter(|m| !ours.iter().any(|o| o.eq_ignore_ascii_case(m))).collect();
+            ours.extend(new);
+        }
     }
 }
 
@@ -93,7 +107,7 @@ pub fn current(g: &Game, recs: &mut Records) -> Profile {
     let files: BTreeSet<&String> = recs.mods.iter().flat_map(|r| r.replaced.keys()).collect();
     let owners = recs.owners();
     let stacks = files.into_iter().filter_map(|f| Some((f.clone(), stack(recs, f, owners.get(f)?).into_iter().map(|i| recs.mods[i].uid).collect()))).collect();
-    Profile { on: units(g, recs).into_iter().filter(|u| u.on).map(|u| u.key).collect(), stacks, order: recs.mods.iter().map(|r| r.uid).collect(), plugins: crate::plugins::order(g), tmods: crate::tmod::enabled(g), own: recs.own }
+    Profile { on: units(g, recs).into_iter().filter(|u| u.on).map(|u| u.key).collect(), stacks, order: recs.mods.iter().map(|r| r.uid).collect(), plugins: crate::plugins::order(g), tmods: crate::tmod::enabled(g), rimworld: crate::rimworld::list(g), own: recs.own }
 }
 
 /// Puts the copies of the files that several mods have in the order the profile had them.
@@ -171,7 +185,7 @@ fn enter(g: &Game, mut recs: Records, to: String, keep: bool) -> Result<Option<S
         mods::prune_unit(g, &recs, u.record, &u.id);
     }
     sets::discard(g, gone);
-    let listed = target.tmods.as_ref().map_or(Ok(()), |l| crate::tmod::set(g, l));
+    let listed = target.tmods.as_ref().map_or(Ok(()), |l| crate::tmod::set(g, l)).and_then(|()| target.rimworld.as_ref().map_or(Ok(()), |l| crate::rimworld::set(g, l)));
     crate::bethesda::tidy(g);
     crate::plugins::tidy(g);
     if let Err(e) = listed {
@@ -252,7 +266,7 @@ pub fn create(g: &Game, name: &str, empty: bool) -> Result<Option<String>> {
     let mut recs = records::load(g.steam.appid);
     let name = new_name(&recs, name)?;
     if empty {
-        recs.profiles.insert(name.clone(), Profile { tmods: crate::tmod::enabled(g).map(|_| BTreeSet::new()), ..Profile::default() });
+        recs.profiles.insert(name.clone(), Profile { tmods: crate::tmod::enabled(g).map(|_| BTreeSet::new()), rimworld: crate::rimworld::list(g).map(crate::rimworld::without_mods), ..Profile::default() });
         return enter(g, recs, name, true);
     }
     let now = current(g, &mut recs);
@@ -288,6 +302,7 @@ pub fn merge(g: &Game, other: &str) -> Result<Option<String>> {
     if let (Some(ours), Some(theirs)) = (&mut to.tmods, from.tmods) {
         ours.extend(theirs);
     }
+    to.add_rimworld(from.rimworld);
     if let (Some(ours), Some(theirs)) = (&mut to.plugins, from.plugins) {
         for (name, on) in theirs {
             match ours.iter_mut().find(|(n, _)| n.eq_ignore_ascii_case(&name)) {
