@@ -3917,7 +3917,8 @@ fn elden_ring_starts_with_me3() {
 
     // Texts. The game's own come from its archives, which only the makers of the game can write: here they are already out.
     fs::write(g.join("Game/Data0.bhd"), "list").unwrap();
-    let mark = format!("4 {}", fs::metadata(g.join("Game/Data0.bhd")).unwrap().modified().unwrap().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs());
+    // The SHA-256 of "list".
+    let mark = "a330395cc0a53ad1207736546afff4735940937564bbf75ce1edad40780d9139";
     fs::create_dir_all(own.join("base/msg/engus")).unwrap();
     fs::write(own.join("base/mark"), mark).unwrap();
     fs::write(own.join("base/msg/engus/item.msgbnd.dcx"), texts(&[(1, "one"), (2, "two"), (3, "three")])).unwrap();

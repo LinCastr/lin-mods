@@ -9,7 +9,7 @@ use cbc::cipher::{BlockDecrypt, KeyInit};
 use num_bigint::BigUint;
 use std::collections::HashMap;
 use std::fs;
-use std::os::unix::fs::{FileExt, MetadataExt};
+use std::os::unix::fs::FileExt;
 use std::path::Path;
 
 /// Bytes of a piece of the list, before and after.
@@ -104,8 +104,7 @@ fn read_entry(archive: &fs::File, e: &Entry) -> Result<Vec<u8>> {
 /// What the archives in this folder are: it changes when the game does.
 pub fn mark(dir: &Path, keys: &str) -> String {
     let one = |l: &str| {
-        let m = fs::metadata(dir.join(format!("{}.bhd", l.split(' ').next()?))).ok()?;
-        Some(format!("{} {}", m.len(), m.mtime()))
+        crate::fetch::sha256(&dir.join(format!("{}.bhd", l.split(' ').next()?))).ok()
     };
     keys.lines().filter_map(one).collect::<Vec<_>>().join(", ")
 }
@@ -204,6 +203,21 @@ mod tests {
         assert_eq!(got.len(), 2);
         assert_eq!(got[&a], (0..60).collect::<Vec<u8>>());
         assert_eq!(got[&b], [7; 16]);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// The corrections of Proton for ELDEN RING give a new date to DLC.bhd at every start.
+    #[test]
+    fn a_new_date_is_not_a_new_game() {
+        let dir = std::env::temp_dir().join(format!("linmods-mark-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let (p, keys) = (dir.join("DLC.bhd"), "DLC 1 1\nData9 1 1\n");
+        fs::write(&p, "one").unwrap();
+        let first = mark(&dir, keys);
+        fs::File::options().write(true).open(&p).unwrap().set_modified(std::time::UNIX_EPOCH).unwrap();
+        assert_eq!(mark(&dir, keys), first);
+        fs::write(&p, "two").unwrap();
+        assert_ne!(mark(&dir, keys), first);
         fs::remove_dir_all(dir).unwrap();
     }
 
