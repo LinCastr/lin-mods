@@ -1553,12 +1553,8 @@ component Setup inherits VerticalLayout {
             over: true;
             text: root.busy ? @tr("Checking…") : @tr("Save");
             primary: true;
-            enabled: !root.busy;
-            clicked => {
-                if field.text != "" {
-                    root.save(field.text);
-                }
-            }
+            enabled: !root.busy && field.text != "";
+            clicked => { root.save(field.text); }
         }
     }
     if root.step == 1 && root.status != "" && !root.ok && !root.busy: Text {
@@ -2914,6 +2910,8 @@ export struct OrderItem {
     id: string,
     name: string,
     on: bool,
+    // The game's own: it stays where it is.
+    fixed: bool,
     // Whose files it replaces, and who replaces its.
     note: string,
 }
@@ -3007,7 +3005,7 @@ component OrderRow inherits Rectangle {
     background: ta.has-hover ? #ffffff06 : transparent;
     opacity: drag.from == index ? 0.4 : 1;
     ta := TouchArea { }
-    Move {
+    if !item.fixed: Move {
         index: root.index;
         rows: root.rows;
         drag <=> root.drag;
@@ -3019,7 +3017,8 @@ component OrderRow inherits Rectangle {
         padding-left: 4px;
         padding-right: 12px;
         spacing: 12px;
-        Grip {
+        if item.fixed: Rectangle { width: 22px; }
+        if !item.fixed: Grip {
             index: root.index;
             drag <=> root.drag;
             dropped => { root.dropped(); }
@@ -3470,6 +3469,12 @@ export component AppWindow inherits Window {
     callback change-setting(int, string);
     callback pick-setting(int);
     callback move-mod(string, int);
+    // The list is the one that the game loads (RimWorld), something in it was moved by hand, and a save can give another.
+    in property <bool> order-loads;
+    in property <bool> order-own;
+    in property <bool> order-from;
+    callback forget-order();
+    callback take-order();
     callback move-plugin(string, int);
     property <Drag> drag: { from: -1, gap: 0, keys: false };
     // The gap under the mouse, in a list of `n` rows that starts at `top`.
@@ -3540,6 +3545,7 @@ export component AppWindow inherits Window {
     in property <bool> has-nexus;
     in property <bool> has-thunderstore;
     in property <bool> has-hexium;
+    callback thunderstore-found(int);
     callback hexium-found(int, bool);
     // The site with the whole list of the mods of this game, or nothing.
     in property <string> catalog;
@@ -4425,14 +4431,21 @@ export component AppWindow inherits Window {
                             toggled(v) => { root.switch-workshop(w.key, v); }
                         }
                     }
-                    if root.mods.length == 0 && root.current >= 0: Text {
+                    if root.mods.length == 0 && root.workshop.length == 0 && root.current >= 0: Text {
                         text: root.filter != "" ? @tr("No mod with that name.")
                             : root.filter-mode != 0 ? @tr("No mods here.")
-                            : @tr("No mods installed. Use \"Add mod\", the Nexus \"Mod Manager Download\" button, or drop a file here.");
+                            : @tr("No mods installed. Look for some in the Browse tab, or drop a file you already have here.");
                         color: Theme.faint;
                         horizontal-alignment: center;
                         height: 100px;
                         vertical-alignment: center;
+                    }
+                    if root.mods.length == 0 && root.workshop.length == 0 && root.current >= 0 && root.filter == "" && root.filter-mode == 0: HorizontalLayout {
+                        alignment: center;
+                        Button {
+                            text: @tr("Look for mods");
+                            clicked => { root.open-tab(1); }
+                        }
                     }
                     }
                 }
@@ -4728,10 +4741,28 @@ export component AppWindow inherits Window {
                     padding-bottom: 20px;
                     spacing: 2px;
                     if root.order.length > 1: Text {
-                        text: @tr("When two mods have the same file, the game uses the one from the mod higher in this list. Drag to change the order.");
+                        text: root.order-loads ? @tr("The game loads the mods from the top to the bottom. Drag to change the order: what you move stays there when the mods are put in order.")
+                            : @tr("When two mods have the same file, the game uses the one from the mod higher in this list. Drag to change the order.");
                         color: Theme.faint;
                         font-size: 12px;
                         wrap: word-wrap;
+                    }
+                    if root.order-loads || root.order-from: HorizontalLayout {
+                        padding-top: 6px;
+                        alignment: start;
+                        spacing: 16px;
+                        if root.order-loads: LinkText {
+                            text: @tr("Put the mods in order");
+                            clicked => { root.sort-workshop(); }
+                        }
+                        if root.order-own: LinkText {
+                            text: @tr("Forget what I moved");
+                            clicked => { root.forget-order(); }
+                        }
+                        if root.order-from: LinkText {
+                            text: @tr("Use the order of a save…");
+                            clicked => { root.take-order(); }
+                        }
                     }
                     if root.order.length > 1: Rectangle { height: 8px; }
                     if root.order.length > 1: order-rows := Rectangle {

@@ -52,9 +52,13 @@ pub fn sort(ui: &AppWindow, g: Game) {
     let weak = ui.as_weak();
     std::thread::spawn(move || {
         let done = crate::rimworld::sort(&g);
-        let _ = weak.upgrade_in_event_loop(move |ui| match done {
-            Ok(moved) => set_msg(&ui, workshop::sorted(moved), false),
-            Err(e) => set_msg(&ui, format!("{e:#}"), true),
+        let _ = weak.upgrade_in_event_loop(move |ui| {
+            match done {
+                Ok(moved) => set_msg(&ui, workshop::sorted(moved), false),
+                Err(e) => set_msg(&ui, format!("{e:#}"), true),
+            }
+            // The Order tab shows it too.
+            ui.invoke_mods_changed(g.steam.appid as i32);
         });
     });
 }

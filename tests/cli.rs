@@ -2964,10 +2964,10 @@ fn rimworld_loads_the_mods_in_order() {
     // Off in the game: it stays off when another one comes.
     fs::write(&at, config(&["ann.first", "ludeon.rimworld", "ann.library", "by.hand"])).unwrap();
     put("New", "");
-    assert_eq!(now(), config(&["ann.first", "ludeon.rimworld", "by.hand", "ann.library", "ann.new"]));
+    assert_eq!(now(), config(&["ann.first", "ludeon.rimworld", "ann.library", "by.hand", "ann.new"]));
     h.ok(&["disable", "294100", "First"]);
     h.ok(&["remove", "294100", "New"]);
-    assert_eq!(now(), config(&["ludeon.rimworld", "by.hand", "ann.library"]));
+    assert_eq!(now(), config(&["ludeon.rimworld", "ann.library", "by.hand"]));
     // Somebody goes on with a mod that its author left.
     put("Left", "<supportedVersions><li>1.4</li></supportedVersions>");
     put("Kept", "<supportedVersions><li>1.4</li><li>1.6</li></supportedVersions>");
@@ -5587,6 +5587,58 @@ fn baldurs_gate_3_mods_say_what_they_need() {
     assert!(!told().contains("work together") && told().contains("Library (off)"), "{}", told());
 }
 
+/// The mods that the app didn't install are in the order too, and a save or another list can give it.
+#[test]
+fn baldurs_gate_3_order_of_everything() {
+    let h = Home::new("bg3-order");
+    let g = h.game(1086940, "Baldurs Gate 3", &["Data/Gustav.pak"]);
+    linux_program(&g.join("bin/bg3"));
+    let user = h.0.join(".local/share/Larian Studios/Baldur's Gate 3");
+    let at = user.join("PlayerProfiles/Public/modsettings.lsx");
+    fs::create_dir_all(at.parent().unwrap()).unwrap();
+    let id = |n: u32| format!("{n}{n}{n}{n}{n}{n}{n}{n}-1111-1111-1111-111111111111");
+    let hand = format!("</node>\n                        <node id=\"ModuleShortDesc\">\n                            <attribute id=\"Name\" type=\"LSString\" value=\"By &amp; hand\"/>\n                            <attribute id=\"UUID\" type=\"guid\" value=\"{}\"/>\n                        </node>", id(9));
+    fs::write(&at, BG3_LIST.replacen("</node>", &hand, 1)).unwrap();
+    let list = || {
+        let text = read(at.clone());
+        text.split("id=\"Name\"").skip(1).map(|p| p.split('"').nth(3).unwrap().to_string()).collect::<Vec<_>>().join(" ")
+    };
+    for (n, name) in [(1, "One"), (2, "Two"), (3, "Three")] {
+        h.ok(&["install", "1086940", &zip_with_pak(&h, name, &id(n))]);
+    }
+    assert_eq!(list(), "GustavX By &amp; hand One Two Three");
+    let order = || h.ok(&["order", "1086940"]).lines().map(|l| l.trim()[2..].to_string()).collect::<Vec<_>>().join(", ");
+    assert_eq!(order(), "Three, Two, One, By & hand (not installed by the app)");
+    // The first one of what is shown is the last one that the game loads.
+    h.ok(&["order", "1086940", "By & hand", "2"]);
+    assert_eq!(list(), "GustavX One Two By &amp; hand Three");
+    h.ok(&["order", "1086940", "One", "1"]);
+    assert_eq!((list().as_str(), order().as_str()), ("GustavX Two By &amp; hand Three One", "One, Three, By & hand (not installed by the app), Two"));
+    // It stays in the middle when the mods change.
+    h.ok(&["disable", "1086940", "Three"]);
+    assert_eq!(list(), "GustavX Two By &amp; hand One");
+    h.ok(&["enable", "1086940", "Three"]);
+    assert_eq!(list(), "GustavX Two By &amp; hand Three One");
+
+    let json = h.0.join("order.json");
+    let one = |n: u32, name: &str| format!("{{\"UUID\":\"{}\",\"Name\":\"{name}\"}}", id(n));
+    fs::write(&json, format!("{{\"Order\":[{},{},{},{}],\"Name\":\"x\"}}", one(1, "One"), one(3, "Three"), one(7, "Gone"), one(2, "Two"))).unwrap();
+    let out = h.ok(&["order", "1086940", "from", json.to_str().unwrap()]);
+    assert!(out.contains("3 mods are in the order") && out.contains("aren't here: Gone"), "{out}");
+    assert_eq!(list(), "GustavX One By &amp; hand Three Two");
+    // The list of before, as the game writes it.
+    let old = h.0.join("old.lsx");
+    fs::write(&old, read(at.clone())).unwrap();
+    h.ok(&["order", "1086940", "One", "1"]);
+    h.ok(&["order", "1086940", "from", old.to_str().unwrap()]);
+    assert_eq!(list(), "GustavX One By &amp; hand Three Two");
+    fs::write(&json, "{}").unwrap();
+    let (ok, out) = h.run(&["order", "1086940", "from", json.to_str().unwrap()]);
+    assert!(!ok && out.contains("no list of mods"), "{out}");
+    h.ok(&["restore", "1086940"]);
+    assert_eq!(list(), "GustavX By &amp; hand");
+}
+
 /// The mods of the Workshop go on and off in RimWorld's own list, in order, one list for each profile.
 #[test]
 fn rimworld_mods_of_the_workshop() {
@@ -5652,13 +5704,30 @@ fn rimworld_mods_of_the_workshop() {
     assert_eq!(list(), format!("{GAME} ann.own ann.both ann.both_steam"));
     run(&["remove", "294100", "Both"]);
     // Now there is only one, and the game calls it by its name alone.
-    assert!(list() == format!("{GAME} ann.both ann.own") && run(&["workshop", "294100"]).contains("on   5"));
+    assert!(list() == format!("{GAME} ann.own ann.both") && run(&["workshop", "294100"]).contains("on   5"));
 
     // In order, with the rules of the players.
     write(&["ludeon.rimworld", "ann.late", "ann.lib", "ann.own", "ann.both"]);
     assert!(run(&["workshop", "294100", "sort"]).contains("ModsConfig.xml.bak"));
     assert_eq!(list(), "ludeon.rimworld ann.both ann.lib ann.late ann.own");
     assert!(read(at.with_extension("xml.bak")).contains("ann.late") && run(&["workshop", "294100", "sort"]).contains("already"));
+
+    // By hand: what was moved stays there, until the user forgets it.
+    run(&["order", "294100", "Late mod", "2"]);
+    assert_eq!(list(), "ludeon.rimworld ann.late ann.both ann.lib ann.own");
+    let out = run(&["order", "294100"]);
+    assert!(out.contains("2 Late mod (you put it before Lib mod)") && out.contains("5 Own\n"), "{out}");
+    assert!(run(&["workshop", "294100", "sort"]).contains("already"));
+    run(&["install", "294100", zip("New", "").to_str().unwrap()]);
+    assert_eq!(list(), "ludeon.rimworld ann.late ann.both ann.lib ann.own ann.new");
+    run(&["remove", "294100", "New"]);
+    run(&["order", "294100", "Own", "3"]);
+    run(&["install", "294100", zip("New", "").to_str().unwrap()]);
+    assert_eq!(list(), "ludeon.rimworld ann.late ann.own ann.both ann.lib ann.new");
+    run(&["remove", "294100", "New"]);
+    run(&["order", "294100", "reset"]);
+    assert_eq!(list(), "ludeon.rimworld ann.both ann.lib ann.late ann.own");
+    assert!(run(&["order", "294100", "ludeon.rimworld", "3"]).contains("not found"));
 
     // A list for each profile, with its order.
     write(&["ludeon.rimworld", "ann.foe", "ann.both", "ann.lib", "ann.own"]);

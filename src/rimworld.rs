@@ -4,6 +4,7 @@
 
 use crate::folders::closed;
 use crate::games::{Game, Loader};
+use crate::load_order::Row;
 use crate::partners::{All, Need, One};
 use crate::problems::{Problem, Why};
 use crate::records;
@@ -389,8 +390,8 @@ fn tidy(list: &[String], all: &[Found]) -> Vec<String> {
     list.iter().map(|id| once(id).unwrap_or_else(|| id.clone())).collect()
 }
 
-/// The rules of the players, with what the mods say.
-fn rules(all: &[Found]) -> HashMap<String, Rules> {
+/// The rules of the players, with what the mods say. What the user chose is stronger than both.
+fn rules(all: &[Found], own: &BTreeSet<(String, String)>) -> HashMap<String, Rules> {
     let mut rules = fs::read_to_string(rules_file()).ok().and_then(|t| community(&t).ok()).unwrap_or_default();
     for f in all {
         let r = rules.entry(f.about.id.clone()).or_default();
@@ -398,7 +399,17 @@ fn rules(all: &[Found]) -> HashMap<String, Rules> {
         r.before.extend(f.about.rules.before.iter().cloned());
         r.against.extend(f.about.rules.against.iter().cloned());
     }
+    with_own(&mut rules, own);
     rules
+}
+
+fn with_own(rules: &mut HashMap<String, Rules>, own: &BTreeSet<(String, String)>) {
+    for (first, then) in own {
+        let r = rules.entry(first.clone()).or_default();
+        r.after.remove(then);
+        r.before.insert(then.clone());
+        rules.entry(then.clone()).or_default().before.remove(first);
+    }
 }
 
 /// The game's list as it is: where, the text and the mods.
@@ -443,11 +454,11 @@ fn write(g: &Game, again: bool) -> Result<()> {
     if !again && mine == recs.listed {
         return Ok(());
     }
-    // One that the user turned off in the game stays off.
-    let others = now.iter().filter(|n| !recs.listed.iter().chain(&mine).any(|m| m.eq_ignore_ascii_case(n))).cloned();
-    let own = mine.iter().filter(|m| on(m) || !recs.listed.contains(m)).cloned();
+    // The ones that are there keep their places. One that the user turned off in the game stays off.
+    let gone = |n: &&String| recs.listed.iter().any(|m| m.eq_ignore_ascii_case(n)) && !mine.iter().any(|m| m.eq_ignore_ascii_case(n));
+    let come = mine.iter().filter(|m| !on(m) && !recs.listed.contains(m));
     let all = found(g, &version);
-    let new = sorted(&tidy(&others.chain(own).collect::<Vec<_>>(), &all), &rules(&all));
+    let new = sorted(&tidy(&now.iter().filter(|n| !gone(n)).chain(come).cloned().collect::<Vec<_>>(), &all), &rules(&all, &recs.own_order));
     put(g, &at, &old, &new)?;
     recs.listed = mine;
     records::save(g.steam.appid, &recs)
@@ -518,7 +529,7 @@ pub fn switch(g: &Game, name: &str, on: bool) -> Result<Changed> {
     }
     let new: Vec<String> = new.into_iter().map(|(_, n)| n).collect();
     let new = tidy(&new, &all);
-    put(g, &at, &old, &if on { sorted(&new, &rules(&all)) } else { new })?;
+    put(g, &at, &old, &if on { sorted(&new, &rules(&all, &records::load(g.steam.appid).own_order)) } else { new })?;
     Ok(out)
 }
 
@@ -532,13 +543,102 @@ pub fn sort(g: &Game) -> Result<bool> {
     let at = config(g).with_context(|| never_open(g))?;
     let old = open(&at)?;
     let all = found(g, &version(g));
-    let new = sorted(&tidy(&old.1, &all), &rules(&all));
+    let new = sorted(&tidy(&old.1, &all), &rules(&all, &records::load(g.steam.appid).own_order));
     if new == old.1 {
         return Ok(false);
     }
     closed(g)?;
     fs::copy(&at, at.with_extension("xml.bak"))?;
     put(g, &at, &old, &new)
+}
+
+// ---- The order, by hand ---------------------------------------------------------------
+
+/// The mods that the game loads, the first one first.
+pub fn rows(g: &Game) -> Option<Vec<Row>> {
+    let now = list(g)?;
+    let recs = records::load(g.steam.appid);
+    let all = found(g, &version(g));
+    let by_key: HashMap<String, &Found> = all.iter().map(|f| (f.key.clone(), f)).collect();
+    let names = names(g, &recs, &all);
+    let name = |id: &str| names.get(id).cloned().unwrap_or_else(|| id.to_string());
+    let there: HashSet<String> = now.iter().map(|n| bare(n)).collect();
+    let row = |n: String| {
+        let id = bare(&n);
+        let note = match by_key.get(&key_of(&n, &by_key)) {
+            None if !is_games(&id) => tr!("not installed", "não instalado"),
+            _ => {
+                let after: Vec<String> = recs.own_order.iter().filter(|(a, b)| *a == id && there.contains(b)).map(|(_, b)| name(b)).collect();
+                if after.is_empty() { String::new() } else { tr!("you put it before {}", "você pôs antes de {}", crate::load_order::few(&after)) }
+            }
+        };
+        Row { name: name(&id), fixed: is_games(&id), note, id: n }
+    };
+    Some(now.into_iter().map(row).collect())
+}
+
+/// The names by their ids, as in the app's list for the mods that are of it.
+fn names(g: &Game, recs: &records::Records, all: &[Found]) -> HashMap<String, String> {
+    let version = version(g);
+    let mut out: HashMap<String, String> = all.iter().map(|f| (f.about.id.clone(), f.about.name.clone())).collect();
+    for r in recs.mods.iter().filter(|r| r.off.is_none()) {
+        out.extend(r.files.iter().filter(|f| is_about(f)).filter_map(|f| Some((about_of(&g.dir().join(f), &version)?.id.clone(), r.name.clone()))));
+    }
+    out
+}
+
+/// Puts a mod in the place `to` (from 0). It stays there when the others are put in order.
+pub fn move_to(g: &Game, id: &str, to: usize) -> Result<()> {
+    let _lock = records::lock(g.steam.appid)?;
+    let at = config(g).with_context(|| never_open(g))?;
+    let old = open(&at)?;
+    let from = old.1.iter().position(|n| n.eq_ignore_ascii_case(id)).filter(|_| !is_games(&bare(id))).with_context(|| tr!("mod not found: {id}", "mod não encontrado: {id}"))?;
+    let mut new = old.1.clone();
+    let this = new.remove(from);
+    let to = to.min(new.len());
+    new.insert(to, this);
+    let mut recs = records::load(g.steam.appid);
+    let all = found(g, &version(g));
+    recs.own_order = chosen(&new, from, to, &recs.own_order, |own| rules(&all, own));
+    if put(g, &at, &old, &new)? {
+        records::save(g.steam.appid, &recs)?;
+    }
+    Ok(())
+}
+
+/// What the user wants after moving a mod from one place to another: only what the rules would undo is kept.
+fn chosen(new: &[String], from: usize, to: usize, own: &BTreeSet<(String, String)>, rules: impl Fn(&BTreeSet<(String, String)>) -> HashMap<String, Rules>) -> BTreeSet<(String, String)> {
+    let this = bare(&new[to]);
+    // The ones it went over.
+    let over = if from < to { from..to } else { to + 1..from + 1 };
+    let pairs: Vec<(String, String)> = new[over].iter().map(|o| if from < to { (bare(o), this.clone()) } else { (this.clone(), bare(o)) }).collect();
+    let mut own: BTreeSet<(String, String)> = own.iter().filter(|(a, b)| !pairs.contains(&(b.clone(), a.clone()))).cloned().collect();
+    // Each one that is kept can show another that was behind it, but there is an end to them.
+    for _ in 0..=pairs.len() {
+        let rules = rules(&own);
+        let then = sorted(new, &rules);
+        let place: HashMap<String, usize> = then.iter().enumerate().map(|(i, n)| (bare(n), i)).collect();
+        let undone: Vec<_> = pairs.iter().filter(|(a, b)| place[a] > place[b] && !own.contains(&(a.clone(), b.clone()))).cloned().collect();
+        if undone.is_empty() {
+            break;
+        }
+        // The ones that a rule names, or else all: the others can come along with them.
+        let says = |(a, b): &&(String, String)| rules.get(a).is_some_and(|r| r.after.contains(b)) || rules.get(b).is_some_and(|r| r.before.contains(a));
+        let named: Vec<_> = undone.iter().filter(says).cloned().collect();
+        own.extend(if named.is_empty() { undone } else { named });
+    }
+    own
+}
+
+/// Forgets what the user chose: the mods go back to where the rules put them.
+pub fn forget(g: &Game) -> Result<()> {
+    {
+        let _lock = records::lock(g.steam.appid)?;
+        let mut recs = records::load(g.steam.appid);
+        recs.own_order.clear();
+        records::save(g.steam.appid, &recs)?;
+    }
+    sort(g).map(|_| ())
 }
 
 /// What is on, in order. `None` in the other games, and before the game was open once.
@@ -585,7 +685,7 @@ pub fn partners(g: &Game) -> Option<All> {
         Some(now) => now.iter().map(|n| key_of(n, &by_key)).collect(),
         None => all.iter().filter(|f| f.item.is_none()).map(|f| f.key.clone()).collect(),
     };
-    let rules = rules(&all);
+    let rules = rules(&all, &recs.own_order);
     let mut on = Vec::new();
     for f in &all {
         let (id, name) = (f.about.id.clone(), mine.get(&f.key).unwrap_or(&f.about.name).clone());
@@ -632,6 +732,35 @@ mod tests {
         assert_eq!(sorted(&new, &rules).len(), new.len());
         assert_eq!(sorted(&v(&["b", "a"]), &HashMap::new()), v(&["b", "a"]));
         assert_eq!(sorted(&v(&["b_steam", "d"]), &rules), v(&["d", "b_steam"]));
+    }
+
+    #[test]
+    fn what_the_user_puts_somewhere_stays_there() {
+        let base = || community(r#"{"rules":{"b":{"loadAfter":{"a":{}}},"top":{"loadTop":{"value":true}},"end":{"loadBottom":{"value":true}}}}"#).unwrap();
+        let rules = |own: &BTreeSet<(String, String)>| {
+            let mut r = base();
+            with_own(&mut r, own);
+            r
+        };
+        let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+        let none = BTreeSet::new();
+        // From, to, and the list after it.
+        let own = chosen(&v(&["ludeon.rimworld", "top", "b", "a", "x", "end"]), 3, 2, &none, rules);
+        assert_eq!(own, [pair("b", "a")].into());
+        // Back to where it was: nothing is left.
+        assert!(chosen(&v(&["ludeon.rimworld", "top", "a", "b", "x", "end"]), 2, 3, &own, rules).is_empty());
+        // Where no rule says anything there is nothing to keep.
+        assert!(chosen(&v(&["ludeon.rimworld", "top", "x", "a", "b", "end"]), 4, 2, &none, rules).is_empty());
+        for (list, from, to) in [
+            (v(&["ludeon.rimworld", "x", "top", "a", "b", "end"]), 4, 1),
+            (v(&["ludeon.rimworld", "a", "b", "x", "top", "end"]), 1, 4),
+            (v(&["x", "ludeon.rimworld", "top", "a", "b", "end"]), 4, 0),
+            (v(&["ludeon.rimworld", "end", "top", "a", "b", "x"]), 5, 1),
+            (v(&["b", "ludeon.rimworld", "top", "a", "x", "end"]), 3, 0),
+        ] {
+            let own = chosen(&list, from, to, &none, rules);
+            assert_eq!(sorted(&list, &rules(&own)), list, "{own:?}");
+        }
     }
 
     #[test]

@@ -23,7 +23,9 @@ conflicts <game> <address>      what a file of the Nexus would replace, before d
 prefer <game> <mod> <other>     use the first mod's copies instead of the other's
 config <game> [<file> [<setting> <value>]]
                                 list or change the mods' settings
-order <game> [<mod> <place>]    list who wins (the first one), or move a mod
+order <game> [<mod> <place>]    list who wins (the first one), or move a mod. In RimWorld, the order that the game loads them in
+order <game> reset              forget what was moved by hand (RimWorld)
+order <game> from <file>        the order of a save (.lsv), a modsettings.lsx or a .json of BG3 Mod Manager (Baldur's Gate 3)
 scripts <game> [join|apart]     The Witcher 3 (scripts), ELDEN RING, Nightreign and
                                Armored Core VI: list what was joined
                                 from several mods, or say if it should be

@@ -45,8 +45,11 @@ msgstr "Keine Palette von wallust gefunden: Das Farbschema des Hintergrundbilds 
 msgid "Install {}"
 msgstr "{} installieren"
 
-msgid "No mods installed. Use \"Add mod\", the Nexus \"Mod Manager Download\" button, or drop a file here."
-msgstr "Keine Mods installiert. Nutze „Mod hinzufügen“, den Knopf „Mod Manager Download“ von Nexus, oder lass eine Datei hier fallen."
+msgid "No mods installed. Look for some in the Browse tab, or drop a file you already have here."
+msgstr "Keine Mods installiert. Suche welche im Tab „Stöbern“ oder lege eine vorhandene Datei hier ab."
+
+msgid "Look for mods"
+msgstr "Mods suchen"
 
 msgid "All"
 msgstr "Alle"
@@ -821,3 +824,12 @@ msgstr "Steam macht es nicht mehr von selbst, und Mods hören nicht von heute au
 
 msgid "Put the mods in order"
 msgstr "Mods in Reihenfolge bringen"
+
+msgid "The game loads the mods from the top to the bottom. Drag to change the order: what you move stays there when the mods are put in order."
+msgstr "Das Spiel lädt die Mods von oben nach unten. Ziehe, um die Reihenfolge zu ändern: Was du verschiebst, bleibt dort, wenn die Mods sortiert werden."
+
+msgid "Forget what I moved"
+msgstr "Meine Änderungen vergessen"
+
+msgid "Use the order of a save…"
+msgstr "Reihenfolge eines Spielstands verwenden…"

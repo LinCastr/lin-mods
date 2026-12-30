@@ -7,7 +7,7 @@ use crate::thunderstore::{PackageRef, Store};
 use anyhow::{Context, Result, anyhow};
 use std::collections::HashMap;
 use std::fs;
-use std::io::Read;
+use std::io::{BufReader, BufWriter, Read, Write};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -225,34 +225,41 @@ fn ts_cache_file(store: Store, community: &str) -> std::path::PathBuf {
 fn ts_packages(store: Store, community: &str) -> Result<Vec<TsPackage>> {
     const TTL: Duration = Duration::from_secs(3600);
     let key = format!("{}/{community}", store.label());
-    if let Some((t, list)) = TS_CACHE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|m| m.get(&key))
-        && t.elapsed() < TTL
-    {
-        return Ok(list.clone());
+    let known = || TS_CACHE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|m| m.get(&key)).filter(|(t, _)| t.elapsed() < TTL).map(|(_, list)| list.clone());
+    if let Some(list) = known() {
+        return Ok(list);
+    }
+    // The check for updates and the search can ask at the same time: the second waits for what the first gets.
+    static ASKING: Mutex<()> = Mutex::new(());
+    let _one = ASKING.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(list) = known() {
+        return Ok(list);
     }
     let file = ts_cache_file(store, community);
     let fresh = fs::metadata(&file).and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|e| e < TTL));
-    let text = match fresh {
-        true => fs::read_to_string(&file)?,
-        false => {
+    let kept = fresh.then_some(&file).and_then(|f| parse_ts(store, community, BufReader::new(fs::File::open(f).ok()?), &mut std::io::sink()).ok());
+    let list = match kept {
+        Some(list) => list,
+        None => {
             let url = format!("{}/c/{community}/api/v1/package/", store.site());
-            let list = agent()
+            let answer = agent()
                 .get(&url)
                 .call()
                 .map_err(|e| anyhow!(e.to_string()))
                 .with_context(|| crate::thunderstore::unreachable(store))?
                 .into_reader();
-            // Valheim's has 24 MB, more than `into_string` takes.
-            let mut text = String::new();
-            list.take(256 << 20).read_to_string(&mut text)?;
-            if let Some(dir) = file.parent() {
-                let _ = fs::create_dir_all(dir);
+            // Lethal Company's has 340 MB: it is read a package at a time, and only what is used here is kept.
+            fs::create_dir_all(store.cache_dir())?;
+            let tmp = file.with_extension("part");
+            let mut keep = BufWriter::new(fs::File::create(&tmp)?);
+            let list = parse_ts(store, community, BufReader::with_capacity(1 << 16, answer.take(4 << 30)), &mut keep);
+            match list.is_ok() && keep.flush().is_ok() {
+                true => fs::rename(&tmp, &file)?,
+                false => _ = fs::remove_file(&tmp),
             }
-            let _ = fs::write(&file, &text);
-            text
+            list?
         }
     };
-    let list = parse_ts(store, community, &text)?;
     TS_CACHE
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -261,52 +268,110 @@ fn ts_packages(store: Store, community: &str) -> Result<Vec<TsPackage>> {
     Ok(list)
 }
 
-fn parse_ts(store: Store, community: &str, text: &str) -> Result<Vec<TsPackage>> {
-    let v: serde_json::Value = serde_json::from_str(text).context(store.label())?;
-    let s = |n: &serde_json::Value, k: &str| n[k].as_str().unwrap_or("").trim().to_string();
-    Ok(v.as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|p| {
-            let latest = p["versions"].as_array()?.first()?;
-            let (ns, name) = (s(p, "owner"), s(p, "name"));
-            let r = PackageRef { namespace: ns.clone(), name: name.clone(), version: None, store };
-            let categories: Vec<String> = p["categories"].as_array().into_iter().flatten().filter_map(|c| c.as_str().map(str::to_lowercase)).collect();
-            // Loader packs, modpacks and r2modman itself are not mods to install here.
-            if crate::thunderstore::is_loader_pack(&r) || categories.iter().any(|c| c == "modpacks") || r.full_name() == "ebkr-r2modman" {
-                return None;
+/// What is read of a package, and kept in the disk, in the form that the site has.
+#[derive(Default, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+struct Raw {
+    #[serde(deserialize_with = "or_none")]
+    owner: String,
+    #[serde(deserialize_with = "or_none")]
+    name: String,
+    #[serde(deserialize_with = "or_none")]
+    categories: Vec<String>,
+    #[serde(deserialize_with = "or_none")]
+    date_updated: String,
+    #[serde(deserialize_with = "or_none")]
+    rating_score: i64,
+    #[serde(deserialize_with = "or_none")]
+    is_deprecated: bool,
+    #[serde(deserialize_with = "or_none")]
+    has_nsfw_content: bool,
+    #[serde(deserialize_with = "or_none")]
+    versions: Vec<RawVersion>,
+}
+
+#[derive(Default, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+struct RawVersion {
+    #[serde(deserialize_with = "or_none")]
+    version_number: String,
+    #[serde(deserialize_with = "or_none")]
+    date_created: String,
+    #[serde(deserialize_with = "or_none")]
+    downloads: u64,
+    // Only of the newest one, in the disk.
+    #[serde(deserialize_with = "or_none", skip_serializing_if = "String::is_empty")]
+    description: String,
+    #[serde(deserialize_with = "or_none", skip_serializing_if = "String::is_empty")]
+    icon: String,
+    #[serde(deserialize_with = "or_none", skip_serializing_if = "Vec::is_empty")]
+    dependencies: Vec<String>,
+}
+
+/// `null` is the same as nothing.
+fn or_none<'de, D: serde::Deserializer<'de>, T: Default + serde::Deserialize<'de>>(d: D) -> Result<T, D::Error> {
+    Ok(<Option<T> as serde::Deserialize>::deserialize(d)?.unwrap_or_default())
+}
+
+/// Reads the list a package at a time. `keep` gets the same list, without what isn't used here.
+fn parse_ts(store: Store, community: &str, text: impl Read, keep: &mut dyn Write) -> Result<Vec<TsPackage>> {
+    struct Reader<'a>(Store, &'a str, &'a mut dyn Write);
+    impl<'de> serde::de::Visitor<'de> for Reader<'_> {
+        type Value = Vec<TsPackage>;
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            f.write_str("a list of packages")
+        }
+        fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut all: A) -> Result<Self::Value, A::Error> {
+            let mut out = Vec::new();
+            let mut before = "[";
+            while let Some(mut p) = all.next_element::<Raw>()? {
+                for v in p.versions.iter_mut().skip(1) {
+                    (v.description, v.icon, v.dependencies) = Default::default();
+                }
+                let kept = self.2.write_all(before.as_bytes()).map_err(serde_json::Error::io).and_then(|()| serde_json::to_writer(&mut *self.2, &p));
+                kept.map_err(serde::de::Error::custom)?;
+                before = ",";
+                out.extend(package(self.0, self.1, p));
             }
-            let downloads = p["versions"].as_array()?.iter().filter_map(|v| v["downloads"].as_u64()).sum();
-            let deps = latest["dependencies"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|d| PackageRef::parse(d.as_str()?).ok())
-                .filter(|d| !crate::thunderstore::is_loader_pack(d))
-                .map(|d| d.full_name())
-                .collect();
-            Some(TsPackage {
-                listing: Listing {
-                    source: Some(store.source()),
-                    id: r.versioned(),
-                    page: crate::thunderstore::package_page(community, &r),
-                    name: name.replace('_', " "),
-                    author: ns.clone(),
-                    namespace: ns,
-                    summary: s(latest, "description"),
-                    version: s(latest, "version_number"),
-                    downloads,
-                    icon_url: latest["icon"].as_str().map(String::from),
-                    deps,
-                    needs: Vec::new(),
-                },
-                updated: s(p, "date_updated"),
-                rating: p["rating_score"].as_i64().unwrap_or(0),
-                adult: p["has_nsfw_content"].as_bool().unwrap_or(false),
-                deprecated: p["is_deprecated"].as_bool().unwrap_or(false),
-            })
-        })
-        .collect())
+            self.2.write_all(if out.is_empty() && before == "[" { b"[]" } else { b"]" }).map_err(serde::de::Error::custom)?;
+            Ok(out)
+        }
+    }
+    let mut from = serde_json::Deserializer::from_reader(text);
+    serde::Deserializer::deserialize_seq(&mut from, Reader(store, community, keep)).context(store.label())
+}
+
+fn package(store: Store, community: &str, p: Raw) -> Option<TsPackage> {
+    let downloads = p.versions.iter().map(|v| v.downloads).sum();
+    let latest = p.versions.into_iter().next()?;
+    let trim = |s: String| s.trim().to_string();
+    let (ns, name) = (trim(p.owner), trim(p.name));
+    let r = PackageRef { namespace: ns.clone(), name: name.clone(), version: None, store };
+    // Loader packs, modpacks and r2modman itself are not mods to install here.
+    if crate::thunderstore::is_loader_pack(&r) || p.categories.iter().any(|c| c.eq_ignore_ascii_case("modpacks")) || r.full_name() == "ebkr-r2modman" {
+        return None;
+    }
+    let deps = latest.dependencies.iter().filter_map(|d| PackageRef::parse(d).ok()).filter(|d| !crate::thunderstore::is_loader_pack(d)).map(|d| d.full_name()).collect();
+    Some(TsPackage {
+        listing: Listing {
+            source: Some(store.source()),
+            id: r.versioned(),
+            page: crate::thunderstore::package_page(community, &r),
+            name: name.replace('_', " "),
+            author: ns.clone(),
+            namespace: ns,
+            summary: trim(latest.description),
+            version: trim(latest.version_number),
+            downloads,
+            icon_url: Some(latest.icon).filter(|i| !i.is_empty()),
+            deps,
+            needs: Vec::new(),
+        },
+        updated: trim(p.date_updated),
+        rating: p.rating_score,
+        adult: p.has_nsfw_content,
+        deprecated: p.is_deprecated,
+    })
 }
 
 /// Latest version of every package in the community, by `PackageRef::key`.
@@ -325,12 +390,10 @@ pub fn ts_deprecated(store: Store, community: &str) -> Result<Vec<String>> {
 /// Every version of a package and when it came out (Unix time), newest first.
 pub fn ts_versions(community: &str, r: &PackageRef) -> Result<Vec<(String, u64)>> {
     ts_packages(r.store, community)?;
-    let v: serde_json::Value = serde_json::from_str(&fs::read_to_string(ts_cache_file(r.store, community))?)?;
-    let same = |p: &serde_json::Value, k: &str, v: &str| p[k].as_str().is_some_and(|x| x.eq_ignore_ascii_case(v));
-    let pkg = v.as_array().into_iter().flatten().find(|p| same(p, "owner", &r.namespace) && same(p, "name", &r.name));
+    let all: Vec<Raw> = serde_json::from_reader(BufReader::new(fs::File::open(ts_cache_file(r.store, community))?))?;
+    let pkg = all.into_iter().find(|p| p.owner.eq_ignore_ascii_case(&r.namespace) && p.name.eq_ignore_ascii_case(&r.name));
     let pkg = pkg.with_context(|| crate::thunderstore::not_found(r.store))?;
-    let version = |v: &serde_json::Value| Some((v["version_number"].as_str()?.to_string(), unix_time(v["date_created"].as_str().unwrap_or_default())));
-    Ok(pkg["versions"].as_array().into_iter().flatten().filter_map(version).collect())
+    Ok(pkg.versions.into_iter().map(|v| (v.version_number, unix_time(&v.date_created))).collect())
 }
 
 /// "2026-10-11T12:00:00Z" → Unix time of that day. 0 when it isn't a date.
@@ -470,9 +533,20 @@ mod tests {
           {"owner":"BepInEx","name":"BepInExPack_PEAK","categories":[],"versions":[{"version_number":"5","downloads":1}]},
           {"owner":"C","name":"Old","categories":[],"is_deprecated":true,"versions":[{"version_number":"1","downloads":99}]}
         ]"#;
-        let list = parse_ts(Store::Thunderstore, "peak", text).unwrap();
+        let mut kept = Vec::new();
+        let list = parse_ts(Store::Thunderstore, "peak", text.as_bytes(), &mut kept).unwrap();
+        // What is kept in the disk says the same, also about the ones that aren't shown.
+        let mut again = Vec::new();
+        let same = parse_ts(Store::Thunderstore, "peak", &kept[..], &mut again).unwrap();
+        let said = |l: &[TsPackage]| l.iter().map(|p| format!("{:?}", (&p.listing, &p.updated, p.rating, p.adult, p.deprecated))).collect::<Vec<_>>();
+        assert_eq!((said(&same), &again), (said(&list), &kept));
+        assert!(String::from_utf8(kept).unwrap().contains("BepInExPack_PEAK"));
+        let nothing = &mut std::io::sink();
+        assert!(parse_ts(Store::Thunderstore, "peak", &text.as_bytes()[..200], nothing).is_err());
+        let null = r#"[{"owner":"A","name":"B","categories":null,"versions":[{"version_number":"1","icon":null}]}]"#;
+        assert_eq!(parse_ts(Store::Thunderstore, "peak", null.as_bytes(), nothing).unwrap().len(), 1);
         assert_eq!(list.len(), 2, "loader pack skipped");
-        let same = &parse_ts(Store::Hexium, "peak", text).unwrap()[0].listing;
+        let same = &parse_ts(Store::Hexium, "peak", text.as_bytes(), nothing).unwrap()[0].listing;
         assert_eq!((same.id.as_str(), same.page.as_str()), ("hexium:A-Cool_Mod", "https://peak.hexium.gg/mods/A/Cool_Mod"));
         let mut here = installed("Cool Mod", Source::Thunderstore);
         (here.ts_key, here.version) = (Some(("A".into(), "Cool_Mod".into())), Some("1.1.0".into()));

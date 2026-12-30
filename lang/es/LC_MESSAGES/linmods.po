@@ -45,8 +45,11 @@ msgstr "No se encontró una paleta de wallust: el tema del fondo de pantalla apa
 msgid "Install {}"
 msgstr "Instalar {}"
 
-msgid "No mods installed. Use \"Add mod\", the Nexus \"Mod Manager Download\" button, or drop a file here."
-msgstr "No hay mods instalados. Usa \"Añadir mod\", el botón \"Mod Manager Download\" de Nexus, o suelta un archivo aquí."
+msgid "No mods installed. Look for some in the Browse tab, or drop a file you already have here."
+msgstr "No hay mods instalados. Búscalos en la pestaña Explorar o suelta aquí un archivo que ya tengas."
+
+msgid "Look for mods"
+msgstr "Buscar mods"
 
 msgid "All"
 msgstr "Todos"
@@ -821,3 +824,12 @@ msgstr "Steam deja de hacerlo por su cuenta, y los mods no dejan de funcionar de
 
 msgid "Put the mods in order"
 msgstr "Poner los mods en orden"
+
+msgid "The game loads the mods from the top to the bottom. Drag to change the order: what you move stays there when the mods are put in order."
+msgstr "El juego carga los mods de arriba abajo. Arrastra para cambiar el orden: lo que muevas se queda ahí cuando se ordenen los mods."
+
+msgid "Forget what I moved"
+msgstr "Olvidar lo que moví"
+
+msgid "Use the order of a save…"
+msgstr "Usar el orden de una partida…"

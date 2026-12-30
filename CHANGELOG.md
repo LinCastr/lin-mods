@@ -6,6 +6,13 @@
   don't work together, by what the mods themselves say. Also for the ones that the app didn't install.
 - RimWorld: the mods of the Steam Workshop go on and off in the app, with the ones they need, and each profile has a list
   of its own. **Put the mods in order** sorts the whole list by the rules of the mods and of the community.
+- RimWorld and Baldur's Gate 3: the **Order** tab has everything that the game loads, also what the app didn't install, to drag. In
+  RimWorld, what you move stays where you put it, even against the rules, until you ask to forget it.
+- Baldur's Gate 3: the order can come from a save, a `modsettings.lsx` or a list of BG3 Mod Manager. Not tried with a real save.
+- The mods of Thunderstore for Lethal Company show up again: its list passed the limit that the app had. The lists are now read
+  in pieces, with a fraction of the memory.
+- The first time that the app opens, Thunderstore is there from the start, in the games that it has. An empty list of mods leads to
+  **Browse**, and **Add game** says which loader the mods of each game use.
 - "Start without mods" and new empty profiles leave the mods of the Workshop off too, in RimWorld.
 
 ## 0.2.6

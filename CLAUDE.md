@@ -89,6 +89,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/folders.rs` | The order of games whose mods have a folder each: `mods.settings` (The Witcher 3), `Mods/mod_order.txt` (Kingdom Come), `lml/mods.xml` (Red Dead Redemption 2), `mods/mod_load_order.txt` (Darktide), `data/mods.cfg` (Kenshi), `DefaultModOptions.ini` (XCOM 2), and the mods that are on in Owlcat's games. |
 | `src/rimworld.rs` | RimWorld: writes the mods that are on, in order, to `ModsConfig.xml`, by what they say and the Community-Rules-Database. Also says what replaces abandoned ones (Use This Instead). Turns the mods of the Workshop on and off, and keeps a list for each profile. |
 | `src/partners.rs` | RimWorld and Baldur's Gate 3: what a mod needs or doesn't work with, by its own files, against what is on. |
+| `src/load_order.rs`, `lsf.rs` | The whole list that RimWorld and Baldur's Gate 3 load, to move by hand (Order tab). What goes against the rules is in `Records::own_order`. `lsf.rs` reads the mods in a save of Baldur's Gate 3. |
 | `src/hades.rs` | Hades: reads `modfile.txt`, changes the game's files (Lua, SJSON, CSV) and keeps the clean ones (`Records::edited`). |
 | `src/darktide.rs` | Darktide: has the loader's own program (in Proton) make the game load the mods, after every update of it. |
 | `src/mistria.rs` | Fields of Mistria: gets Mods of Mistria Installer (for Linux) and runs it before "Play", when the mods or the game changed. |

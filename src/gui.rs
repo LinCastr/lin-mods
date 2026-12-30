@@ -1475,6 +1475,8 @@ fn install_files(ui: &AppWindow, state: &State, files: Vec<PathBuf>) {
 }
 
 fn unity_items() -> Vec<UnityItem> {
+    // Who never installed a mod can't choose between the two.
+    let uses = |g: &steam::SteamGame| crate::thunderstore::loader_cached(g).map(|l| tr!(" · its mods on Thunderstore use {}", " · os mods dele na Thunderstore usam {}", l.label())).unwrap_or_default();
     loaders::unity_games_without_loader()
         .into_iter()
         .map(|u| UnityItem {
@@ -1482,7 +1484,7 @@ fn unity_items() -> Vec<UnityItem> {
             unreal: false,
             linux: u.native,
             name: u.steam.name.clone().into(),
-            kind: format!("Unity · {}{}{}", if u.il2cpp { "IL2CPP" } else { "Mono" }, if u.native { " · Linux" } else { "" }, u.steam.other.as_ref().map(|o| format!(" · {}", o.name)).unwrap_or_default()).into(),
+            kind: format!("Unity · {}{}{}{}", if u.il2cpp { "IL2CPP" } else { "Mono" }, if u.native { " · Linux" } else { "" }, u.steam.other.as_ref().map(|o| format!(" · {}", o.name)).unwrap_or_default(), uses(&u.steam)).into(),
             icon: load_image(steam::icon(u.steam.appid)),
         })
         .chain(loaders::unknown_unreal_games().into_iter().map(|g| UnityItem {
@@ -1677,6 +1679,9 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
                 // r2modman profiles need Thunderstore's game list (network the first time).
                 let weak = weak.clone();
                 std::thread::spawn(move || {
+                    // It also says which loader the games use.
+                    crate::thunderstore::schema();
+                    let _ = weak.upgrade_in_event_loop(|ui| ui.set_unity_games(ModelRc::new(VecModel::from(unity_items()))));
                     let list: Vec<(i32, String, String, usize)> =
                         crate::r2modman::profiles().into_iter().map(|p| (p.game.appid as i32, p.game.name, p.name, p.mods)).collect();
                     let _ = weak.upgrade_in_event_loop(move |ui| {
@@ -2400,6 +2405,16 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
                 && state.borrow().game().is_some_and(|g| g.steam.appid == appid as u32)
             {
                 ui.set_has_gamebanana(there);
+            }
+        });
+    }
+    {
+        let (weak, state) = (ui.as_weak(), state.clone());
+        ui.on_thunderstore_found(move |appid| {
+            let Some(ui) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            if st.game().is_some_and(|g| g.steam.appid == appid as u32) {
+                browse_tab::thunderstore_found(&ui, &mut st);
             }
         });
     }

@@ -2924,3 +2924,33 @@ msgstr "Los mods están en el orden que piden. La lista anterior está en ModsCo
 
 msgid "The mods already are in the order that they ask for."
 msgstr "Los mods ya están en el orden que piden."
+
+msgid " · its mods on Thunderstore use {}"
+msgstr " · sus mods en Thunderstore usan {}"
+
+msgid "not installed"
+msgstr "no está instalado"
+
+msgid "you put it before {}"
+msgstr "lo pusiste antes de {}"
+
+msgid "only for Baldur's Gate 3"
+msgstr "solo para Baldur's Gate 3"
+
+msgid "there is no list of mods in this file"
+msgstr "no hay una lista de mods en este archivo"
+
+msgid "{n} mods are in the order of the file."
+msgstr "{n} mods están en el orden del archivo."
+
+msgid "It also has these, which aren't here: {}"
+msgstr "También tiene estos, que no están aquí: {}"
+
+msgid "not installed by the app"
+msgstr "no lo instaló la aplicación"
+
+msgid "Choose a save or a list of mods"
+msgstr "Elige una partida o una lista de mods"
+
+msgid "Saves and lists"
+msgstr "Partidas y listas"

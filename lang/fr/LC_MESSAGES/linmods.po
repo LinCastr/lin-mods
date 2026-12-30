@@ -45,8 +45,11 @@ msgstr "Aucune palette wallust trouvée : le thème du fond d'écran apparaît 
 msgid "Install {}"
 msgstr "Installer {}"
 
-msgid "No mods installed. Use \"Add mod\", the Nexus \"Mod Manager Download\" button, or drop a file here."
-msgstr "Aucun mod installé. Utilisez « Ajouter un mod », le bouton « Mod Manager Download » de Nexus, ou déposez un fichier ici."
+msgid "No mods installed. Look for some in the Browse tab, or drop a file you already have here."
+msgstr "Aucun mod installé. Cherchez-en dans l’onglet Parcourir, ou déposez ici un fichier que vous avez déjà."
+
+msgid "Look for mods"
+msgstr "Chercher des mods"
 
 msgid "All"
 msgstr "Tous"
@@ -821,3 +824,12 @@ msgstr "Steam ne le fait plus tout seul, et les mods ne cessent pas de marcher d
 
 msgid "Put the mods in order"
 msgstr "Mettre les mods en ordre"
+
+msgid "The game loads the mods from the top to the bottom. Drag to change the order: what you move stays there when the mods are put in order."
+msgstr "Le jeu charge les mods de haut en bas. Faites glisser pour changer l’ordre : ce que vous déplacez reste là quand les mods sont mis en ordre."
+
+msgid "Forget what I moved"
+msgstr "Oublier ce que j’ai déplacé"
+
+msgid "Use the order of a save…"
+msgstr "Utiliser l’ordre d’une sauvegarde…"

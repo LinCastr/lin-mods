@@ -170,6 +170,9 @@ pub fn on_select(ui: &AppWindow, state: &mut State) {
     let ts = crate::thunderstore::community_cached(Store::Thunderstore, &g.steam).is_some();
     ui.set_has_nexus(true);
     ui.set_has_thunderstore(ts);
+    if !ts {
+        find_on_thunderstore(ui, g);
+    }
     find_on_gamebanana(ui, g);
     find_on_hexium(ui, g);
     // BepInEx games live on Thunderstore more than on the Nexus.
@@ -200,8 +203,29 @@ pub fn on_select(ui: &AppWindow, state: &mut State) {
     }
 }
 
-/// Shows GameBanana when the game has mods there. The site is asked once per game.
-/// As above, in the games where the app knows what to do with a package.
+/// The first time that the app opens, the list of the games of Thunderstore isn't here yet.
+fn find_on_thunderstore(ui: &AppWindow, g: &crate::games::Game) {
+    let (weak, steam) = (ui.as_weak(), g.steam.clone());
+    std::thread::spawn(move || {
+        if crate::thunderstore::community_for(Store::Thunderstore, &steam).is_some() {
+            let _ = weak.upgrade_in_event_loop(move |ui| ui.invoke_thunderstore_found(steam.appid as i32));
+        }
+    });
+}
+
+/// Its mods take the place of the Nexus' in the games of BepInEx, unless something was searched for already.
+pub fn thunderstore_found(ui: &AppWindow, state: &mut State) {
+    ui.set_has_thunderstore(true);
+    let bepinex = state.game().is_some_and(|g| g.loader == crate::games::Loader::BepInEx);
+    if bepinex && ui.get_browse_source() == 1 && ui.get_browse_query().is_empty() && state.picked.is_empty() {
+        ui.set_browse_source(2);
+        if ui.get_game_tab() == 1 {
+            search(ui, state);
+        }
+    }
+}
+
+/// Shows Hexium when the game has mods there, in the games where the app knows what to do with a package.
 fn find_on_hexium(ui: &AppWindow, g: &crate::games::Game) {
     let takes = crate::thunderstore::takes_packages(g);
     ui.set_has_hexium(takes && crate::thunderstore::community_cached(Store::Hexium, &g.steam).is_some());
@@ -215,6 +239,7 @@ fn find_on_hexium(ui: &AppWindow, g: &crate::games::Game) {
     });
 }
 
+/// As above. The site is asked once per game.
 fn find_on_gamebanana(ui: &AppWindow, g: &crate::games::Game) {
     ui.set_has_gamebanana(gamebanana::there(g));
     let (weak, g) = (ui.as_weak(), g.clone());
