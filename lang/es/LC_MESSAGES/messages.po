@@ -444,6 +444,24 @@ msgstr "Acepta en la página que se abrió en el navegador."
 msgid "Not signed in: {e:#}"
 msgstr "No se entró: {e:#}"
 
+msgid "the Nexus asks you to sign in again, in the Settings"
+msgstr "Nexus pide que inicies sesión de nuevo, en los Ajustes"
+
+msgid "You can close this page and go back to linmods."
+msgstr "Puedes cerrar esta página y volver a linmods."
+
+msgid "linmods wasn't signed in. You can close this page."
+msgstr "linmods no se conectó. Puedes cerrar esta página."
+
+msgid "Not signed in. Without it the website button can't download."
+msgstr "No has iniciado sesión. Sin eso, el botón del sitio no puede descargar."
+
+msgid "{}. Kept {place}."
+msgstr "{}. Guardado {place}."
+
+msgid "Signed out."
+msgstr "Sesión cerrada."
+
 msgid "Key deleted."
 msgstr "Clave borrada."
 
@@ -1277,9 +1295,6 @@ msgstr "se alcanzó el límite de peticiones de Nexus; prueba más tarde"
 
 msgid "the Nexus returned no download link"
 msgstr "Nexus no devolvió ningún enlace de descarga"
-
-msgid "the Nexus closed the connection"
-msgstr "Nexus cerró la conexión"
 
 msgid "nobody accepted on the site; try again"
 msgstr "nadie aceptó en el sitio; prueba de nuevo"
@@ -2886,8 +2901,8 @@ msgstr "¿Descargar {name}?"
 msgid "it has to be the address of a file of this game on the Nexus, with \"file_id=\""
 msgstr "tiene que ser la dirección de un archivo de este juego en Nexus, con \"file_id=\""
 
-msgid "only the mods of tModLoader are turned on and off here: in the other games it is in the game itself"
-msgstr "aquí solo se activan y desactivan los mods de tModLoader: en los demás juegos se hace en el propio juego"
+msgid "only the mods of tModLoader and RimWorld are turned on and off here: in the other games it is in the game itself"
+msgstr "aquí solo se activan y desactivan los mods de tModLoader y RimWorld: en los demás juegos se hace en el propio juego"
 
 msgid "Turned on."
 msgstr "Activado."
@@ -2906,3 +2921,51 @@ msgstr "Necesita estos, que no están aquí: {}"
 
 msgid "The app was closed in the middle of a change to the mods, and the change was undone. Do it again."
 msgstr "La aplicación se cerró en mitad de un cambio en los mods, y el cambio se deshizo. Hazlo de nuevo."
+
+msgid "{name} (off)"
+msgstr "{name} (desactivado)"
+
+msgid "It needs these, which aren't here or are off: {names}"
+msgstr "Necesita estos, que no están aquí o están desactivados: {names}"
+
+msgid "It doesn't work together with: {with}"
+msgstr "No funciona junto con: {with}"
+
+msgid "only for RimWorld"
+msgstr "solo para RimWorld"
+
+msgid "The mods are in the order that they ask for. The list of before is in ModsConfig.xml.bak."
+msgstr "Los mods están en el orden que piden. La lista anterior está en ModsConfig.xml.bak."
+
+msgid "The mods already are in the order that they ask for."
+msgstr "Los mods ya están en el orden que piden."
+
+msgid " · its mods on Thunderstore use {}"
+msgstr " · sus mods en Thunderstore usan {}"
+
+msgid "not installed"
+msgstr "no está instalado"
+
+msgid "you put it before {}"
+msgstr "lo pusiste antes de {}"
+
+msgid "only for Baldur's Gate 3"
+msgstr "solo para Baldur's Gate 3"
+
+msgid "there is no list of mods in this file"
+msgstr "no hay una lista de mods en este archivo"
+
+msgid "{n} mods are in the order of the file."
+msgstr "{n} mods están en el orden del archivo."
+
+msgid "It also has these, which aren't here: {}"
+msgstr "También tiene estos, que no están aquí: {}"
+
+msgid "not installed by the app"
+msgstr "no lo instaló la aplicación"
+
+msgid "Choose a save or a list of mods"
+msgstr "Elige una partida o una lista de mods"
+
+msgid "Saves and lists"
+msgstr "Partidas y listas"

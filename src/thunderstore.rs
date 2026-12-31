@@ -370,26 +370,37 @@ fn game_in(list: &serde_json::Value, slug: Option<&str>, name: &str) -> Option<S
 }
 
 fn community_in(schema: &serde_json::Value, game: &SteamGame) -> Option<String> {
+    let (key, g) = game_of(schema, game)?;
+    // The community is in the package index URL: .../c/<community>/api/...
+    let from_index = g["r2modman"][0]["packageIndex"].as_str().and_then(|u| u.split("/c/").nth(1)).and_then(|r| r.split('/').next()).map(String::from);
+    Some(from_index.unwrap_or_else(|| key.clone()))
+}
+
+/// The mod loader that the packages of a game are for, by the list that was got before.
+pub fn loader_cached(game: &SteamGame) -> Option<Loader> {
+    loader_in(&saved(&schema_file())?, game)
+}
+
+fn loader_in(schema: &serde_json::Value, game: &SteamGame) -> Option<Loader> {
+    match game_of(schema, game)?.1["r2modman"][0]["packageLoader"].as_str()? {
+        "bepinex" => Some(Loader::BepInEx),
+        "melonloader" => Some(Loader::MelonLoader),
+        _ => None,
+    }
+}
+
+fn game_of<'a>(schema: &'a serde_json::Value, game: &SteamGame) -> Option<(&'a String, &'a serde_json::Value)> {
     let id = game.appid.to_string();
     let plain = |s: &str| s.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase();
     let name = plain(&game.name);
-    schema["games"].as_object()?.iter().find_map(|(key, g)| {
+    schema["games"].as_object()?.iter().find(|(_, g)| {
         // Games of other launchers go by name.
         let same_name = game.other.is_some() && g["meta"]["displayName"].as_str().is_some_and(|n| plain(n) == name);
         // Half of the games only have their stores in the part for r2modman.
         let lists = std::iter::once(&g["distributions"]).chain(g["r2modman"].as_array().into_iter().flatten().map(|r| &r["distributions"]));
         let on_steam = game.other.is_none()
             && lists.filter_map(|l| l.as_array()).flatten().any(|d| d["platform"] == "steam" && d["identifier"].as_str() == Some(id.as_str()));
-        if !on_steam && !same_name {
-            return None;
-        }
-        // The community is in the package index URL: .../c/<community>/api/...
-        let from_index = g["r2modman"][0]["packageIndex"]
-            .as_str()
-            .and_then(|u| u.split("/c/").nth(1))
-            .and_then(|r| r.split('/').next())
-            .map(String::from);
-        Some(from_index.unwrap_or_else(|| key.clone()))
+        on_steam || same_name
     })
 }
 

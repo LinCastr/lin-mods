@@ -41,6 +41,7 @@ belongs, remembers what came from where, and tells you when something won't load
 2. The first time, the app helps you get your **Nexus key**. It is free, and you do it once. Thunderstore and
    GameBanana need none.
 3. Pick a game on the left, open **Browse**, choose mods, and press **Play**.
+   Unity games that have no mod loader yet are under **Add game**, which installs it.
 
 The [guide](docs/guide.md) goes on from there, with pictures: conflicts, profiles, collections, tools. The
 [tutorials](docs/tutorials.md) take Stardew Valley, Skyrim, Cyberpunk 2077 and Lethal Company from start to end.

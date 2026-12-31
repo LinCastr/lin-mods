@@ -84,6 +84,9 @@ pub struct Records {
     /// What the app put in the game's own list of mods: modules (Baldur's Gate 3) or folders (`folders`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub listed: Vec<String>,
+    /// RimWorld: what the user put before what, where the mods or the rules of the players ask for something else.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub own_order: BTreeSet<(String, String)>,
     /// The app made that list (Kingdom Come).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub order_file: bool,

@@ -1932,8 +1932,13 @@ fn a_list_goes_to_a_new_profile() {
 
 /// A .pak of Baldur's Gate 3 with a meta.lsx, in the format of version 18.
 fn pak(folder: &str, uuid: &str) -> Vec<u8> {
+    pak_with(folder, uuid, "")
+}
+
+/// `more`: other nodes of its meta.lsx.
+fn pak_with(folder: &str, uuid: &str, more: &str) -> Vec<u8> {
     let meta = format!(
-        "<?xml version=\"1.0\"?><save><region id=\"Config\"><node id=\"root\"><children><node id=\"ModuleInfo\"><attribute id=\"Folder\" type=\"LSString\" value=\"{folder}\"/><attribute id=\"Name\" type=\"LSString\" value=\"{folder}\"/><attribute id=\"UUID\" type=\"FixedString\" value=\"{uuid}\"/></node></children></node></region></save>"
+        "<?xml version=\"1.0\"?><save><region id=\"Config\"><node id=\"root\"><children>{more}<node id=\"ModuleInfo\"><attribute id=\"Folder\" type=\"LSString\" value=\"{folder}\"/><attribute id=\"Name\" type=\"LSString\" value=\"{folder}\"/><attribute id=\"UUID\" type=\"FixedString\" value=\"{uuid}\"/></node></children></node></region></save>"
     );
     let packed = lz4_flex::block::compress(meta.as_bytes());
     let mut entry = format!("Mods/{folder}/meta.lsx").into_bytes();
@@ -1968,9 +1973,13 @@ fn linux_program(at: &Path) {
 }
 
 fn zip_with_pak(h: &Home, name: &str, uuid: &str) -> String {
+    zip_of_pak(h, name, pak(name, uuid))
+}
+
+fn zip_of_pak(h: &Home, name: &str, data: Vec<u8>) -> String {
     let p = h.0.join(format!("{name}.zip"));
     let mut z = zip::ZipWriter::new(fs::File::create(&p).unwrap());
-    for (f, d) in [(format!("{name}.pak"), pak(name, uuid)), ("info.json".into(), b"{}".to_vec())] {
+    for (f, d) in [(format!("{name}.pak"), data), ("info.json".into(), b"{}".to_vec())] {
         z.start_file(f, zip::write::SimpleFileOptions::default()).unwrap();
         z.write_all(&d).unwrap();
     }
@@ -2955,10 +2964,10 @@ fn rimworld_loads_the_mods_in_order() {
     // Off in the game: it stays off when another one comes.
     fs::write(&at, config(&["ann.first", "ludeon.rimworld", "ann.library", "by.hand"])).unwrap();
     put("New", "");
-    assert_eq!(now(), config(&["ann.first", "ludeon.rimworld", "by.hand", "ann.library", "ann.new"]));
+    assert_eq!(now(), config(&["ann.first", "ludeon.rimworld", "ann.library", "by.hand", "ann.new"]));
     h.ok(&["disable", "294100", "First"]);
     h.ok(&["remove", "294100", "New"]);
-    assert_eq!(now(), config(&["ludeon.rimworld", "by.hand", "ann.library"]));
+    assert_eq!(now(), config(&["ludeon.rimworld", "ann.library", "by.hand"]));
     // Somebody goes on with a mod that its author left.
     put("Left", "<supportedVersions><li>1.4</li></supportedVersions>");
     put("Kept", "<supportedVersions><li>1.4</li><li>1.6</li></supportedVersions>");
@@ -3299,6 +3308,66 @@ fn online(h: &Home, at: Vec<(String, Vec<u8>)>, args: &[&str]) -> (bool, String)
         .unwrap();
     let text = String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
     (out.status.success(), text)
+}
+
+/// Signed in with the browser: the token goes in each request, a new one when it ended, and the old key stays out.
+#[test]
+fn the_session_of_the_nexus_renews_itself() {
+    let h = Home::new("session");
+    h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/Skyrim.esm"]);
+    let z = h.zip("Sky-5-1-0-1600000000.zip", &[("textures/a.dds", "x")]);
+    h.ok(&["install", "skyrim", z.to_str().unwrap()]);
+    let at = h.0.join(".local/share/linmods/489830.json");
+    let mut v = h.records(489830);
+    v["mods"][0]["nexus"] = serde_json::json!({"domain": "skyrimspecialedition", "mod_id": 5, "file_id": 50, "version": "1.0"});
+    fs::write(at, v.to_string()).unwrap();
+    let kept = h.0.join(".config/linmods/nexus-session");
+    fs::create_dir_all(kept.parent().unwrap()).unwrap();
+    fs::write(h.0.join(".config/linmods/nexus-key"), "old-key").unwrap();
+    let endorse = |token: (u16, &str)| {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let (log, (n, body)) = (seen.clone(), (token.0, token.1.to_string()));
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                use std::io::Read;
+                let (mut s, mut got, mut b) = (s.unwrap(), String::new(), [0u8; 4096]);
+                // The body of these comes right after the head.
+                while !got.split_once("\r\n\r\n").is_some_and(|(head, body)| {
+                    head.to_lowercase().lines().find_map(|l| l.strip_prefix("content-length: ").map(|n| body.len() >= n.parse().unwrap())).unwrap_or(!body.is_empty())
+                }) {
+                    let n = s.read(&mut b).unwrap();
+                    if n == 0 {
+                        break;
+                    }
+                    got += &String::from_utf8_lossy(&b[..n]);
+                }
+                let (n, body) = if got.starts_with("POST /token ") { (n, body.as_str()) } else { (200, "{}") };
+                log.lock().unwrap().push(got);
+                let _ = write!(s, "HTTP/1.1 {n} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+            }
+        });
+        let mut c = h.command(&["endorse", "skyrim", "Sky", "on"]);
+        let out = c.env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent").env("LINMODS_NEXUS_API", &base).env("LINMODS_NEXUS_OAUTH", format!("{base} id")).output().unwrap();
+        let seen = seen.lock().unwrap().clone();
+        (out.status.success(), String::from_utf8_lossy(&out.stderr).to_string(), seen)
+    };
+    let session = |expires: u64| fs::write(&kept, format!(r#"{{"access":"first","refresh":"r1","expires":{expires}}}"#)).unwrap();
+    session(99_999_999_999);
+    let (ok, text, seen) = endorse((500, "{}"));
+    assert!(ok && seen.len() == 1 && seen[0].contains("Authorization: Bearer first\r\n") && !seen[0].contains("old-key") && !seen[0].to_lowercase().contains("apikey"), "{text} {seen:?}");
+    session(5);
+    let (ok, text, seen) = endorse((200, r#"{"access_token":"second","refresh_token":"r2","expires_in":3600}"#));
+    assert!(ok && seen.len() == 2 && seen[0].contains("refresh_token=r1") && seen[1].contains("Authorization: Bearer second\r\n"), "{text} {seen:?}");
+    let now = read(kept.clone());
+    assert!(now.contains("second") && now.contains("r2") && !now.contains("first"));
+    use std::os::unix::fs::PermissionsExt;
+    assert_eq!(fs::metadata(&kept).unwrap().permissions().mode() & 0o777, 0o600);
+    // The person took the app out of the account on the site.
+    session(5);
+    let (ok, text, seen) = endorse((400, r#"{"error":"invalid_grant"}"#));
+    assert!(!ok && seen.len() == 1 && text.contains("sign in again") && !text.contains("r1"), "{text}");
 }
 
 #[test]
@@ -5539,4 +5608,200 @@ fn a_change_cut_short_is_undone() {
     h.ok(&["restore", "489830"]);
     assert_eq!(fs::read_to_string(game.join("Data/textures/a.dds")).unwrap(), "the game's");
     assert!(!game.join("Data/textures/b.dds").exists() && !game.join("Data/meshes").exists());
+}
+
+/// What a .pak needs, and what it doesn't work with, against what is on.
+#[test]
+fn baldurs_gate_3_mods_say_what_they_need() {
+    let h = Home::new("bg3-needs");
+    let g = h.game(1086940, "Baldurs Gate 3", &["Data/Gustav.pak"]);
+    linux_program(&g.join("bin/bg3"));
+    let user = h.0.join(".local/share/Larian Studios/Baldur's Gate 3");
+    let list = user.join("PlayerProfiles/Public/modsettings.lsx");
+    fs::create_dir_all(list.parent().unwrap()).unwrap();
+    fs::create_dir_all(user.join("Mods")).unwrap();
+    fs::write(&list, BG3_LIST).unwrap();
+    let short = |id: &str, name: &str| format!("<node id=\"ModuleShortDesc\"><attribute id=\"Name\" type=\"LSString\" value=\"{name}\"/><attribute id=\"UUID\" type=\"guid\" value=\"{id}\"/></node>");
+    let (lib, foe) = ("11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222");
+    let more = format!(
+        "<node id=\"Conflicts\"><children>{}</children></node><node id=\"Dependencies\"><children>{}{}</children></node>",
+        short(foe, "Foe"),
+        short("cb555efe-2d9e-131f-8195-a89329d218ea", "GustavX"),
+        short(lib, "Library")
+    );
+    let put = |name: &str, data: Vec<u8>| h.ok(&["install", "1086940", &zip_of_pak(&h, name, data)]);
+    let out = put("Mine", pak_with("Mine", "33333333-3333-3333-3333-333333333333", &more));
+    assert!(out.contains("aren't here or are off: Library"), "{out}");
+    let told = || h.ok(&["problems", "1086940"]);
+    assert!(told().contains("off: Library") && !told().contains("GustavX") && !told().contains("work together"));
+    // One that the user put there and isn't in the game's list.
+    fs::write(user.join("Mods/Lib.pak"), pak("Library", lib)).unwrap();
+    assert!(told().contains("Library (off)"), "{}", told());
+    fs::remove_file(user.join("Mods/Lib.pak")).unwrap();
+    put("Library", pak("Library", lib));
+    assert!(!told().contains("needs"), "{}", told());
+    put("Foe", pak("Foe", foe));
+    assert!(told().contains("Mine: It doesn't work together with: Foe"), "{}", told());
+    h.ok(&["disable", "1086940", "Foe"]);
+    h.ok(&["disable", "1086940", "Library"]);
+    assert!(!told().contains("work together") && told().contains("Library (off)"), "{}", told());
+}
+
+/// The mods that the app didn't install are in the order too, and a save or another list can give it.
+#[test]
+fn baldurs_gate_3_order_of_everything() {
+    let h = Home::new("bg3-order");
+    let g = h.game(1086940, "Baldurs Gate 3", &["Data/Gustav.pak"]);
+    linux_program(&g.join("bin/bg3"));
+    let user = h.0.join(".local/share/Larian Studios/Baldur's Gate 3");
+    let at = user.join("PlayerProfiles/Public/modsettings.lsx");
+    fs::create_dir_all(at.parent().unwrap()).unwrap();
+    let id = |n: u32| format!("{n}{n}{n}{n}{n}{n}{n}{n}-1111-1111-1111-111111111111");
+    let hand = format!("</node>\n                        <node id=\"ModuleShortDesc\">\n                            <attribute id=\"Name\" type=\"LSString\" value=\"By &amp; hand\"/>\n                            <attribute id=\"UUID\" type=\"guid\" value=\"{}\"/>\n                        </node>", id(9));
+    fs::write(&at, BG3_LIST.replacen("</node>", &hand, 1)).unwrap();
+    let list = || {
+        let text = read(at.clone());
+        text.split("id=\"Name\"").skip(1).map(|p| p.split('"').nth(3).unwrap().to_string()).collect::<Vec<_>>().join(" ")
+    };
+    for (n, name) in [(1, "One"), (2, "Two"), (3, "Three")] {
+        h.ok(&["install", "1086940", &zip_with_pak(&h, name, &id(n))]);
+    }
+    assert_eq!(list(), "GustavX By &amp; hand One Two Three");
+    let order = || h.ok(&["order", "1086940"]).lines().map(|l| l.trim()[2..].to_string()).collect::<Vec<_>>().join(", ");
+    assert_eq!(order(), "Three, Two, One, By & hand (not installed by the app)");
+    // The first one of what is shown is the last one that the game loads.
+    h.ok(&["order", "1086940", "By & hand", "2"]);
+    assert_eq!(list(), "GustavX One Two By &amp; hand Three");
+    h.ok(&["order", "1086940", "One", "1"]);
+    assert_eq!((list().as_str(), order().as_str()), ("GustavX Two By &amp; hand Three One", "One, Three, By & hand (not installed by the app), Two"));
+    // It stays in the middle when the mods change.
+    h.ok(&["disable", "1086940", "Three"]);
+    assert_eq!(list(), "GustavX Two By &amp; hand One");
+    h.ok(&["enable", "1086940", "Three"]);
+    assert_eq!(list(), "GustavX Two By &amp; hand Three One");
+
+    let json = h.0.join("order.json");
+    let one = |n: u32, name: &str| format!("{{\"UUID\":\"{}\",\"Name\":\"{name}\"}}", id(n));
+    fs::write(&json, format!("{{\"Order\":[{},{},{},{}],\"Name\":\"x\"}}", one(1, "One"), one(3, "Three"), one(7, "Gone"), one(2, "Two"))).unwrap();
+    let out = h.ok(&["order", "1086940", "from", json.to_str().unwrap()]);
+    assert!(out.contains("3 mods are in the order") && out.contains("aren't here: Gone"), "{out}");
+    assert_eq!(list(), "GustavX One By &amp; hand Three Two");
+    // The list of before, as the game writes it.
+    let old = h.0.join("old.lsx");
+    fs::write(&old, read(at.clone())).unwrap();
+    h.ok(&["order", "1086940", "One", "1"]);
+    h.ok(&["order", "1086940", "from", old.to_str().unwrap()]);
+    assert_eq!(list(), "GustavX One By &amp; hand Three Two");
+    fs::write(&json, "{}").unwrap();
+    let (ok, out) = h.run(&["order", "1086940", "from", json.to_str().unwrap()]);
+    assert!(!ok && out.contains("no list of mods"), "{out}");
+    h.ok(&["restore", "1086940"]);
+    assert_eq!(list(), "GustavX By &amp; hand");
+}
+
+/// The mods of the Workshop go on and off in RimWorld's own list, in order, one list for each profile.
+#[test]
+fn rimworld_mods_of_the_workshop() {
+    let h = Home::new("rimworld-shop");
+    let g = h.game(294100, "RimWorld", &["RimWorldLinux", "Mods/Place mods here.txt"]);
+    fs::write(g.join("Version.txt"), "1.6.4518 rev100").unwrap();
+    let shop = g.parent().unwrap().parent().unwrap().join("workshop");
+    let about = |id: &str, more: &str| format!("<ModMetaData><name>{id} mod</name><packageId>Ann.{id}</packageId>{more}</ModMetaData>");
+    let needs = |id: &str, page: u32| format!("<modDependencies><li><packageId>Ann.{id}</packageId><displayName>{id} mod</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/{page}</steamWorkshopUrl></li></modDependencies>");
+    let put = |n: u32, id: &str, more: &str| {
+        let dir = shop.join(format!("content/294100/{n}/About"));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("About.xml"), about(id, more)).unwrap();
+    };
+    put(1, "Late", &needs("Lib", 2));
+    put(2, "Lib", "");
+    put(3, "Foe", "<incompatibleWith><li>ann.late</li></incompatibleWith>");
+    put(4, "Lost", &needs("Nowhere", 99));
+    put(5, "Both", "");
+    let one = |id: u32| format!("\"{id}\"\n{{\n\"size\" \"2048\"\n\"timeupdated\" \"100\"\n}}\n");
+    fs::write(shop.join("appworkshop_294100.acf"), format!("\"AppWorkshop\"\n{{\n\"WorkshopItemsInstalled\"\n{{\n{}}}\n}}\n", (1..6).map(one).collect::<String>())).unwrap();
+    let site = serve(vec![
+        ("/communityRules.json".into(), r#"{"rules":{"ann.both":{"loadBefore":{"ann.lib":{}}}}}"#.into()),
+        ("/".into(), r#"{"response":{"publishedfiledetails":[{"publishedfileid":"1","title":"Late one","time_updated":100}]}}"#.into()),
+    ]);
+    let run = |args: &[&str]| {
+        let o = h.command(args).env("LINMODS_WORKSHOP", &site).env("LINMODS_GITHUB", &site).output().unwrap();
+        format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
+    };
+    assert!(run(&["workshop", "294100", "1", "on"]).contains("open RimWorld once"));
+    let at = h.0.join(".config/unity3d/Ludeon Studios/RimWorld by Ludeon Studios/Config/ModsConfig.xml");
+    fs::create_dir_all(at.parent().unwrap()).unwrap();
+    let write = |ids: &[&str]| fs::write(&at, format!("<ModsConfigData>\n  <activeMods>\n{}  </activeMods>\n</ModsConfigData>", ids.iter().map(|i| format!("    <li>{i}</li>\n")).collect::<String>())).unwrap();
+    let list = || read(at.clone()).lines().filter_map(|l| l.trim().strip_prefix("<li>")?.strip_suffix("</li>").map(String::from)).collect::<Vec<_>>().join(" ");
+    write(&["ludeon.rimworld", "ludeon.rimworld.royalty"]);
+    const GAME: &str = "ludeon.rimworld ludeon.rimworld.royalty";
+
+    assert!(run(&["workshop", "294100"]).contains("off  Late one  https://"));
+    let out = run(&["workshop", "294100", "late one", "on"]);
+    assert!(out.contains("with what it needs: Lib mod") && list() == format!("{GAME} ann.lib ann.late"), "{out}{}", list());
+    assert!(run(&["workshop", "294100"]).contains("on   Late one"));
+    assert!(!run(&["problems", "294100"]).contains("mod: "));
+    let out = run(&["workshop", "294100", "4", "on"]);
+    assert!(out.contains("aren't here: Nowhere mod"), "{out}");
+    run(&["workshop", "294100", "3", "on"]);
+    let out = run(&["problems", "294100"]);
+    assert!(out.contains("Lost mod: It needs these, which aren't here or are off: Nowhere mod") && out.contains("Foe mod: It doesn't work together with: Late mod"), "{out}");
+    run(&["workshop", "294100", "3", "off"]);
+    run(&["workshop", "294100", "4", "off"]);
+    let out = run(&["workshop", "294100", "Ann.Lib", "off"]);
+    assert!(out.contains("with what needs it: Late mod") && list() == GAME, "{out}");
+
+    // One of the app needs one of the Workshop, and has a switch of its own.
+    let zip = |id: &str, more: &str| h.zip(&format!("{id}.zip"), &[(&format!("{id}/About/About.xml"), &about(id, more))]);
+    run(&["workshop", "294100", "2", "on"]);
+    run(&["install", "294100", zip("Own", &needs("Lib", 2)).to_str().unwrap()]);
+    assert_eq!(list(), format!("{GAME} ann.lib ann.own"));
+    run(&["workshop", "294100", "2", "off"]);
+    assert!(list() == format!("{GAME} ann.own") && run(&["problems", "294100"]).contains("Own: It needs these, which aren't here or are off: Lib mod (off)"));
+    // The same mod in both places.
+    run(&["install", "294100", zip("Both", "").to_str().unwrap()]);
+    run(&["workshop", "294100", "5", "on"]);
+    assert_eq!(list(), format!("{GAME} ann.own ann.both ann.both_steam"));
+    run(&["remove", "294100", "Both"]);
+    // Now there is only one, and the game calls it by its name alone.
+    assert!(list() == format!("{GAME} ann.own ann.both") && run(&["workshop", "294100"]).contains("on   5"));
+
+    // In order, with the rules of the players.
+    write(&["ludeon.rimworld", "ann.late", "ann.lib", "ann.own", "ann.both"]);
+    assert!(run(&["workshop", "294100", "sort"]).contains("ModsConfig.xml.bak"));
+    assert_eq!(list(), "ludeon.rimworld ann.both ann.lib ann.late ann.own");
+    assert!(read(at.with_extension("xml.bak")).contains("ann.late") && run(&["workshop", "294100", "sort"]).contains("already"));
+
+    // By hand: what was moved stays there, until the user forgets it.
+    run(&["order", "294100", "Late mod", "2"]);
+    assert_eq!(list(), "ludeon.rimworld ann.late ann.both ann.lib ann.own");
+    let out = run(&["order", "294100"]);
+    assert!(out.contains("2 Late mod (you put it before Lib mod)") && out.contains("5 Own\n"), "{out}");
+    assert!(run(&["workshop", "294100", "sort"]).contains("already"));
+    run(&["install", "294100", zip("New", "").to_str().unwrap()]);
+    assert_eq!(list(), "ludeon.rimworld ann.late ann.both ann.lib ann.own ann.new");
+    run(&["remove", "294100", "New"]);
+    run(&["order", "294100", "Own", "3"]);
+    run(&["install", "294100", zip("New", "").to_str().unwrap()]);
+    assert_eq!(list(), "ludeon.rimworld ann.late ann.own ann.both ann.lib ann.new");
+    run(&["remove", "294100", "New"]);
+    run(&["order", "294100", "reset"]);
+    assert_eq!(list(), "ludeon.rimworld ann.both ann.lib ann.late ann.own");
+    assert!(run(&["order", "294100", "ludeon.rimworld", "3"]).contains("not found"));
+
+    // A list for each profile, with its order.
+    write(&["ludeon.rimworld", "ann.foe", "ann.both", "ann.lib", "ann.own"]);
+    h.ok(&["profiles", "294100", "new", "--empty", "Vanilla"]);
+    assert_eq!(list(), "ludeon.rimworld");
+    run(&["workshop", "294100", "3", "on"]);
+    h.ok(&["profiles", "294100", "use", "Default"]);
+    assert_eq!(list(), "ludeon.rimworld ann.foe ann.both ann.lib ann.own");
+    // It left the Workshop meanwhile.
+    fs::remove_dir_all(shop.join("content/294100/5")).unwrap();
+    h.ok(&["profiles", "294100", "use", "Vanilla"]);
+    assert_eq!(list(), "ludeon.rimworld ann.foe");
+    h.ok(&["profiles", "294100", "use", "Default"]);
+    assert_eq!(list(), "ludeon.rimworld ann.foe ann.lib ann.own");
+    h.ok(&["remove", "294100", "Own"]);
+    assert_eq!(list(), "ludeon.rimworld ann.foe ann.lib");
 }

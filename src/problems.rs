@@ -37,6 +37,10 @@ pub enum Why {
     OtherVersion(String, String),
     /// It has programs for Windows, and the game is the version for Linux.
     ForWindows,
+    /// What it needs isn't on, by what the mod itself says. With the page of each, when it says one.
+    Needs(Vec<(String, Option<String>)>),
+    /// Mods that are on and don't work together with it.
+    Against(String),
     /// It loaded, and wrote this many errors. The first one.
     Errors(usize, String),
 }
@@ -68,6 +72,11 @@ impl Problem {
             Why::Extender(made, game) => tr!("It is for version {made} of the game, and {game} is installed: the mods that need it won't load. Get its version for {game}.", "É para a versão {made} do jogo, e a instalada é a {game}: os mods que precisam dele não vão carregar. Pegue a versão dele para a {game}."),
             Why::OtherVersion(file, game) => tr!("{file} isn't for version {game} of the game, so it won't load. Look for a newer version of the mod.", "{file} não é para a versão {game} do jogo, então não vai carregar. Procure uma versão mais nova do mod."),
             Why::ForWindows => tr!("It has programs for Windows, which the game's version for Linux can't load. To use it, choose a Proton in the game's properties on Steam (Compatibility).", "Ele tem programas para Windows, que a versão do jogo para Linux não consegue carregar. Para usar, escolha um Proton nas propriedades do jogo na Steam (Compatibilidade)."),
+            Why::Needs(l) => {
+                let names = l.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>().join(", ");
+                tr!("It needs these, which aren't here or are off: {names}", "Ele precisa destes, que não estão aqui ou estão desligados: {names}")
+            }
+            Why::Against(with) => tr!("It doesn't work together with: {with}", "Não funciona junto com: {with}"),
             Why::Errors(1, first) => tr!("1 error: {first}", "1 erro: {first}"),
             Why::Errors(n, first) => tr!("{n} errors. The first: {first}", "{n} erros. O primeiro: {first}"),
         }
@@ -83,7 +92,7 @@ impl Problem {
 
     pub fn page(&self) -> Option<&str> {
         match &self.why {
-            Why::Missing(l) => l.iter().find_map(|(_, p)| p.as_deref()),
+            Why::Missing(l) | Why::Needs(l) => l.iter().find_map(|(_, p)| p.as_deref()),
             Why::Broken(_, page) | Why::Replaced(_, _, page) => Some(page),
             Why::Failed(t) => t.split_whitespace().find(|w| w.starts_with("https://")).map(|w| w.trim_end_matches(['.', ','])),
             _ => None,

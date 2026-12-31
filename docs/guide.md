@@ -165,10 +165,11 @@ or keys. Post it in the [discussions](https://github.com/LinCastr/linmods/discus
 
 ## Games with something of their own
 
-- **RimWorld**: open the game once first, so that it makes its list of mods. From then on the app turns its mods on in it and puts each one after what it needs. The order you give them in the game stays until you change the mods in the app.
+- **RimWorld**: open the game once first, so that it makes its list of mods. From then on the app turns its mods on in it and puts each one after what it needs. The order you give them in the game stays until you change the mods in the app. The mods of the Steam Workshop are under the others in the list: turn them on and off there, one list for each profile, and **Put the mods in order** sorts them all. The **Order** tab has the whole list, to drag: what you move stays there. Steam still downloads and updates them.
 - **The Sims 4**: allow script mods in the game's options.
 - **Baldur's Gate 3**: open the game once before, so the list of mods exists. Press **Play** in the app
-  after installing.
+  after installing. The **Order** tab also has the mods of the game's own manager, and **Use the order of a save…** puts them all
+  as they were in one.
 - **Resident Evil, Monster Hunter and other RE Engine games**: mods made of loose files work with REFramework or without it, and the
   app numbers the `.pak` patches. Mods with scripts (`reframework/`) still need it.
 - **Unreal Engine games**: mods for UE4SS need UE4SS installed, and an `enabled.txt` in their folder.

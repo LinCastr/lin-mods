@@ -1,6 +1,6 @@
 [package]
 name = "linmods"
-version = "0.2.6"
+version = "0.2.7"
 edition = "2024"
 description = "Native Linux mod manager for Steam, Heroic, Lutris and Bottles games"
 license = "GPL-3.0-or-later"
@@ -38,7 +38,6 @@ png = "0.17"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
 ureq = { version = "2", features = ["json"] }
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
-tungstenite = { version = "0.30.0", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
 oozextract = "0.5.8"
 num-bigint = "0.5.1"
 

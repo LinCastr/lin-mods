@@ -48,8 +48,10 @@ mod json;
 mod labels;
 mod larian;
 mod launchers;
+mod load_order;
 mod loaders;
 mod log;
+mod lsf;
 mod me3;
 mod meta;
 mod migrate;
@@ -63,6 +65,7 @@ mod nexus_account;
 mod nexus_login;
 mod openmw;
 mod order;
+mod partners;
 mod organizer;
 mod paradox;
 mod packs;
@@ -133,7 +136,11 @@ Mods
   prefer <game> <mod> <other>     use the first mod's copies instead of the other's
   config <game> [<file> [<setting> <value>]]
                                   list or change the mods' settings
-  order <game> [<mod> <place>]    list who wins (the first one), or move a mod
+  order <game> [<mod> <place>]    list who wins (the first one), or move a mod. In RimWorld, the order
+                                  that the game loads them in
+  order <game> reset              RimWorld: forget what was moved by hand
+  order <game> from <file>        Baldur's Gate 3: the order of a save (.lsv), a modsettings.lsx or a
+                                  .json of BG3 Mod Manager
   scripts <game> [join|apart]     The Witcher 3 (scripts), ELDEN RING, Nightreign and
                                   Armored Core VI: list what was joined
                                   from several mods, or say if it should be
@@ -172,7 +179,8 @@ Mods
   restore <game>                  send everything the app installed to the trash
   deps <game>                     list missing dependencies (SMAPI, and the Nexus with a key)
   workshop <game>                 what Steam keeps for a game, from the Steam Workshop
-  workshop <game> <mod> on|off    turn a mod of the Workshop on or off (tModLoader)
+  workshop <game> <mod> on|off    turn a mod of the Workshop on or off (tModLoader, RimWorld)
+  workshop <game> sort            put the mods in the order that they ask for (RimWorld)
   worked <game> yes|no            print the address of a form to say that mods work in a game, or not
   updates <game>                  check the game's mods for new versions
   news <game> <mod>               what its author says that changed since the installed version
@@ -516,7 +524,22 @@ fn run(args: &[String]) -> Result<()> {
             let [(i, e)] = found[..] else { bail!("{}", tr!("{} settings match {key}; write [section] key", "{} ajustes batem com {key}; escreva [seção] chave", found.len())) };
             mod_settings::set(&g, file, i, &e.section, &e.key, value)?;
         }
-        ("order", [q]) => order::list(&game(q)?).iter().enumerate().for_each(|(i, n)| println!("{:3} {n}", i + 1)),
+        ("order", [q]) => {
+            let g = game(q)?;
+            let all = load_order::rows(&g).map(|rows| rows.into_iter().map(|r| if r.note.is_empty() { r.name } else { format!("{} ({})", r.name, r.note) }).collect()).unwrap_or_else(|| order::list(&g));
+            all.iter().enumerate().for_each(|(i, n)| println!("{:3} {n}", i + 1));
+        }
+        ("order", [q, "reset"]) => {
+            let g = game(q)?;
+            if !rimworld::applies(&g) {
+                bail!("{}", tr!("only for RimWorld", "só para o RimWorld"));
+            }
+            rimworld::forget(&g)?;
+        }
+        ("order", [q, "from", file]) => {
+            let (n, missing) = larian::order_from(&game(q)?, Path::new(file))?;
+            println!("{}", larian::ordered(n, &missing));
+        }
         ("scripts", [q, rest @ ..]) => {
             let g = game(q)?;
             match rest {
@@ -533,7 +556,8 @@ fn run(args: &[String]) -> Result<()> {
         ("order", [q, id, place]) => {
             let place: usize = place.parse().context("the place is a number")?;
             let g = game(q)?;
-            order::move_to(&g, &mod_id(&g, id), place.saturating_sub(1))?;
+            let named = load_order::rows(&g).into_iter().flatten().find(|r| r.name.eq_ignore_ascii_case(id) || r.id.eq_ignore_ascii_case(id));
+            load_order::move_to(&g, &named.map_or_else(|| mod_id(&g, id), |r| r.id), place.saturating_sub(1))?;
         }
         ("prefer", [q, name, over]) => {
             let n = mods::prefer(&game(q)?, name, over)?;
@@ -805,13 +829,20 @@ fn run(args: &[String]) -> Result<()> {
                 println!("{on}{}{old}  {}", i.name, workshop::page(i.id));
             }
         }
+        ("workshop", [q, "sort"]) => {
+            let g = game(q)?;
+            if !rimworld::applies(&g) {
+                bail!("{}", tr!("only for RimWorld", "só para o RimWorld"));
+            }
+            println!("{}", workshop::sorted(rimworld::sort(&g)?));
+        }
         ("workshop", [q, id, on @ ("on" | "off")]) => {
             let g = game(q)?;
             let same = |t: &str| t.to_lowercase() == id.to_lowercase();
             let i = workshop::list(&g).into_iter().find(|i| same(&i.name) || same(&i.id.to_string()) || i.switch.as_ref().is_some_and(|(n, _)| same(n)));
             let i = i.with_context(|| tr!("mod not found: {id}", "mod não encontrado: {id}"))?;
-            let (name, _) = i.switch.with_context(|| tr!("only the mods of tModLoader are turned on and off here: in the other games it is in the game itself", "só os mods do tModLoader são ligados e desligados por aqui: nos outros jogos é no próprio jogo"))?;
-            println!("{}", workshop::said(&tmod::switch(&g, &name, *on == "on")?, *on == "on"));
+            let (name, _) = i.switch.with_context(|| if rimworld::applies(&g) { rimworld::never_open(&g) } else { tr!("only the mods of tModLoader and RimWorld are turned on and off here: in the other games it is in the game itself", "só os mods do tModLoader e do RimWorld são ligados e desligados por aqui: nos outros jogos é no próprio jogo") })?;
+            println!("{}", workshop::said(&workshop::switch(&g, &name, *on == "on")?, *on == "on"));
         }
         ("worked", [q, how @ ("yes" | "no")]) => {
             let g = game(q)?;

@@ -23,7 +23,9 @@ conflicts <game> <address>      what a file of the Nexus would replace, before d
 prefer <game> <mod> <other>     use the first mod's copies instead of the other's
 config <game> [<file> [<setting> <value>]]
                                 list or change the mods' settings
-order <game> [<mod> <place>]    list who wins (the first one), or move a mod
+order <game> [<mod> <place>]    list who wins (the first one), or move a mod. In RimWorld, the order that the game loads them in
+order <game> reset              forget what was moved by hand (RimWorld)
+order <game> from <file>        the order of a save (.lsv), a modsettings.lsx or a .json of BG3 Mod Manager (Baldur's Gate 3)
 scripts <game> [join|apart]     The Witcher 3 (scripts), ELDEN RING, Nightreign and
                                Armored Core VI: list what was joined
                                 from several mods, or say if it should be
@@ -48,7 +50,8 @@ generated <game>                list the files that mods created while you playe
 restore <game>                  send everything the app installed to the trash
 deps <game>                     list missing dependencies (SMAPI, and the Nexus with a key)
 workshop <game>                 what Steam keeps for a game, from the Steam Workshop
-workshop <game> <mod> on|off    turn a mod of the Workshop on or off (tModLoader)
+workshop <game> <mod> on|off    turn a mod of the Workshop on or off (tModLoader, RimWorld)
+workshop <game> sort            put the mods in the order that they ask for (RimWorld)
 worked <game> yes|no            print the address of a form to say that mods work in a game, or not
 updates <game>                  check the game's mods for new versions
 endorse <game> <mod> on|off     endorse a mod of the Nexus with your account

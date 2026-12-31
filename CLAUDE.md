@@ -87,7 +87,9 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/join.rs` | The Witcher 3: joins the scripts that several mods change (three-way merge with the game's), into `Mods/mod0000_LinMods`. |
 | `src/patches.rs` | RE Engine and Helldivers 2: links that give the files of mods the next patch numbers. |
 | `src/folders.rs` | The order of games whose mods have a folder each: `mods.settings` (The Witcher 3), `Mods/mod_order.txt` (Kingdom Come), `lml/mods.xml` (Red Dead Redemption 2), `mods/mod_load_order.txt` (Darktide), `data/mods.cfg` (Kenshi), `DefaultModOptions.ini` (XCOM 2), and the mods that are on in Owlcat's games. |
-| `src/rimworld.rs` | RimWorld: writes the mods that are on, in order, to `ModsConfig.xml`, by what they say and the Community-Rules-Database. Also says what replaces abandoned ones (Use This Instead). |
+| `src/rimworld.rs` | RimWorld: writes the mods that are on, in order, to `ModsConfig.xml`, by what they say and the Community-Rules-Database. Also says what replaces abandoned ones (Use This Instead). Turns the mods of the Workshop on and off, and keeps a list for each profile. |
+| `src/partners.rs` | RimWorld and Baldur's Gate 3: what a mod needs or doesn't work with, by its own files, against what is on. |
+| `src/load_order.rs`, `lsf.rs` | The whole list that RimWorld and Baldur's Gate 3 load, to move by hand (Order tab). What goes against the rules is in `Records::own_order`. `lsf.rs` reads the mods in a save of Baldur's Gate 3. |
 | `src/hades.rs` | Hades: reads `modfile.txt`, changes the game's files (Lua, SJSON, CSV) and keeps the clean ones (`Records::edited`). |
 | `src/darktide.rs` | Darktide: has the loader's own program (in Proton) make the game load the mods, after every update of it. |
 | `src/mistria.rs` | Fields of Mistria: gets Mods of Mistria Installer (for Linux) and runs it before "Play", when the mods or the game changed. |
@@ -108,7 +110,7 @@ translations from `lang/`). The release profile uses LTO, so it takes ~2.5 min.
 | `src/broken.rs`, `assets/broken.toml` | Mods that don't work on Linux, by version, and programs for Windows in a game's version for Linux. |
 | `src/without.rs` | One start without mods: they go off with the loader's DLL, and come back when the game closes (state in `Records::aside`). |
 | `src/problems.rs`, `hunt.rs` | What the loader's log says about the last run; finding the mod behind a problem by halves (state in `Records::hunt`). |
-| `src/diagnose.rs`, `nexus_login.rs` | Report for bugs, without personal data; browser sign-in, off until `LINMODS_NEXUS_APP`. |
+| `src/diagnose.rs`, `nexus_login.rs` | Report for bugs, without personal data; browser sign-in (OAuth with PKCE), off until the Nexus gives a client ID (`LINMODS_NEXUS_APP`); with it, the window no longer takes keys. |
 | `src/follow.rs` | Profiles that follow a list at an address (a .r2z, or a synced profile of Gale): sees when it changed, and what left it goes off (`Records::follows`). |
 | `src/fomod.rs` | FOMOD installers: reads ModuleConfig.xml, keeps the rules of the groups, stages the chosen files; the normal install does the rest. |
 | `src/health.rs` | Files of the mods that are gone, or that Steam put the game's own over; keeps `Records::originals` in line with the updates of the game. |
@@ -221,7 +223,7 @@ Env vars read by `gui.rs` for headless screenshots (needs a display):
 `LINMODS_PAGE=1|2|3` (settings / add game / downloads), `LINMODS_MESSAGE="a|b|c"`, `LINMODS_PANEL=1`,
 `LINMODS_PROPS=<mod id>`, `LINMODS_DROP=<archive>` (as if dropped on the window),
 `LINMODS_IMPORT=<code>` (import dialog), `LINMODS_TAB=<n>` (tab of the game page), `LINMODS_RESTORE=1`, `LINMODS_PROBLEMS=1`, `LINMODS_HUNT=1`, `LINMODS_SETUP=0|1|2` (step of the first-time help, which snapshots skip otherwise), `LINMODS_ACCEPT=1` (answers the dialog), `LINMODS_SORT_DESC=1`, `LINMODS_SNAPSHOT_DELAY=<ms>`, `LINMODS_APP_ID`.
-Debug builds also read `LINMODS_DOTNET`, `LINMODS_RELOADED_PACKAGES`, `LINMODS_NEXUS_API`, `LINMODS_NEXUS_SITE`, `LINMODS_GAMEBANANA`, `LINMODS_WABBAJACK`, `LINMODS_GITHUB`, `LINMODS_NEXUS_SSO`, `LINMODS_THUNDERSTORE`, `LINMODS_HEXIUM`, `LINMODS_WORKSHOP` and
+Debug builds also read `LINMODS_DOTNET`, `LINMODS_RELOADED_PACKAGES`, `LINMODS_NEXUS_API`, `LINMODS_NEXUS_SITE`, `LINMODS_GAMEBANANA`, `LINMODS_WABBAJACK`, `LINMODS_GITHUB`, `LINMODS_NEXUS_OAUTH` ("address id"), `LINMODS_THUNDERSTORE`, `LINMODS_HEXIUM`, `LINMODS_WORKSHOP` and
 `LINMODS_UPDATE_SERVER` `LINMODS_CATALOG` (servers of the test's own), `LINMODS_DIE_AT` (stops at that step of a change, as if killed) and `LINMODS_CONTROLLER` (a pipe with evdev events).
 A fake Steam library (fake `HOME` with `.local/share/Steam/steamapps/...`) works for
 CLI tests. In a cloud session there is no display and no Steam: limit yourself to

@@ -45,8 +45,11 @@ msgstr "O wallust não foi encontrado: o tema do papel de parede aparece aqui qu
 msgid "Install {}"
 msgstr "Instalar {}"
 
-msgid "No mods installed. Use \"Add mod\", the Nexus \"Mod Manager Download\" button, or drop a file here."
-msgstr "Nenhum mod instalado. Use \"Adicionar mod\", o botão \"Mod Manager Download\" do Nexus ou solte um arquivo aqui."
+msgid "No mods installed. Look for some in the Browse tab, or drop a file you already have here."
+msgstr "Nenhum mod instalado. Procure na aba Explorar ou solte aqui um arquivo que você já tem."
+
+msgid "Look for mods"
+msgstr "Procurar mods"
 
 msgid "All"
 msgstr "Todos"
@@ -336,8 +339,11 @@ msgstr "Esperando…"
 msgid "Sign in with the browser"
 msgstr "Entrar pelo navegador"
 
-msgid "Or paste an API key"
-msgstr "Ou cole uma chave da API"
+msgid "Your account of the Nexus"
+msgstr "Sua conta do Nexus"
+
+msgid "Sign out"
+msgstr "Sair"
 
 msgid "Downloads"
 msgstr "Downloads"
@@ -606,8 +612,8 @@ msgstr "Sua chave do Nexus"
 msgid "Ready"
 msgstr "Pronto"
 
-msgid "Most mods are on Nexus Mods, and the site only gives files to an app that has a key of yours. It is free, takes a minute, and you do it once."
-msgstr "A maioria dos mods está no Nexus Mods, e o site só entrega arquivos a um app que tenha uma chave sua. É de graça, leva um minuto e se faz uma vez só."
+msgid "Most mods are on Nexus Mods, and the site only gives files to an app that you connect to your account. It is free, takes a minute, and you do it once."
+msgstr "A maioria dos mods está no Nexus Mods, e o site só entrega arquivos a um app que você conecta à sua conta. É de graça, leva um minuto e se faz uma vez só."
 
 msgid "Thunderstore and GameBanana work without it."
 msgstr "A Thunderstore e o GameBanana funcionam sem ela."
@@ -818,3 +824,15 @@ msgstr "Atualizar o jogo só quando ele for aberto"
 
 msgid "Steam stops doing it by itself, so mods don't stop working from one day to the next. Opening the game still updates it first"
 msgstr "A Steam para de fazer isso sozinha, e os mods não param de funcionar de um dia para o outro. Abrir o jogo ainda atualiza ele antes"
+
+msgid "Put the mods in order"
+msgstr "Colocar os mods em ordem"
+
+msgid "The game loads the mods from the top to the bottom. Drag to change the order: what you move stays there when the mods are put in order."
+msgstr "O jogo carrega os mods de cima para baixo. Arraste para mudar a ordem: o que você mover fica ali quando os mods forem postos em ordem."
+
+msgid "Forget what I moved"
+msgstr "Esquecer o que eu movi"
+
+msgid "Use the order of a save…"
+msgstr "Usar a ordem de um save…"

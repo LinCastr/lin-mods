@@ -316,12 +316,12 @@ fn ask_requirements(domain: &str, ids: &[u64]) -> Result<HashMap<u64, Needed>> {
         "query": format!("query($ids: [CompositeDomainWithIdInput!]!) {{ legacyModsByDomain(ids: $ids) {{ nodes {{ modId {REQUIREMENTS} }} }} }}"),
         "variables": {"ids": ids.iter().map(|id| serde_json::json!({"gameDomain": domain, "modId": id})).collect::<Vec<_>>()},
     });
-    let v: serde_json::Value = ureq::AgentBuilder::new()
+    let agent = ureq::AgentBuilder::new()
         .user_agent(concat!("linmods/", env!("CARGO_PKG_VERSION")))
         .timeout_connect(std::time::Duration::from_secs(15))
         .timeout_read(std::time::Duration::from_secs(30))
-        .build()
-        .post(&crate::nexus::graphql())
+        .build();
+    let v: serde_json::Value = crate::nexus::named(agent.post(&crate::nexus::graphql()))
         .send_json(body)
         .map_err(|e| anyhow!(e.to_string()))
         .context("Nexus")?

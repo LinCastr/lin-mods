@@ -45,8 +45,11 @@ msgstr "Keine Palette von wallust gefunden: Das Farbschema des Hintergrundbilds 
 msgid "Install {}"
 msgstr "{} installieren"
 
-msgid "No mods installed. Use \"Add mod\", the Nexus \"Mod Manager Download\" button, or drop a file here."
-msgstr "Keine Mods installiert. Nutze „Mod hinzufügen“, den Knopf „Mod Manager Download“ von Nexus, oder lass eine Datei hier fallen."
+msgid "No mods installed. Look for some in the Browse tab, or drop a file you already have here."
+msgstr "Keine Mods installiert. Suche welche im Tab „Stöbern“ oder lege eine vorhandene Datei hier ab."
+
+msgid "Look for mods"
+msgstr "Mods suchen"
 
 msgid "All"
 msgstr "Alle"
@@ -336,8 +339,11 @@ msgstr "Wartet…"
 msgid "Sign in with the browser"
 msgstr "Mit dem Browser anmelden"
 
-msgid "Or paste an API key"
-msgstr "Oder füge einen API-Schlüssel ein"
+msgid "Your account of the Nexus"
+msgstr "Dein Nexus-Konto"
+
+msgid "Sign out"
+msgstr "Abmelden"
 
 msgid "Downloads"
 msgstr "Downloads"
@@ -606,11 +612,11 @@ msgstr "Dein Schlüssel von Nexus"
 msgid "Ready"
 msgstr "Fertig"
 
-msgid "Most mods are on Nexus Mods, and the site only gives files to an app that has a key of yours. It is free, takes a minute, and you do it once."
-msgstr "Die meisten Mods liegen auf Nexus Mods, und die Website gibt Dateien nur an eine App mit einem Schlüssel von dir. Er ist kostenlos, dauert eine Minute, und du brauchst ihn nur einmal zu holen."
+msgid "Most mods are on Nexus Mods, and the site only gives files to an app that you connect to your account. It is free, takes a minute, and you do it once."
+msgstr "Die meisten Mods liegen auf Nexus Mods, und die Website gibt Dateien nur an eine App, die du mit deinem Konto verbindest. Das ist kostenlos, dauert eine Minute, und du machst es nur einmal."
 
 msgid "Thunderstore and GameBanana work without it."
-msgstr "Thunderstore und GameBanana gehen ohne ihn."
+msgstr "Thunderstore und GameBanana gehen auch ohne das."
 
 msgid "Open the page and sign in to the Nexus, or create an account."
 msgstr "Öffne die Seite und melde dich bei Nexus an, oder lege ein Konto an."
@@ -818,3 +824,15 @@ msgstr "Das Spiel nur beim Öffnen aktualisieren"
 
 msgid "Steam stops doing it by itself, so mods don't stop working from one day to the next. Opening the game still updates it first"
 msgstr "Steam macht es nicht mehr von selbst, und Mods hören nicht von heute auf morgen auf zu funktionieren. Beim Öffnen wird das Spiel trotzdem vorher aktualisiert"
+
+msgid "Put the mods in order"
+msgstr "Mods in Reihenfolge bringen"
+
+msgid "The game loads the mods from the top to the bottom. Drag to change the order: what you move stays there when the mods are put in order."
+msgstr "Das Spiel lädt die Mods von oben nach unten. Ziehe, um die Reihenfolge zu ändern: Was du verschiebst, bleibt dort, wenn die Mods sortiert werden."
+
+msgid "Forget what I moved"
+msgstr "Meine Änderungen vergessen"
+
+msgid "Use the order of a save…"
+msgstr "Reihenfolge eines Spielstands verwenden…"

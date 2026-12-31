@@ -1218,9 +1218,11 @@ fn refresh_nexus_status(ui: &AppWindow) {
     let weak = ui.as_weak();
     std::thread::spawn(move || {
         let (txt, ok, premium) = match nexus::load_key() {
+            None if crate::nexus_login::available() => (tr!("Not signed in. Without it the website button can't download.", "Você não entrou. Sem isso o botão do site não consegue baixar."), false, false),
             None => (tr!("No key saved. Without it the website button can't download.", "Nenhuma chave salva. Sem ela o botão do site não consegue baixar."), false, false),
             Some(k) => match nexus::validate(&k) {
                 Ok((name, premium)) => (connected(&name, premium), true, premium),
+                Err(e) if crate::nexus_login::available() => (tr!("Not signed in: {e:#}", "Não conectado: {e:#}"), false, false),
                 Err(e) => (tr!("A key is saved, but it didn't work: {e:#}", "Há uma chave salva, mas não funcionou: {e:#}"), false, false),
             },
         };
@@ -1260,6 +1262,20 @@ fn use_key(weak: &slint::Weak<AppWindow>, key: &str) {
         },
         Err(e) => (tr!("Key not accepted: {e:#}", "Chave não aceita: {e:#}"), false),
     };
+    tell_account(weak, txt, ok);
+}
+
+/// Signs in with the browser, and says how it went. Off the UI thread.
+fn sign_in(weak: &slint::Weak<AppWindow>) {
+    let done = crate::nexus_login::run(open).and_then(|place| Ok((crate::nexus_login::account()?, place)));
+    let (txt, ok) = match done {
+        Ok(((name, premium), place)) => (tr!("{}. Kept {place}.", "{}. Guardado {place}.", connected(&name, premium)), true),
+        Err(e) => (tr!("Not signed in: {e:#}", "Não conectado: {e:#}"), false),
+    };
+    tell_account(weak, txt, ok);
+}
+
+fn tell_account(weak: &slint::Weak<AppWindow>, txt: String, ok: bool) {
     let _ = weak.upgrade_in_event_loop(move |ui| {
         ui.set_key_busy(false);
         ui.set_nexus_status(txt.into());
@@ -1475,6 +1491,8 @@ fn install_files(ui: &AppWindow, state: &State, files: Vec<PathBuf>) {
 }
 
 fn unity_items() -> Vec<UnityItem> {
+    // Who never installed a mod can't choose between the two.
+    let uses = |g: &steam::SteamGame| crate::thunderstore::loader_cached(g).map(|l| tr!(" · its mods on Thunderstore use {}", " · os mods dele na Thunderstore usam {}", l.label())).unwrap_or_default();
     loaders::unity_games_without_loader()
         .into_iter()
         .map(|u| UnityItem {
@@ -1482,7 +1500,7 @@ fn unity_items() -> Vec<UnityItem> {
             unreal: false,
             linux: u.native,
             name: u.steam.name.clone().into(),
-            kind: format!("Unity · {}{}{}", if u.il2cpp { "IL2CPP" } else { "Mono" }, if u.native { " · Linux" } else { "" }, u.steam.other.as_ref().map(|o| format!(" · {}", o.name)).unwrap_or_default()).into(),
+            kind: format!("Unity · {}{}{}{}", if u.il2cpp { "IL2CPP" } else { "Mono" }, if u.native { " · Linux" } else { "" }, u.steam.other.as_ref().map(|o| format!(" · {}", o.name)).unwrap_or_default(), uses(&u.steam)).into(),
             icon: load_image(steam::icon(u.steam.appid)),
         })
         .chain(loaders::unknown_unreal_games().into_iter().map(|g| UnityItem {
@@ -1677,6 +1695,9 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
                 // r2modman profiles need Thunderstore's game list (network the first time).
                 let weak = weak.clone();
                 std::thread::spawn(move || {
+                    // It also says which loader the games use.
+                    crate::thunderstore::schema();
+                    let _ = weak.upgrade_in_event_loop(|ui| ui.set_unity_games(ModelRc::new(VecModel::from(unity_items()))));
                     let list: Vec<(i32, String, String, usize)> =
                         crate::r2modman::profiles().into_iter().map(|p| (p.game.appid as i32, p.game.name, p.name, p.mods)).collect();
                     let _ = weak.upgrade_in_event_loop(move |ui| {
@@ -2026,15 +2047,7 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
             ui.set_key_busy(true);
             ui.set_nexus_status(tr!("Accept in the page that opened in your browser.", "Aceite na página que abriu no navegador.").into());
             let weak = weak.clone();
-            std::thread::spawn(move || match crate::nexus_login::run(open) {
-                Ok(key) => use_key(&weak, &key),
-                Err(e) => {
-                    let _ = weak.upgrade_in_event_loop(move |ui| {
-                        ui.set_key_busy(false);
-                        ui.set_nexus_status(tr!("Not signed in: {e:#}", "Não conectado: {e:#}").into());
-                    });
-                }
-            });
+            std::thread::spawn(move || sign_in(&weak));
         });
     }
     {
@@ -2045,7 +2058,8 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
                 ui.set_nexus_ok(false);
                 ui.set_nexus_premium(false);
                 ui.invoke_nexus_account_changed();
-                ui.set_nexus_status(tr!("Key deleted.", "Chave apagada.").into());
+                let gone = if crate::nexus_login::available() { tr!("Signed out.", "Você saiu.") } else { tr!("Key deleted.", "Chave apagada.") };
+                ui.set_nexus_status(gone.into());
             }
         });
     }
@@ -2400,6 +2414,16 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
                 && state.borrow().game().is_some_and(|g| g.steam.appid == appid as u32)
             {
                 ui.set_has_gamebanana(there);
+            }
+        });
+    }
+    {
+        let (weak, state) = (ui.as_weak(), state.clone());
+        ui.on_thunderstore_found(move |appid| {
+            let Some(ui) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            if st.game().is_some_and(|g| g.steam.appid == appid as u32) {
+                browse_tab::thunderstore_found(&ui, &mut st);
             }
         });
     }
