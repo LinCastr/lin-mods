@@ -284,7 +284,8 @@ fn thunderstore_package_uses_the_r2modman_layout() {
             ("README.md", "docs"),
             ("plugins/Cool.dll", "BepInEx"),
             ("patchers/CoolPatch.dll", "BepInEx"),
-            ("core/CoolCore.dll", "BepInEx"),
+            // As some programs for Windows write it.
+            ("core\\Sub\\CoolCore.dll", "BepInEx"),
             ("config/mine.cfg", "package default"),
             ("config/cool.cfg", "package default"),
         ],
@@ -294,7 +295,7 @@ fn thunderstore_package_uses_the_r2modman_layout() {
     assert!(unit.join("Cool.dll").is_file() && unit.join("manifest.json").is_file());
     assert!(!unit.join("README.md").exists());
     assert!(game.join("BepInEx/patchers/Owner-Cool_Mod/CoolPatch.dll").is_file());
-    assert!(game.join("BepInEx/core/Owner-Cool_Mod/CoolCore.dll").is_file());
+    assert!(game.join("BepInEx/core/Owner-Cool_Mod/Sub/CoolCore.dll").is_file());
     assert_eq!(fs::read_to_string(game.join("BepInEx/config/mine.cfg")).unwrap(), "user", "the user's config was overwritten");
     assert!(game.join("BepInEx/config/cool.cfg").is_file());
     assert!(h.ok(&["mods", "peak"]).contains("on   Cool Mod 1.2.0 — Owner"));
@@ -1154,8 +1155,10 @@ fn restore_takes_what_the_mods_created() {
 }
 
 /// Answers every request with one of the files, until the test ends.
+/// What starts with "429 " is only given the second time, as a site that is asked too much does.
 fn serve(files: Vec<(String, Vec<u8>)>) -> String {
     use std::io::{BufRead, BufReader, Read};
+    let mut busy = std::collections::HashSet::new();
     let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = format!("http://{}", l.local_addr().unwrap());
     let base = addr.clone();
@@ -1169,7 +1172,12 @@ fn serve(files: Vec<(String, Vec<u8>)>) -> String {
             let _ = std::io::copy(&mut asked.take(size), &mut std::io::sink());
             let text = |b: &Vec<u8>| std::str::from_utf8(b).map_or_else(|_| b.clone(), |t| t.replace("BASE", &base).into_bytes());
             let body = files.iter().find(|(p, _)| *p == path).map(|(_, b)| text(b)).unwrap_or_default();
-            let status = if body == b"404" { "404 Not Found" } else { "200 OK" };
+            let (status, body) = match body.strip_prefix(b"429 ") {
+                Some(_) if busy.insert(path) => ("429 Too Many Requests\r\nRetry-After: 0", Vec::new()),
+                Some(b) => ("200 OK", b.to_vec()),
+                None if body == b"404" => ("404 Not Found", body),
+                None => ("200 OK", body),
+            };
             let _ = s.write_all(format!("HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).as_bytes());
             let _ = s.write_all(&body);
         }
@@ -3801,6 +3809,7 @@ fn a_wabbajack_list_becomes_a_profile() {
     // "onetwo" → "onetwo!"
     let join = [b"OCTODELTA\x01\x04SHA1".to_vec(), vec![0; 4], b">>>".to_vec(), vec![0x60], vec![0; 8], 6i64.to_le_bytes().to_vec(), vec![0x80], 1i64.to_le_bytes().to_vec(), b"!".to_vec()].concat();
     let ini = r"path={--||MO2_PATH_MAGIC_BACK||--}\mods\First\textures;{--||GAME_PATH_MAGIC_FORWARD||--}/x";
+    let own = r"gamePath=@ByteArray({--||MO2_PATH_MAGIC_DOUBLE_BACK||--}\\My Copy\\Skyrim)";
     let modlist = "# Mod Organizer\n+Second\n+First\n-Off\n*DLC: x\n+Order_separator\n";
     let from = |to: &str, archive: &[u8], path: &[&str], out: &[u8]| serde_json::json!({"$type": "FromArchive", "Hash": hash(out), "Size": out.len(), "To": to, "ArchiveHashPath": std::iter::once(hash(archive)).chain(path.iter().map(|p| p.to_string())).collect::<Vec<_>>()});
     let inline = |kind: &str, to: &str, id: &str, b: &[u8]| serde_json::json!({"$type": kind, "Hash": hash(b), "Size": b.len(), "To": to, "SourceDataID": id});
@@ -3813,9 +3822,13 @@ fn a_wabbajack_list_becomes_a_profile() {
             {"Hash": hash(&two), "Name": "two.zip", "Size": two.len(), "State": {"$type": "WabbajackCDNDownloader+State, Wabbajack.Lib", "Url": "BASE/two"}},
             {"Hash": hash(&hand), "Name": "hand.zip", "Size": hand.len(), "State": {"$type": "MegaDownloader, Wabbajack.Lib", "Url": "https://mega.example/file"}},
             {"Hash": hash(b"update"), "Name": "Update.esm", "Size": 6, "State": {"$type": "GameFileSourceDownloader, Wabbajack.Lib", "Game": "SkyrimSpecialEdition", "GameFile": "Data\\Update.esm"}},
+            {"Hash": hash(b"refused"), "Name": "refused.zip", "Size": 7, "State": {"$type": "HttpDownloader, Wabbajack.Lib", "Url": "BASE/refused"}},
             {"Hash": hash(b"mo2"), "Name": "mo2.7z", "Size": 3, "State": {"$type": "HttpDownloader, Wabbajack.Lib", "Url": "BASE/never"}}],
         "Directives": [
             inline("InlineFile", r"profiles\Main\modlist.txt", "m1", modlist.as_bytes()),
+            inline("RemappedInlineFile", "ModOrganizer.ini", "m3", own.as_bytes()),
+            from(r"My Copy\Skyrim\d3dx.dll", &two, &["skse64_loader.exe"], b"loader"),
+            from(r"mods\First\refused.zip", b"refused", &[], b"refused"),
             inline("RemappedInlineFile", r"mods\First\tool.ini", "m2", ini.as_bytes()),
             from(r"mods\First\textures\a.dds", &one, &[r"Pack\A.dds"], b"one"),
             from(r"mods\Second\Textures\A.dds", &two, &["b.dds"], b"two"),
@@ -3841,7 +3854,7 @@ fn a_wabbajack_list_becomes_a_profile() {
     gz.write_all(part.as_bytes()).unwrap();
     let base = serve(vec![("/two/definition.json.gz".into(), gz.finish().unwrap()), ("/two/parts/0".into(), two[..20].to_vec()), ("/two/parts/1".into(), two[20..].to_vec())]);
     let text = list.to_string().replace("BASE", &base);
-    fs::write(&file, zipped(&[("modlist", text.as_bytes()), ("m1", modlist.as_bytes()), ("m2", ini.as_bytes()), ("p1", &patch), ("p2", &join)])).unwrap();
+    fs::write(&file, zipped(&[("modlist", text.as_bytes()), ("m1", modlist.as_bytes()), ("m2", ini.as_bytes()), ("m3", own.as_bytes()), ("p1", &patch), ("p2", &join)])).unwrap();
     let nexus = || {
         let d = "/games/skyrimspecialedition/mods/1/files/10";
         vec![("/users/validate.json".to_string(), br#"{"name":"t","is_premium":true}"#.to_vec()), (format!("{d}/download_link.json"), br#"[{"URI":"BASE/cdn"}]"#.to_vec()), ("/cdn".into(), one.clone())]
@@ -3850,31 +3863,36 @@ fn a_wabbajack_list_becomes_a_profile() {
 
     // One of the files only comes through a browser: nothing changes until it is there.
     let (ok, text) = online(&h, nexus(), &args);
-    assert!(!ok && text.contains("hand.zip") && text.contains("https://mega.example/file") && !text.contains("never"), "{text}");
+    assert!(!ok && text.contains("hand.zip") && text.contains("https://mega.example/file") && text.contains("/refused") && !text.contains("never"), "{text}");
     assert!(!game.join("Data/textures").exists() && !game.join("Data/Textures").exists());
     let store = h.0.join(".local/share/linmods/downloads/wabbajack");
     fs::write(store.join("renamed by the site.zip"), &hand).unwrap();
+    fs::write(store.join("refused.zip"), "refused").unwrap();
     let (ok, text) = online(&h, vec![], &args);
     assert!(ok, "{text}");
     let data = |f: &str| read(game.join("Data").join(f));
     assert_eq!((data("textures/a.dds"), data("textures/c.dds"), data("deep.txt"), data("sky.dds"), data("Update.esm")), ("two".into(), "hand".into(), "deep".into(), "from a bsa".into(), "updated!".into()));
     let (z, plain) = (format!("Z:{}", game.display()).replace('/', "\\"), format!("Z:{}", game.display()));
     assert_eq!(data("tool.ini"), format!(r"path={z}\Data\textures;{plain}/x"));
-    assert!(game.join("skse64_loader.exe").is_file() && !game.join("Data/off.dds").exists());
+    assert!(game.join("skse64_loader.exe").is_file() && game.join("d3dx.dll").is_file() && !game.join("Data/off.dds").exists());
     assert_eq!(data("Merged.esp"), "onetwo!");
     assert!(!game.join("Data/one.esp").exists() && !game.join("Data/Lost.esp").exists());
     assert!(h.ok(&["wabbajack", "skyrim", file.to_str().unwrap()]).contains("missing: 1."));
-    assert_eq!(record_names(&h.records(489830)), ["Second (archives)", "First", "Second"]);
+    assert_eq!(record_names(&h.records(489830)), ["Second (archives)", "Game files", "First", "Second"]);
     assert!(h.ok(&["profiles", "skyrim"]).starts_with("* Big List\n"));
     h.ok(&["profiles", "skyrim", "use", "Default"]);
     assert_eq!(data("Update.esm"), "update");
     assert!(!game.join("Data/deep.txt").exists());
 
-    // Another game version: it stops before changing anything.
+    // Another game version: it stops before changing anything, and before any download.
     h.ok(&["restore", "skyrim"]);
     fs::write(game.join("Data/Update.esm"), "newer").unwrap();
-    let (ok, text) = online(&h, vec![], &args);
-    assert!(!ok && text.contains("Update.esm") && !game.join("Data/deep.txt").exists(), "{text}");
+    fs::remove_dir_all(&store).unwrap();
+    let (ok, text) = online(&h, nexus(), &args);
+    assert!(!ok && text.contains("Update.esm") && !text.contains("hand.zip") && !text.contains("Downloading") && !game.join("Data/deep.txt").exists(), "{text}");
+    assert!(!h.ok(&args[..3]).contains("can't be installed yet"));
+    fs::remove_file(game.join("Data/Update.esm")).unwrap();
+    assert!(h.ok(&args[..3]).contains("doesn't have (Data/Update.esm)"));
 }
 
 #[test]
@@ -4428,9 +4446,14 @@ fn packages_go_where_the_loader_reads_them() {
     let g = h.game(2379780, "Balatro", &["Balatro.exe"]);
     let user = prefix(&h, 2379780).join("drive_c/users/steamuser/AppData/Roaming/Balatro");
     fs::create_dir_all(&user).unwrap();
-    install("2379780", "Thunderstore-lovely", "lovely", "0.9.0", &[("winmm.dll", "d")]);
+    install("2379780", "Thunderstore-lovely", "lovely", "0.9.0", &[("winmm.dll", "d"), ("lovely/config.toml", "not a patch")]);
+    assert!(!user.join("Mods/Thunderstore-lovely").exists());
     install("2379780", "A-Joker", "Joker", "1.0.0", &[("main.lua", "m"), ("lovely/a.toml", "t")]);
     assert!(g.join("winmm.dll").is_file() && user.join("Mods/A-Joker/lovely/a.toml").is_file());
+    // Patches of the version before don't stay with the new ones; settings do.
+    install("2379780", "A-Joker", "Joker", "1.0.1", &[("main.lua", "m"), ("mine.toml", "s"), ("lovely/b.toml", "t")]);
+    install("2379780", "A-Joker", "Joker", "1.0.2", &[("main.lua", "m"), ("lovely/b.toml", "t")]);
+    assert!(!user.join("Mods/A-Joker/lovely/a.toml").exists() && user.join("Mods/A-Joker/lovely/b.toml").is_file() && user.join("Mods/A-Joker/mine.toml").is_file());
 }
 
 /// Fallout 76 has a list of archives, and Battle Brothers reads its mods packed.
@@ -4673,6 +4696,30 @@ fn skyrims_folders_answer_in_any_case() {
     assert!(links().is_empty() && !g.join("Data/Textures").exists() && g.join("Data/Skyrim.esm").is_file());
 }
 
+/// The old name of a mod only brings the new one, and a site that is asked too much says to wait.
+#[test]
+fn an_empty_package_does_not_stop_the_others() {
+    let h = Home::new("empty");
+    let g = h.game(1592190, "BONELAB", &["MelonLoader/", "Mods/", "BONELAB.exe"]);
+    let zip = |n: &str, files: &[(&str, &str)]| fs::read(h.zip(&format!("{n}.zip"), &[&[("manifest.json", "{}"), ("icon.png", "i")], files].concat())).unwrap();
+    let package = |ns: &str, n: &str, needs: &str| {
+        let body = format!(r#"429 {{"latest":{{"namespace":"{ns}","name":"{n}","version_number":"1.0.0","download_url":"BASE/files/{ns}-{n}.zip","dependencies":[{needs}]}}}}"#);
+        (format!("/api/experimental/package/{ns}/{n}/"), body.into_bytes())
+    };
+    let site = serve(vec![
+        package("New", "Lib", ""),
+        package("Old", "Lib", r#""New-Lib-1.0.0""#),
+        package("Ann", "Doll", r#""Old-Lib-1.0.0""#),
+        ("/files/New-Lib.zip".into(), zip("new", &[("Mods/Lib.dll", "MelonLoader")])),
+        ("/files/Old-Lib.zip".into(), zip("old", &[])),
+        ("/files/Ann-Doll.zip".into(), zip("doll", &[("Mods/Doll.dll", "MelonLoader")])),
+    ]);
+    let out = h.command(&["ts", "install", "1592190", "Ann-Doll"]).env("LINMODS_THUNDERSTORE", &site).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(g.join("Mods/Lib.dll").is_file() && g.join("Mods/Doll.dll").is_file());
+    assert_eq!(record_names(&h.records(1592190)), ["Lib", "Doll"]);
+}
+
 /// Hexium answers like Thunderstore. Each mod remembers which of the two it is from.
 #[test]
 fn hexium_is_another_store() {
@@ -4702,6 +4749,7 @@ fn hexium_is_another_store() {
         ("/api/experimental/schema/dev/latest/".into(), schema.into()),
         ("/c/valheim/api/v1/package/".into(), b"[]".to_vec()),
         latest("Lib", "Sails", "1.1.0", ""),
+        ("/api/experimental/package/The-Owner/Boats/".into(), b"404".to_vec()),
         ("/files/Sails.zip".into(), file("Sails", "1.1.0")),
     ]);
     let run = |hexium: &str, args: &[&str]| {
@@ -4724,7 +4772,7 @@ fn hexium_is_another_store() {
     assert!(out.contains("[update]"), "{out}");
     // The same name on Thunderstore is another mod.
     let out = run(&one, &["ts", "install", "892970", "The-Owner-Boats"]);
-    assert!(out.contains("not a Thunderstore package"), "{out}");
+    assert!(out.contains("package not found"), "{out}");
 }
 
 /// What goes along with the game: the app makes the launch option, Steam keeps it. And one start with Proton's log.

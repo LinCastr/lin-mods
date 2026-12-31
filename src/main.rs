@@ -1027,7 +1027,7 @@ fn run(args: &[String]) -> Result<()> {
             let g = game(q)?;
             let l = wabbajack::read(Path::new(file))?;
             wabbajack::check(&g, &l)?;
-            println!("{} {} ({})\n{}", l.name, l.version, l.author, l.describe());
+            println!("{} {} ({})\n{}", l.name, l.version, l.author, l.describe(&g));
             if !rest.is_empty() {
                 wabbajack::install(&g, &l, &|s| println!("{s}"))?.iter().for_each(|n| println!("{n}"));
             }

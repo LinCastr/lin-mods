@@ -123,7 +123,7 @@ fn classify(list: Vec<Listing>, installed: &[mods::Mod], installed_dirs: impl Fn
     list.into_iter()
         .map(|l| {
             // "Owner-Some_Lib" → "Some Lib".
-            let packages = l.deps.iter().filter(|d| !installed_dirs(d)).map(|d| d.split_once('-').map_or(d.as_str(), |(_, n)| n).replace('_', " "));
+            let packages = l.deps.iter().filter(|d| !installed_dirs(d)).map(|d| d.rsplit_once('-').map_or(d.as_str(), |(_, n)| n).replace('_', " "));
             let of_catalog = l.source == Some(Source::Catalog);
             let there = |id: &u64| installed.iter().any(|m| m.source == Source::Catalog && m.nexus_key.as_ref().is_some_and(|(_, n)| n == id));
             let listed = l.needs.iter().filter(|(id, _)| of_catalog && !there(id)).map(|(_, n)| n.clone());

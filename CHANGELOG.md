@@ -4,6 +4,18 @@
 
 - Signing in to the Nexus with the browser follows the site's guide. Once it is on, a key saved before is deleted, and the app asks
   you to sign in.
+- Lists of Wabbajack: the app says before the download which files of the game are missing, such as the ones of the Creation Club, and
+  checks the game's own files before it downloads anything. It also says when a list was made for another version of the game, and
+  what a free account of the Nexus means for it. Lists with an old address in the gallery download again.
+- Lists of Wabbajack that give another name to their copy of the game had files left out, or put in the wrong folder. Lists for
+  Skyrim VR no longer show up for the common Skyrim. When a site only gives a file to browsers, the app says where to get it, instead
+  of stopping.
+- A long list of mods from Thunderstore no longer fails halfway when the site asks to wait, and a package that only brings another one
+  no longer stops the installation in games with MelonLoader.
+- Mods zipped by some programs for Windows had their folders lost, and may not have loaded. Install again the ones that didn't work.
+- Balatro: Lovely from Thunderstore came with a file that stopped all the mods. If you installed it with the app, install it again. Updating a mod of
+  Balatro also left the patches of the version before.
+- Packages of Thunderstore whose author has a hyphen in the name, such as UnityExplorer's, can be installed.
 
 ## 0.2.7
 

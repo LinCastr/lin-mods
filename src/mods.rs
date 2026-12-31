@@ -291,7 +291,9 @@ fn describe(loader: Loader, path: &Path, enabled: bool) -> Option<Mod> {
                     m.name = humanize(if n.is_empty() { &m.id } else { n });
                 }
                 m.version = json_field(&man, "version_number");
-                if let Some((author, pkg)) = m.id.split_once('-') {
+                // Authors can have a hyphen in the name, packages can't.
+                let exact = json_field(&man, "name").and_then(|n| Some((m.id.strip_suffix(&n)?.strip_suffix('-')?, &m.id[m.id.len() - n.len()..])));
+                if let Some((author, pkg)) = exact.or_else(|| m.id.split_once('-')) {
                     m.author = Some(author.to_string());
                     if m.version.is_some() && !pkg.is_empty() && !pkg.contains('-') {
                         m.ts_key = Some((author.to_string(), pkg.to_string()));

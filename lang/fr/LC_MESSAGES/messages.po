@@ -1476,6 +1476,18 @@ msgstr "Il faut à peu près trois fois cet espace libre pendant l'installation.
 msgid " {textures} textures stay in their original size, instead of the smaller one the list asks for."
 msgstr " {textures} textures gardent leur taille d'origine, au lieu de celle, plus petite, que la liste demande."
 
+msgid "It can't be installed yet: it is made from files that this game doesn't have ({})."
+msgstr "Elle ne peut pas encore être installée : elle est faite avec des fichiers que ce jeu n'a pas ({})."
+
+msgid "The ones that start with \"cc\" are of the Creation Club, and most come with the Anniversary Edition. The game downloads them in its own menu."
+msgstr "Ceux qui commencent par \"cc\" viennent du Creation Club, et la plupart sont dans l'Anniversary Edition. Le jeu les télécharge dans son propre menu."
+
+msgid " The ones of the Nexus come by themselves with a Premium account; with a free one, each is a click on the site."
+msgstr " Ceux du Nexus arrivent tout seuls avec un compte Premium ; avec un compte gratuit, chacun est un clic sur le site."
+
+msgid "It was made for version {theirs} of the game, and yours is {mine}: the script extender and its plugins may not work."
+msgstr "Elle a été faite pour la version {theirs} du jeu, et la vôtre est la {mine} : le script extender et ses plugins pourraient ne pas fonctionner."
+
 msgid "Files the app can't make, which will be missing: {}. For this list, use Jackify: it follows Wabbajack exactly."
 msgstr "Fichiers que l'application ne sait pas faire, et qui manqueront : {}. Pour cette liste, utilisez Jackify : il suit Wabbajack exactement."
 

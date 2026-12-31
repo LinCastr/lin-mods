@@ -162,6 +162,14 @@ pub fn extract_zip(archive: &Path, dest: &Path) -> Result<()> {
         let mut entry = zip.by_index(i)?;
         // enclosed_name rejects paths that leave the folder (../, absolute).
         let Some(rel) = entry.enclosed_name() else { continue };
+        // Some programs for Windows write its own bar, which here would be part of the name.
+        let rel = match rel.to_string_lossy() {
+            n if n.contains('\\') => PathBuf::from(n.replace('\\', "/").trim_end_matches('/')),
+            _ => rel,
+        };
+        if rel.components().any(|c| !matches!(c, std::path::Component::Normal(_))) {
+            continue;
+        }
         let out = dest.join(rel);
         if entry.is_dir() {
             fs::create_dir_all(&out)?;
@@ -561,8 +569,9 @@ fn place(game: &Game, mut plan: Plan, mut rec: Record, replace: bool, fresh: boo
     }
     if let Some(i) = me.filter(|_| fresh) {
         recs.mods[i].several = false;
-        // Settings the mod wrote stay.
-        let stale = |f: &str| !is_config(Path::new(f)) && !Path::new(f).extension().is_some_and(is_setting);
+        // Settings the mod wrote stay. The patches of Lovely look like them, and old ones would still be read.
+        let patch = |f: &str| f.starts_with(USER) && f.contains("/lovely/") && f.ends_with(".toml");
+        let stale = |f: &str| patch(f) || !is_config(Path::new(f)) && !Path::new(f).extension().is_some_and(is_setting);
         for f in recs.mods[i].files.clone() {
             let shared = records::is_shared_dir(&f) || recs.mods.iter().enumerate().any(|(j, r)| j != i && r.files.iter().any(|x| *x == f && !r.replaced.contains_key(x) || records::is_inside(x, &f)));
             if rec.files.contains(&f) || !records::is_safe(&f) || shared && !recs.mods[i].replaced.contains_key(&f) && !recs.mods[i].hidden.contains_key(&f) || !stale(&f) {
@@ -752,7 +761,7 @@ fn plan_unity(game: &Game, root: &Path, stem: &str) -> Result<Plan> {
         plan.group = Some(unit);
     }
     if plan.files.is_empty() && plan.configs.is_empty() {
-        bail!("{}", tr!("nothing to install found (no DLL or {} folder)", "não achei nada para instalar (nenhuma DLL nem pasta do {})", game.loader.label()));
+        return Err(Nothing(tr!("nothing to install found (no DLL or {} folder)", "não achei nada para instalar (nenhuma DLL nem pasta do {})", game.loader.label())).into());
     }
     Ok(plan)
 }
@@ -1554,6 +1563,11 @@ fn install_package(game: &Game, archive: &Path, folder: &str, name: &str, source
     // The page of the loader's package isn't a mod.
     if plan.files.iter().any(|(_, d)| def.dlls.iter().any(|l| d == Path::new(l))) {
         plan.files.retain(|(f, _)| f.parent() != Some(&*tmp.0) || f.extension().is_some_and(|e| e.eq_ignore_ascii_case("dll")));
+        // Lovely's own has a stray `lovely/config.toml`: read as a mod's, it stops all the others.
+        let known = |f: &Path| f.strip_prefix(&tmp.0).is_ok_and(|r| def.packages.keys().any(|k| !k.is_empty() && r.to_string_lossy().to_lowercase().starts_with(&k.to_lowercase())));
+        if def.packages.get("").is_some_and(|to| to.contains('*')) {
+            plan.files.retain(|(f, _)| known(f));
+        }
     }
     // Nor is a folder for itself where the mod isn't: only what the site shows of the package would be in it.
     if let Some(own) = def.packages.get("").filter(|_| homes.is_empty()).map(|to| PathBuf::from(to.replace('*', folder))) {
@@ -1566,7 +1580,7 @@ fn install_package(game: &Game, archive: &Path, folder: &str, name: &str, source
         crate::loaders::name_program(game.dir(), f)?;
     }
     if plan.files.is_empty() {
-        bail!("{}", tr!("the package has nothing to install", "o pacote não tem nada para instalar"));
+        return Err(Nothing(tr!("the package has nothing to install", "o pacote não tem nada para instalar")).into());
     }
     let net = def.dotnet.as_deref().filter(|_| plan.files.iter().any(|(_, d)| def.dlls.iter().any(|l| d == Path::new(l))));
     let archive = archive.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
@@ -1576,6 +1590,18 @@ fn install_package(game: &Game, archive: &Path, folder: &str, name: &str, source
     }
     Ok(rec)
 }
+
+/// There is nothing of a mod in the archive. Packages of Thunderstore may only bring others: lists of mods, or an old name.
+#[derive(Debug)]
+pub struct Nothing(String);
+
+impl std::fmt::Display for Nothing {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for Nothing {}
 
 /// Thunderstore package into a BepInEx game, in r2modman's layout: the package goes to
 /// `BepInEx/plugins/<folder>/` (with its manifest.json and icon.png, which the mod list
@@ -1640,7 +1666,7 @@ pub fn install_thunderstore(game: &Game, archive: &Path, folder: &str, name: &st
         }
     }
     if plan.units.is_empty() {
-        bail!("{}", tr!("the package has nothing to install", "o pacote não tem nada para instalar"));
+        return Err(Nothing(tr!("the package has nothing to install", "o pacote não tem nada para instalar")).into());
     }
     let rec = Record {
         name: name.to_string(),

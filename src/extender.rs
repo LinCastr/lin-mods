@@ -89,6 +89,11 @@ impl Says {
     }
 }
 
+/// The game's own program, in the games that have an extender.
+pub fn program(g: &Game) -> Option<&'static str> {
+    Some(of(kind(g)?)?.2)
+}
+
 /// What won't load, before the game is opened.
 pub fn check(g: &Game) -> Vec<Problem> {
     let Some((k, (name, start, program))) = kind(g).and_then(|k| Some((k, of(k)?))) else { return Vec::new() };

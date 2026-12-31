@@ -465,7 +465,7 @@ pub fn list_ready(ui: &AppWindow, state: &mut State) {
         Some(Ready::Collection(p, t)) => (p, t),
         Some(Ready::Wabbajack(l)) => {
             let title = if l.1.version.is_empty() { l.1.name.clone() } else { format!("{} {}", l.1.name, l.1.version) };
-            return browse_tab::confirm(ui, state, &title, &l.1.describe(), &tr!("Install", "Instalar"), Pending::Wabbajack(l));
+            return browse_tab::confirm(ui, state, &title, &l.1.describe(&l.0), &tr!("Install", "Instalar"), Pending::Wabbajack(l));
         }
         Some(Ready::Organizer(s)) => return browse_tab::confirm(ui, state, &s.1.name.clone(), &s.1.describe(), &tr!("Import", "Importar"), Pending::Organizer(s)),
         Some(Ready::Profile(p)) => {

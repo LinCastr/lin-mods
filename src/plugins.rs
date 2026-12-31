@@ -103,6 +103,10 @@ pub fn kind(g: &Game) -> Option<Kind> {
     g.def.filter(|_| g.loader == crate::games::Loader::Files)?.plugins
 }
 
+pub fn is_vr(g: &Game) -> bool {
+    matches!(kind(g), Some(Kind::SkyrimVr | Kind::Fallout4Vr))
+}
+
 /// Plugins in the game's folder now, in lower case.
 pub fn present(g: &Game) -> BTreeSet<String> {
     let is_plugin = |n: &String| [".esp", ".esm", ".esl"].iter().any(|e| n.ends_with(e));

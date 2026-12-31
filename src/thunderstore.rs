@@ -163,7 +163,7 @@ impl PackageRef {
                 _ => return Err(bad()),
             }
         } else {
-            // Namespace-Name[-1.2.3]; names may not contain '-', but the namespaces of Hexium do.
+            // Namespace-Name[-1.2.3]; names may not contain '-', but the namespaces do.
             let (full, version) = match s.rsplit_once('-') {
                 Some((full, v)) if v.contains('.') && version_ok(v) => (full, Some(v)),
                 _ => (s, None),
@@ -173,8 +173,7 @@ impl PackageRef {
         };
         let (ns, name) = (parts[0], parts[1]);
         let version = parts.get(2).map(|v| v.to_string());
-        let ns_ok = plain(ns) || (store == Store::Hexium && ns.split('-').all(plain));
-        if !ns_ok || !plain(name) || version.as_deref().is_some_and(|v| !version_ok(v)) {
+        if !ns.split('-').all(plain) || !plain(name) || version.as_deref().is_some_and(|v| !version_ok(v)) {
             return Err(bad());
         }
         Ok(PackageRef { namespace: ns.into(), name: name.into(), version, store })
@@ -216,7 +215,16 @@ pub fn not_found(store: Store) -> String {
 
 /// `path` is after the address of the site. None: there is nothing there.
 fn get(store: Store, path: &str) -> Result<Option<serde_json::Value>> {
-    match crate::fetch::agent().get(&format!("{}/api/experimental/{path}", store.site())).call() {
+    let url = format!("{}/api/experimental/{path}", store.site());
+    let mut answer = crate::fetch::agent().get(&url).call();
+    // A long list of mods asks for more than the site takes at once: it says how long to wait.
+    for _ in 0..6 {
+        let Err(ureq::Error::Status(429, r)) = &answer else { break };
+        let wait = r.header("Retry-After").and_then(|s| s.trim().parse().ok()).unwrap_or(15);
+        std::thread::sleep(std::time::Duration::from_secs(wait.min(60)));
+        answer = crate::fetch::agent().get(&url).call();
+    }
+    match answer {
         Ok(r) => Ok(Some(r.into_json()?)),
         Err(ureq::Error::Status(404, _)) => Ok(None),
         Err(e) => Err(anyhow!(e).context(unreachable(store))),
@@ -437,7 +445,7 @@ pub fn game_for<'a>(r: &PackageRef, games: &'a [Game]) -> Option<&'a Game> {
 
 /// Is this package (any version) already in the game? Then a dependency is not reinstalled.
 pub fn installed(game: &Game, p: &Package) -> bool {
-    if game.loader == Loader::Files {
+    if game.loader != Loader::BepInEx {
         let same = |t: &crate::records::TsSource| t.namespace.eq_ignore_ascii_case(&p.namespace) && t.name.eq_ignore_ascii_case(&p.name);
         return crate::records::load(game.steam.appid).mods.iter().any(|r| r.thunderstore.as_ref().is_some_and(same));
     }
@@ -458,7 +466,10 @@ pub fn install(game: &Game, r: &PackageRef, replace: bool, mut on_step: impl FnM
             continue;
         }
         on_step(&format!("{} {}", p.display_name(), p.version));
-        done.push(put(game, p, replace)?);
+        match put(game, p, replace) {
+            Err(e) if list.len() > 1 && e.is::<crate::install::Nothing>() => crate::log::line(&format!("{e:#}")),
+            r => done.push(r?),
+        }
     }
     Ok(done)
 }
@@ -503,7 +514,8 @@ mod tests {
             assert_eq!(r, want, "{text}");
             assert_eq!(PackageRef::parse(&r.versioned()).unwrap(), r);
         }
-        for bad in ["The-Owner-Cool_Mod", "hexium:Owner", "https://valheim.hexium.gg/", "https://valheim.hexium.gg.example.org/mods/A/B", "https://a/b.hexium.gg/mods/A/B"] {
+        assert_eq!(PackageRef::parse("sinai-dev-UnityExplorer-4.9.0").unwrap(), PackageRef { namespace: "sinai-dev".into(), name: "UnityExplorer".into(), version: Some("4.9.0".into()), store: Store::Thunderstore });
+        for bad in ["-Owner-Cool_Mod", "hexium:Owner", "https://valheim.hexium.gg/", "https://valheim.hexium.gg.example.org/mods/A/B", "https://a/b.hexium.gg/mods/A/B"] {
             assert!(PackageRef::parse(bad).is_err(), "{bad}");
         }
         assert_ne!(PackageRef::parse("hexium:Owner-Cool_Mod").unwrap().key(), PackageRef::parse("Owner-Cool_Mod").unwrap().key());

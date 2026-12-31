@@ -342,6 +342,8 @@ pub fn install(game: &Game, p: &Profile, over: bool, mut on_step: impl FnMut(&st
         match one(game, m) {
             Ok(true) => r.installed += 1,
             Ok(false) => r.same += 1,
+            // It only brings other mods, which are in the list too.
+            Err(e) if e.is::<crate::install::Nothing>() => r.same += 1,
             Err(e) => {
                 crate::log::line(&format!("profile, {}: {e:#}", m.package.versioned()));
                 r.failed.push(m.package.name.replace('_', " "));

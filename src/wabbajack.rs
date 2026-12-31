@@ -123,6 +123,10 @@ pub struct List {
     pub version: String,
     /// The game, as the Nexus calls it.
     pub domain: String,
+    /// For the game in virtual reality, which shares that name.
+    pub vr: bool,
+    /// Version of the game that its files are from.
+    made_for: Option<String>,
     archives: HashMap<u64, Archive>,
     /// Names of the mods, the one that wins last.
     mods: Vec<String>,
@@ -143,6 +147,11 @@ fn kind_of(t: &str) -> &str {
     t.split([',', '+']).next().unwrap_or(t).trim()
 }
 
+/// Skyrim VR and Fallout 4 VR use the mods of the common game, but their lists are only for them.
+pub fn is_vr(game: &str) -> bool {
+    game.to_lowercase().ends_with("vr")
+}
+
 pub fn domain_of(game: &str) -> String {
     match game.to_lowercase().as_str() {
         "falloutnewvegas" => "newvegas".into(),
@@ -154,12 +163,52 @@ pub fn domain_of(game: &str) -> String {
     }
 }
 
+/// Files of Wabbajack's server are read in pieces, also the ones whose address is of before: today it answers with a page.
+fn on_cdn(url: &str) -> Option<String> {
+    const NOW: &str = "https://authored-files.wabbajack.org/";
+    let old = ["https://build.wabbajack.org/authored_files/download/", "https://build.wabbajack.org/authored_files/direct_link/"];
+    old.iter().find_map(|o| url.strip_prefix(o)).map(|rest| format!("{NOW}{rest}")).or_else(|| (url.starts_with(NOW) || url.contains(".b-cdn.net/")).then(|| url.to_string()))
+}
+
+/// What Qt writes for text that isn't plain: `@ByteArray(...)`, with `\\` and `\xc3`.
+fn plain(v: &str) -> String {
+    let v = v.trim();
+    let Some(v) = v.strip_prefix("@ByteArray(").and_then(|v| v.strip_suffix(')')) else { return v.to_string() };
+    let (b, mut out, mut i) = (v.as_bytes(), Vec::new(), 0);
+    while i < b.len() {
+        let hex = b.get(i + 2..i + 4).and_then(|h| std::str::from_utf8(h).ok()).and_then(|h| u8::from_str_radix(h, 16).ok());
+        match (b[i], b.get(i + 1), hex) {
+            (b'\\', Some(b'x'), Some(n)) => {
+                out.push(n);
+                i += 4;
+            }
+            (b'\\', Some(c), _) => {
+                out.push(*c);
+                i += 2;
+            }
+            (c, ..) => {
+                out.push(c);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+/// The folder with the copy of the game, when the list has one of its own: `gamePath` of Mod Organizer, in lower case.
+fn own_game(ini: &str) -> Vec<String> {
+    let Some(at) = ini.lines().find_map(|l| l.trim().strip_prefix("gamePath=")) else { return Vec::new() };
+    let at = plain(at).replace('\\', "/").to_lowercase();
+    let inside = at.strip_prefix("{--||mo2_path_magic").and_then(|r| r.split_once("||--}")).map(|(_, r)| r).or_else(|| at.strip_prefix("./"));
+    inside.unwrap_or_default().split('/').filter(|p| !p.is_empty()).map(String::from).collect()
+}
+
 fn source(v: &serde_json::Value) -> From {
     let text = |k: &str| v[k].as_str().unwrap_or_default().to_string();
     let number = |k: &str| v[k].as_u64().unwrap_or(0);
     match kind_of(v["$type"].as_str().unwrap_or_default()) {
         "NexusDownloader" | "Nexus" => From::Nexus { domain: domain_of(&text("GameName")), mod_id: number("ModID"), file_id: number("FileID") },
-        "HttpDownloader" | "HTTPDownloader" | "Http" => From::Http(text("Url")),
+        "HttpDownloader" | "HTTPDownloader" | "Http" => on_cdn(&text("Url")).filter(|u| u.starts_with("https://authored-files")).map_or_else(|| From::Http(text("Url")), From::Cdn),
         "WabbajackCDNDownloader" | "WabbajackCDN" => From::Cdn(text("Url")),
         "GameFileSourceDownloader" | "GameFileSource" => From::Game(text("GameFile").replace('\\', "/")),
         _ => From::Hand([text("Url"), text("Prompt")].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("  ")),
@@ -187,7 +236,8 @@ const OVERWRITE: &str = "Overwrite";
 pub fn read(file: &Path) -> Result<List> {
     let mut zip = open(file)?;
     let raw: RawList = serde_json::from_reader(BufReader::new(zip.by_name("modlist").context(tr!("this is not a Wabbajack list", "isto não é uma lista do Wabbajack"))?))?;
-    let domain = domain_of(&raw.game_type);
+    let (domain, vr) = (domain_of(&raw.game_type), is_vr(&raw.game_type));
+    let made_for = raw.archives.iter().find_map(|a| a.state["GameVersion"].as_str()).map(String::from);
     let mut archives = HashMap::new();
     for a in &raw.archives {
         let hash = hash_of(&a.hash)?;
@@ -244,10 +294,9 @@ pub fn read(file: &Path) -> Result<List> {
         _ => Err(anyhow!("inline")),
     };
     // The one that Mod Organizer would open.
-    let chosen = ini.and_then(|m| inline(&mut zip, &m).ok()).and_then(|t| {
-        let v = t.lines().find_map(|l| l.trim().strip_prefix("selected_profile="))?.trim().to_string();
-        Some(v.strip_prefix("@ByteArray(").and_then(|v| v.strip_suffix(')')).unwrap_or(&v).to_string())
-    });
+    let ini = ini.and_then(|m| inline(&mut zip, &m).ok()).unwrap_or_default();
+    let chosen = ini.lines().find_map(|l| l.trim().strip_prefix("selected_profile=")).map(plain);
+    let own_game = own_game(&ini);
     let profile = chosen.and_then(|c| profiles.remove(&c)).or_else(|| profiles.into_values().find(|p| p.contains_key("modlist.txt"))).unwrap_or_default();
     let order = profile.get("modlist.txt").with_context(|| tr!("the list has no profile of Mod Organizer", "a lista não tem um perfil do Mod Organizer"))?;
     let text = inline(&mut zip, order)?;
@@ -262,6 +311,9 @@ pub fn read(file: &Path) -> Result<List> {
     let locate = |to: &[String]| -> Option<(usize, String)> {
         let (first, rest) = to.split_first()?;
         let find = |name: &str, rel: &[String]| Some((*place.get(&name.to_lowercase())?, rel.join("/")));
+        if !own_game.is_empty() && to.len() > own_game.len() && own_game.iter().zip(to).all(|(a, b)| *a == b.to_lowercase()) {
+            return find(GAME_FILES, &to[own_game.len()..]);
+        }
         match first.to_lowercase().as_str() {
             "mods" => match rest {
                 [_, f] if f.eq_ignore_ascii_case("meta.ini") => None,
@@ -323,7 +375,7 @@ pub fn read(file: &Path) -> Result<List> {
             found.clear();
         }
     }
-    Ok(List { file: file.to_path_buf(), name: raw.name, author: raw.author, version: raw.version, domain, archives, mods, items, profile, impossible })
+    Ok(List { file: file.to_path_buf(), name: raw.name, author: raw.author, version: raw.version, domain, vr, made_for, archives, mods, items, profile, impossible })
 }
 
 /// The owner of a file that is only there to make others.
@@ -350,18 +402,37 @@ impl List {
     }
 
     /// What the user should know before it starts.
-    pub fn describe(&self) -> String {
+    pub fn describe(&self, g: &Game) -> String {
         let (n, size) = self.missing();
         let mut t = tr!("{} mods, in a new profile. {n} files to download ({}).", "{} mods, num perfil novo. {n} arquivos para baixar ({}).", self.mod_count(), size_text(size));
         let hand = self.needed().iter().filter(|a| matches!(a.from, From::Hand(_)) && !is_kept(a)).count();
         if hand > 0 {
             t += &tr!(" You download {hand} of them with the browser: the app shows which.", " {hand} deles você baixa com o navegador: o app mostra quais.");
         }
+        if self.needed().iter().any(|a| matches!(a.from, From::Nexus { .. }) && !is_kept(a)) {
+            t += &tr!(" The ones of the Nexus come by themselves with a Premium account; with a free one, each is a click on the site.", " Os do Nexus vêm sozinhos com uma conta Premium; com uma gratuita, cada um é um clique no site.");
+        }
         t += "\n\n";
         t += &tr!("It needs about three times that much free space while it installs.", "Precisa de umas três vezes esse espaço livre enquanto instala.");
         let textures = self.items.iter().filter(|i| i.texture).count();
         if textures > 0 {
             t += &tr!(" {textures} textures stay in their original size, instead of the smaller one the list asks for.", " {textures} texturas ficam no tamanho original, em vez do menor que a lista pede.");
+        }
+        let mine = crate::extender::program(g).and_then(|p| crate::pe::Pe::open(&game_file(g, p)?)?.version()).map(|v| v.map(|n| n.to_string()).join("."));
+        if let (Some(theirs), Some(mine)) = (&self.made_for, mine)
+            && *theirs != mine
+        {
+            t += "\n\n";
+            t += &tr!("It was made for version {theirs} of the game, and yours is {mine}: the script extender and its plugins may not work.", "Ela foi feita para a versão {theirs} do jogo, e a sua é a {mine}: o script extender e os plugins dele podem não funcionar.");
+        }
+        let gone: Vec<String> = self.needed().iter().filter_map(|a| if let From::Game(rel) = &a.from { Some(rel.clone()) } else { None }).filter(|rel| game_file(g, rel).is_none()).collect();
+        if !gone.is_empty() {
+            t += "\n\n";
+            t += &tr!("It can't be installed yet: it is made from files that this game doesn't have ({}).", "Ainda não dá para instalar: ela é feita com arquivos que este jogo não tem ({}).", crate::load_order::few(&gone));
+            if gone.iter().any(|f| f.to_lowercase().starts_with("data/cc")) {
+                t += " ";
+                t += &tr!("The ones that start with \"cc\" are of the Creation Club, and most come with the Anniversary Edition. The game downloads them in its own menu.", "Os que começam com \"cc\" são do Creation Club, e a maioria vem com a Anniversary Edition. O jogo os baixa no menu dele.");
+            }
         }
         if !self.impossible.is_empty() {
             t += "\n\n";
@@ -499,8 +570,7 @@ fn cdn(url: &str, to: &Path, size: u64, step: &dyn Fn(u64)) -> Result<()> {
 pub fn fetch_list(url: &str, title: &str, size: u64, hash: &str, step: &dyn Fn(u64)) -> Result<PathBuf> {
     let plain: String = title.chars().map(|c| if c.is_alphanumeric() || " -_".contains(c) { c } else { '_' }).take(80).collect();
     let hash = hash_of(hash)?;
-    let on_cdn = url.starts_with("https://authored-files.wabbajack.org/") || url.contains(".b-cdn.net/");
-    let from = if on_cdn { From::Cdn(url.into()) } else { From::Http(url.into()) };
+    let from = on_cdn(url).map_or_else(|| From::Http(url.into()), From::Cdn);
     let list = Archive { hash, name: format!("{}-{hash:016x}.wabbajack", plain.trim()), size, from };
     fs::create_dir_all(store())?;
     match kept(&list) {
@@ -545,12 +615,19 @@ impl std::error::Error for ByHand {}
 fn gather(g: &Game, l: &List, step: &dyn Fn(String)) -> Result<HashMap<u64, PathBuf>> {
     fs::create_dir_all(store())?;
     let key = nexus::load_key();
-    let needed = l.needed();
+    let mut needed = l.needed();
+    // The game's own files first: without them, a hundred gigabytes would arrive for nothing.
+    needed.sort_by_key(|a| !matches!(a.from, From::Game(_)));
     let premium = needed.iter().any(|a| matches!(a.from, From::Nexus { .. }) && !is_kept(a)) && key.as_deref().is_some_and(|k| nexus::validate(k).is_ok_and(|(_, p)| p));
     let (mut out, mut hand, mut failed) = (HashMap::new(), Vec::new(), Vec::new());
+    let short = |failed: &[String]| anyhow!("{}", tr!("nothing was installed. These files are missing:\n{}", "nada foi instalado. Faltam estes arquivos:\n{}", failed.join("\n")));
     for (n, a) in needed.iter().enumerate() {
+        if !failed.is_empty() && !matches!(a.from, From::Game(_)) && n > 0 && matches!(needed[n - 1].from, From::Game(_)) {
+            return Err(short(&failed));
+        }
         let say = |done: u64| step(tr!("Downloading {} ({}/{}, {}%)…", "Baixando {} ({}/{}, {}%)…", a.name, n + 1, needed.len(), (done * 100).checked_div(a.size).unwrap_or(0).min(100)));
         if let From::Game(rel) = &a.from {
+            step(tr!("Checking {} ({}/{})…", "Conferindo {} ({}/{})…", rel, n + 1, needed.len()));
             match game_file(g, rel).filter(|p| hash_file(p).is_ok_and(|h| h == a.hash)) {
                 Some(p) => drop(out.insert(a.hash, p)),
                 None => failed.push(tr!("{rel}: the game's file isn't the one the list was made for (another version, language or edition)", "{rel}: o arquivo do jogo não é o que a lista espera (outra versão, idioma ou edição)")),
@@ -568,12 +645,18 @@ fn gather(g: &Game, l: &List, step: &dyn Fn(String)) -> Result<HashMap<u64, Path
             From::Nexus { domain, mod_id, file_id } if !premium => hand.push((a.name.clone(), format!("https://www.nexusmods.com/{domain}/mods/{mod_id}?tab=files&file_id={file_id}"))),
             _ => match download(a, key.as_deref(), &say) {
                 Ok(p) => drop(out.insert(a.hash, p)),
+                // Some sites only give files to browsers.
+                Err(e) if matches!(a.from, From::Http(_)) => {
+                    crate::log::line(&format!("{}: {e:#}", a.name));
+                    let From::Http(url) = &a.from else { continue };
+                    hand.push((a.name.clone(), url.clone()));
+                }
                 Err(e) => failed.push(format!("{}: {e:#}", a.name)),
             },
         }
     }
     if !failed.is_empty() {
-        bail!("{}", tr!("nothing was installed. These files are missing:\n{}", "nada foi instalado. Faltam estes arquivos:\n{}", failed.join("\n")));
+        return Err(short(&failed));
     }
     if !hand.is_empty() {
         return Err(ByHand(hand).into());
@@ -751,8 +834,9 @@ fn build(g: &Game, l: &List, archives: &HashMap<u64, PathBuf>, work: &Path, out:
 
 /// Can this list go in this game?
 pub fn check(g: &Game, l: &List) -> Result<()> {
-    if !g.matches_nexus(&l.domain) {
-        bail!("{}", tr!("this list is for another game ({})", "esta lista é de outro jogo ({})", l.domain));
+    if !g.matches_nexus(&l.domain) || l.vr != plugins::is_vr(g) {
+        let vr = if l.vr { ", VR" } else { "" };
+        bail!("{}", tr!("this list is for another game ({})", "esta lista é de outro jogo ({})", format!("{}{vr}", l.domain)));
     }
     if g.loader != Loader::Files {
         bail!("{}", tr!("lists of Wabbajack only work in games like Skyrim and Fallout", "listas do Wabbajack só funcionam em jogos como Skyrim e Fallout"));
@@ -830,6 +914,19 @@ mod tests {
             assert!(patched(b"hello world", &p[..cut]).is_err(), "{cut}");
         }
         assert!(patched(b"hi", &p).is_err());
+    }
+
+    #[test]
+    fn reads_the_settings_of_mod_organizer() {
+        assert_eq!(plain(r"@ByteArray(UNBOUND (\xc3\xb6nerilen))"), "UNBOUND (önerilen)");
+        assert_eq!(plain("Default"), "Default");
+        let at = |v: &str| own_game(&format!("[General]\ngameName=x\ngamePath={v}\n")).join("|");
+        assert_eq!(at(r"@ByteArray({--||MO2_PATH_MAGIC_DOUBLE_BACK||--}\\Skyrim Stock Game)"), "skyrim stock game");
+        assert_eq!(at(r"@ByteArray({--||MO2_PATH_MAGIC_DOUBLE_BACK||--}\\StockGame\\Skyrim Special Edition)"), "stockgame|skyrim special edition");
+        assert_eq!(at(r"@ByteArray(.\\Game Root)"), "game root");
+        assert_eq!(at(r"@ByteArray({--||GAME_PATH_MAGIC_DOUBLE_BACK||--})"), "");
+        assert_eq!(on_cdn("https://build.wabbajack.org/authored_files/direct_link/a_1").as_deref(), Some("https://authored-files.wabbajack.org/a_1"));
+        assert_eq!(on_cdn("https://github.com/a"), None);
     }
 
     #[test]

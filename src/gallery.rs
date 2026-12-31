@@ -18,6 +18,8 @@ pub struct Entry {
     pub version: String,
     /// The game's name on the Nexus.
     pub domain: String,
+    /// For the game in virtual reality.
+    pub vr: bool,
     pub adult: bool,
     /// "2026-10-11…": for the order.
     pub updated: String,
@@ -96,6 +98,7 @@ fn parse(text: &str) -> Result<Vec<Entry>> {
                 author: s(&m["author"]),
                 version: s(&m["version"]),
                 domain: wabbajack::domain_of(m["game"].as_str()?),
+                vr: m["game"].as_str().is_some_and(wabbajack::is_vr),
                 adult: on(&m["nsfw"]),
                 updated: s(&m["dateUpdated"]),
                 file: Some(s(&m["links"]["download"])).filter(|u| u.starts_with("https://") || cfg!(debug_assertions) && u.starts_with("http://127.0.0.1"))?,
@@ -110,7 +113,7 @@ fn parse(text: &str) -> Result<Vec<Entry>> {
 
 /// The lists for this game, the ones updated last first.
 pub fn lists(g: &Game, adult: bool) -> Result<Vec<Entry>> {
-    Ok(all()?.into_iter().filter(|e| g.matches_nexus(&e.domain) && (adult || !e.adult)).collect())
+    Ok(all()?.into_iter().filter(|e| g.matches_nexus(&e.domain) && e.vr == crate::plugins::is_vr(g) && (adult || !e.adult)).collect())
 }
 
 impl Entry {
