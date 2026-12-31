@@ -69,6 +69,12 @@ fn write_icon() {
     }
 }
 
+/// The icon of the notifications: by its path, for the same reason as in the entry below.
+pub fn notice_icon() -> String {
+    let icon = icon_path();
+    if icon.is_file() { icon.display().to_string() } else { "applications-games".into() }
+}
+
 /// The entry with the icon by its path. By its name, a panel that was open since before the app was installed
 /// doesn't find it: it reads the cache of the icon theme only once. An icon the user chose stays.
 fn with_icon(entry: &str, icon: &str) -> String {

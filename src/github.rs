@@ -106,12 +106,18 @@ fn is_archive(name: &str) -> bool {
     [".zip", ".7z", ".rar"].iter().any(|e| l.ends_with(e)) && crate::install::is_plain_name(name)
 }
 
+/// A mod that is a single file, as its author publishes it.
+fn is_loose(name: &str) -> bool {
+    let l = name.to_lowercase();
+    [".dll", ".tmod", ".geode"].iter().any(|e| l.ends_with(e)) && crate::install::is_plain_name(name)
+}
+
 fn read(v: &Value) -> Vec<Release> {
     let text = |v: &Value, k: &str| v[k].as_str().unwrap_or_default().to_string();
     let file = |a: &Value| {
         Some(File {
             id: a["id"].as_u64()?,
-            name: a["name"].as_str().filter(|n| is_archive(n))?.into(),
+            name: a["name"].as_str().filter(|n| is_archive(n) || is_loose(n))?.into(),
             size: a["size"].as_u64(),
             sha256: a["digest"].as_str().and_then(|d| d.strip_prefix("sha256:")).map(String::from),
             url: a["browser_download_url"].as_str()?.into(),
@@ -119,13 +125,18 @@ fn read(v: &Value) -> Vec<Release> {
     };
     let release = |r: &Value| {
         let tag = text(r, "tag_name");
+        let mut files: Vec<File> = r["assets"].as_array().into_iter().flatten().filter_map(file).collect();
+        // Next to an archive, a loose file is a part of it.
+        if files.iter().any(|f| is_archive(&f.name)) {
+            files.retain(|f| is_archive(&f.name));
+        }
         let number = tag.strip_prefix(['v', 'V']).filter(|t| t.starts_with(|c: char| c.is_ascii_digit()));
         Release {
             version: number.unwrap_or(&tag).to_string(),
             date: crate::browse::unix_time(&text(r, "published_at")),
             early: r["prerelease"].as_bool() == Some(true),
             notes: text(r, "body"),
-            files: r["assets"].as_array().into_iter().flatten().filter_map(file).collect(),
+            files,
         }
     };
     v.as_array().into_iter().flatten().filter(|r| r["draft"].as_bool() != Some(true)).map(release).filter(|r| !r.files.is_empty()).collect()
@@ -254,6 +265,9 @@ mod tests {
         assert_eq!(new(Some("0.9"), Some(77)).as_deref(), Some("2.0"));
         assert!(new(Some("2.0"), Some(77)).is_some(), "the file was put again");
         assert_eq!(kind("Mod-1.0.zip"), kind("Mod-2.0.zip"));
+        let loose = read(&serde_json::json!([release("v2", false, &[(1, "Mod.dll"), (2, "Mod.pdb")]), release("v1", false, &[(3, "Mod.zip"), (4, "Mod.dll")])]));
+        let names: Vec<Vec<&str>> = loose.iter().map(|r| r.files.iter().map(|f| f.name.as_str()).collect()).collect();
+        assert_eq!(names, [vec!["Mod.dll"], vec!["Mod.zip"]]);
         let whole: Vec<bool> = versions_in(7, &list, Some(3)).iter().map(|v| matches!(v.from, From::Nexus { whole: true, .. })).collect();
         assert_eq!(whole, [true, true, false, true]);
     }

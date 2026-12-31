@@ -16,6 +16,8 @@
 - Balatro: Lovely from Thunderstore came with a file that stopped all the mods. If you installed it with the app, install it again. Updating a mod of
   Balatro also left the patches of the version before.
 - Packages of Thunderstore whose author has a hyphen in the name, such as UnityExplorer's, can be installed.
+- Mods whose author publishes only a .dll on GitHub, such as Jotunn, can be installed.
+- Notifications show the app's own icon.
 
 ## 0.2.7
 

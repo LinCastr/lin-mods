@@ -899,7 +899,7 @@ fn set_progress(ui: &AppWindow, msg: impl Into<SharedString>) {
 /// website): at that moment the app is usually behind the browser.
 fn notify(summary: &str, body: &str, err: bool) {
     let mut n = notify_rust::Notification::new();
-    n.appname("linmods").summary(summary).body(body).icon("applications-games");
+    n.appname("linmods").summary(summary).body(body).icon(&desktop::notice_icon());
     if err {
         n.urgency(notify_rust::Urgency::Critical);
     }
