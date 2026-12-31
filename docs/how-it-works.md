@@ -133,7 +133,7 @@ keeps a record of every file it puts there, and this page says what that record 
 | `~/.config/linmods/` | Preferences, and the games you define. |
 | `~/.local/share/linmods/web/` | Cookies of the Nexus, when you use linmods' own window for its pages. Only your user can read them; **Sign out** in Settings deletes them. |
 | `~/.cache/linmods/` | Icons, lists and downloads. Can be deleted. |
-| System keyring | The Nexus API key. |
+| System keyring | The Nexus API key, or the session when you sign in with the browser. Without a keyring, a file in `~/.config/linmods/` that only your user can read. |
 | The game's Wine prefix | The loader's DLL override (**Fix**) and, in Skyrim, Fallout, Oblivion and Starfield, the plugin list. `user.reg` is backed up first. |
 | The prefix's `Reloaded-Mod-Loader-II/ReloadedII.json`, in AppData | Where Reloaded-II and its mods are. One that you had is kept, and comes back when the loader is turned off or removed. |
 | The prefix's `Program Files/dotnet` | Microsoft's .NET, for Reloaded-II. It stays when the loader is removed. |

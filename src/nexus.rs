@@ -77,16 +77,23 @@ impl NxmLink {
 
 // ---- API key ----------------------------------------------------------------
 
-fn key_file() -> PathBuf {
+/// What `load_key` gives after signing in with the browser: the token itself is asked for at each request.
+const SIGNED_IN: &str = "oauth";
+/// Where the session of the browser sign-in is kept, in the keyring or as a file.
+pub const SESSION: &str = "nexus-session";
+
+fn file(user: &str) -> PathBuf {
+    let name = if user == KEYRING_USER { "nexus-key" } else { user };
     std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
         .unwrap_or_else(|| crate::steam::home().join(".config"))
-        .join("linmods/nexus-key")
+        .join("linmods")
+        .join(name)
 }
 
-fn entry() -> Option<keyring::Entry> {
-    keyring::Entry::new(KEYRING_SERVICE, KEYRING_USER).ok()
+fn entry(user: &str) -> Option<keyring::Entry> {
+    keyring::Entry::new(KEYRING_SERVICE, user).ok()
 }
 
 /// The key saved under the app's old name moves to the new one.
@@ -99,25 +106,35 @@ pub fn adopt_old_key(old_service: &str) {
     }
 }
 
-/// Saved key: first the system keyring, then the fallback file.
+/// The session of the browser, or the saved key.
 pub fn load_key() -> Option<String> {
-    if let Some(k) = entry().and_then(|e| e.get_password().ok()) {
+    if crate::nexus_login::signed_in() { Some(SIGNED_IN.into()) } else { stored(KEYRING_USER) }
+}
+
+/// Something secret that was saved: first the system keyring, then the fallback file.
+pub fn stored(user: &str) -> Option<String> {
+    if let Some(k) = entry(user).and_then(|e| e.get_password().ok()) {
         return Some(k);
     }
-    fs::read_to_string(key_file()).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+    fs::read_to_string(file(user)).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+}
+
+pub fn save_key(key: &str) -> Result<String> {
+    let place = store(KEYRING_USER, key.trim())?;
+    forget(SESSION);
+    Ok(place)
 }
 
 /// Saves to the keyring (Secret Service: KWallet, GNOME Keyring...). Without a working
 /// keyring, falls back to a file only the user can read. Returns where it went.
-pub fn save_key(key: &str) -> Result<String> {
-    let key = key.trim();
-    if let Some(e) = entry()
-        && e.set_password(key).is_ok() && e.get_password().ok().as_deref() == Some(key) {
-        let _ = fs::remove_file(key_file());
+pub fn store(user: &str, secret: &str) -> Result<String> {
+    if let Some(e) = entry(user)
+        && e.set_password(secret).is_ok() && e.get_password().ok().as_deref() == Some(secret) {
+        let _ = fs::remove_file(file(user));
         return Ok(tr!("in the system keyring", "no chaveiro do sistema"));
     }
     use std::os::unix::fs::OpenOptionsExt;
-    let p = key_file();
+    let p = file(user);
     fs::create_dir_all(p.parent().unwrap())?;
     let mut f = fs::OpenOptions::new()
         .write(true)
@@ -128,33 +145,48 @@ pub fn save_key(key: &str) -> Result<String> {
     // `mode` only applies when the file is created; an older file keeps its permissions.
     use std::os::unix::fs::PermissionsExt;
     f.set_permissions(fs::Permissions::from_mode(0o600))?;
-    f.write_all(key.as_bytes())?;
+    f.write_all(secret.as_bytes())?;
     Ok(tr!("in {} (system keyring unavailable)", "em {} (chaveiro do sistema indisponível)", p.display()))
 }
 
+/// Forgets the key and the session.
 pub fn clear_key() {
-    if let Some(e) = entry() {
+    forget(KEYRING_USER);
+    forget(SESSION);
+}
+
+fn forget(user: &str) {
+    if let Some(e) = entry(user) {
         let _ = e.delete_credential();
     }
-    let _ = fs::remove_file(key_file());
+    let _ = fs::remove_file(file(user));
 }
 
 // ---- API --------------------------------------------------------------------
+
+/// Every request to the Nexus says which app it comes from, as its rules ask.
+pub fn named(r: ureq::Request) -> ureq::Request {
+    r.set("Application-Name", "linmods").set("Application-Version", env!("CARGO_PKG_VERSION"))
+}
+
+/// ... and the ones about the user's account, whose it is.
+fn signed(r: ureq::Request, key: &str) -> Result<ureq::Request> {
+    let r = named(r);
+    Ok(if key == SIGNED_IN { r.set("Authorization", &format!("Bearer {}", crate::nexus_login::token()?)) } else { r.set("apikey", key) })
+}
+
+fn rejected(key: &str) -> String {
+    if key == SIGNED_IN { crate::nexus_login::again() } else { tr!("the Nexus rejected the API key", "chave da API recusada pelo Nexus") }
+}
 
 pub fn get_json(path_and_query: &str, key: &str) -> Result<serde_json::Value> {
     get(&format!("{}{path_and_query}", api()), key)
 }
 
 fn get(url: &str, key: &str) -> Result<serde_json::Value> {
-    match crate::fetch::agent()
-        .get(url)
-        .set("apikey", key)
-        .set("Application-Name", "linmods")
-        .set("Application-Version", env!("CARGO_PKG_VERSION"))
-        .call()
-    {
+    match signed(crate::fetch::agent().get(url), key)?.call() {
         Ok(r) => Ok(r.into_json()?),
-        Err(ureq::Error::Status(401, _)) => bail!("{}", tr!("the Nexus rejected the API key", "chave da API recusada pelo Nexus")),
+        Err(ureq::Error::Status(401, _)) => bail!("{}", rejected(key)),
         Err(ureq::Error::Status(403, _)) => {
             bail!("{}", tr!("the Nexus refused the download (the website link only lasts a few minutes; click it again)", "o Nexus negou o download (o link do site vale poucos minutos; clique de novo)"))
         }
@@ -176,10 +208,10 @@ pub fn v3(path: &str, key: &str, body: &serde_json::Value) -> Result<serde_json:
 }
 
 fn request(method: &str, url: &str, key: &str, body: &serde_json::Value) -> Result<serde_json::Value> {
-    let r = crate::fetch::agent().request(method, url).set("apikey", key).set("Application-Name", "linmods").set("Application-Version", env!("CARGO_PKG_VERSION")).send_json(body);
+    let r = signed(crate::fetch::agent().request(method, url), key)?.send_json(body);
     match r {
         Ok(r) => Ok(r.into_json().unwrap_or_default()),
-        Err(ureq::Error::Status(401, _)) => bail!("{}", tr!("the Nexus rejected the API key", "chave da API recusada pelo Nexus")),
+        Err(ureq::Error::Status(401, _)) => bail!("{}", rejected(key)),
         Err(ureq::Error::Status(n, r)) => {
             let v: serde_json::Value = r.into_json().unwrap_or_default();
             bail!("Nexus ({n}): {}", v["message"].as_str().or(v["detail"].as_str()).unwrap_or("?"))
@@ -209,6 +241,9 @@ pub fn redact(msg: &str) -> String {
 
 /// Validates the key: returns the user name and whether it is premium.
 pub fn validate(key: &str) -> Result<(String, bool)> {
+    if key == SIGNED_IN {
+        return crate::nexus_login::account();
+    }
     let v = get_json("/users/validate.json", key)?;
     let name = v["name"].as_str().unwrap_or("?").to_string();
     let premium = v["is_premium"].as_bool().unwrap_or(false);
@@ -218,7 +253,7 @@ pub fn validate(key: &str) -> Result<(String, bool)> {
 /// One of the site's own queries, which need no key.
 pub fn ask(query: &str, variables: serde_json::Value) -> Result<serde_json::Value> {
     let body = serde_json::json!({"query": query, "variables": variables});
-    let r = crate::loaders::agent().post(&graphql()).timeout(std::time::Duration::from_secs(30)).send_json(body);
+    let r = named(crate::loaders::agent().post(&graphql())).timeout(std::time::Duration::from_secs(30)).send_json(body);
     let mut v: serde_json::Value = r.map_err(|e| anyhow!("{e}")).context(tr!("couldn't reach the Nexus", "falha ao falar com o Nexus"))?.into_json()?;
     if let Some(e) = v["errors"][0]["message"].as_str() {
         bail!("Nexus: {e}");

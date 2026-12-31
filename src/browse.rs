@@ -144,8 +144,7 @@ pub fn nexus_search(domain: &str, query: &str, f: &Filter, adult: bool) -> Resul
         "query": format!("query($filter: ModsFilter, $post: ModsFilter, $facets: ModsFacet, $sort: [ModsSort!], $count: Int) {{ mods(filter: $filter, postFilter: $post, facets: $facets, sort: $sort, count: $count) {{ facetsData nodes {{ {FIELDS} {} }} }} }}", crate::deps::REQUIREMENTS),
         "variables": nexus_query(domain, query, f, adult, crate::records::now()),
     });
-    let v: serde_json::Value = agent()
-        .post(&crate::nexus::graphql())
+    let v: serde_json::Value = crate::nexus::named(agent().post(&crate::nexus::graphql()))
         .send_json(body)
         .map_err(|e| anyhow!(e.to_string()))
         .context(tr!("couldn't reach the Nexus", "falha ao falar com o Nexus"))?

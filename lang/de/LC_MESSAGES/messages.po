@@ -444,6 +444,24 @@ msgstr "Nimm auf der Seite an, die sich in deinem Browser geöffnet hat."
 msgid "Not signed in: {e:#}"
 msgstr "Nicht angemeldet: {e:#}"
 
+msgid "the Nexus asks you to sign in again, in the Settings"
+msgstr "Nexus bittet dich, dich in den Einstellungen neu anzumelden"
+
+msgid "You can close this page and go back to linmods."
+msgstr "Du kannst diese Seite schließen und zu linmods zurückgehen."
+
+msgid "linmods wasn't signed in. You can close this page."
+msgstr "linmods wurde nicht angemeldet. Du kannst diese Seite schließen."
+
+msgid "Not signed in. Without it the website button can't download."
+msgstr "Nicht angemeldet. Ohne das kann der Knopf der Website nicht herunterladen."
+
+msgid "{}. Kept {place}."
+msgstr "{}. Aufbewahrt {place}."
+
+msgid "Signed out."
+msgstr "Abgemeldet."
+
 msgid "Key deleted."
 msgstr "Schlüssel gelöscht."
 
@@ -1277,9 +1295,6 @@ msgstr "Limit der Anfragen an Nexus erreicht; versuche es später erneut"
 
 msgid "the Nexus returned no download link"
 msgstr "Nexus gab keinen Download-Link zurück"
-
-msgid "the Nexus closed the connection"
-msgstr "Nexus hat die Verbindung geschlossen"
 
 msgid "nobody accepted on the site; try again"
 msgstr "niemand hat auf der Website angenommen; versuche es erneut"

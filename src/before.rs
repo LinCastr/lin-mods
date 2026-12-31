@@ -31,7 +31,7 @@ impl Found {
 /// Somebody is waiting for the download to start: no answer in this time is no answer.
 fn ask(query: String) -> Result<serde_json::Value> {
     let agent = ureq::AgentBuilder::new().user_agent(concat!("linmods/", env!("CARGO_PKG_VERSION"))).timeout(Duration::from_secs(10)).build();
-    let v: serde_json::Value = agent.post(&crate::nexus::graphql()).send_json(serde_json::json!({"query": query})).map_err(|e| anyhow!(e.to_string())).context("Nexus")?.into_json()?;
+    let v: serde_json::Value = crate::nexus::named(agent.post(&crate::nexus::graphql())).send_json(serde_json::json!({"query": query})).map_err(|e| anyhow!(e.to_string())).context("Nexus")?.into_json()?;
     match v["errors"][0]["message"].as_str() {
         Some(e) => Err(anyhow!("Nexus: {e}")),
         None => Ok(v),

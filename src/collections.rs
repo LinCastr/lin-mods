@@ -74,7 +74,7 @@ pub fn latest(domain: &str, slug: &str) -> Result<u64> {
 }
 
 fn ask(body: Value) -> Result<Value> {
-    let r = crate::loaders::agent().post(&crate::nexus::graphql()).timeout(std::time::Duration::from_secs(60)).send_json(body);
+    let r = crate::nexus::named(crate::loaders::agent().post(&crate::nexus::graphql())).timeout(std::time::Duration::from_secs(60)).send_json(body);
     let r = r.map_err(|e| anyhow::anyhow!(e.to_string())).context(tr!("couldn't reach the Nexus", "falha ao falar com o Nexus"))?;
     Ok(r.into_json()?)
 }

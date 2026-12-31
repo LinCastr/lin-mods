@@ -444,6 +444,24 @@ msgstr "Acceptez sur la page qui s'est ouverte dans votre navigateur."
 msgid "Not signed in: {e:#}"
 msgstr "Non connecté : {e:#}"
 
+msgid "the Nexus asks you to sign in again, in the Settings"
+msgstr "Nexus vous demande de vous reconnecter, dans les Paramètres"
+
+msgid "You can close this page and go back to linmods."
+msgstr "Vous pouvez fermer cette page et revenir à linmods."
+
+msgid "linmods wasn't signed in. You can close this page."
+msgstr "linmods n'a pas été connecté. Vous pouvez fermer cette page."
+
+msgid "Not signed in. Without it the website button can't download."
+msgstr "Non connecté. Sans cela, le bouton du site ne peut pas télécharger."
+
+msgid "{}. Kept {place}."
+msgstr "{}. Conservé {place}."
+
+msgid "Signed out."
+msgstr "Déconnecté."
+
 msgid "Key deleted."
 msgstr "Clé supprimée."
 
@@ -1277,9 +1295,6 @@ msgstr "limite de demandes de Nexus atteinte ; réessayez plus tard"
 
 msgid "the Nexus returned no download link"
 msgstr "Nexus n'a donné aucun lien de téléchargement"
-
-msgid "the Nexus closed the connection"
-msgstr "Nexus a fermé la connexion"
 
 msgid "nobody accepted on the site; try again"
 msgstr "personne n'a accepté sur le site ; réessayez"

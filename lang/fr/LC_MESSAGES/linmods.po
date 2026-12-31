@@ -339,8 +339,11 @@ msgstr "En attente…"
 msgid "Sign in with the browser"
 msgstr "Se connecter avec le navigateur"
 
-msgid "Or paste an API key"
-msgstr "Ou collez une clé API"
+msgid "Your account of the Nexus"
+msgstr "Votre compte Nexus"
+
+msgid "Sign out"
+msgstr "Se déconnecter"
 
 msgid "Downloads"
 msgstr "Téléchargements"
@@ -609,8 +612,8 @@ msgstr "Votre clé Nexus"
 msgid "Ready"
 msgstr "Prêt"
 
-msgid "Most mods are on Nexus Mods, and the site only gives files to an app that has a key of yours. It is free, takes a minute, and you do it once."
-msgstr "La plupart des mods sont sur Nexus Mods, et le site ne donne les fichiers qu'à une application qui a une clé à vous. C'est gratuit, ça prend une minute, et vous ne le faites qu'une fois."
+msgid "Most mods are on Nexus Mods, and the site only gives files to an app that you connect to your account. It is free, takes a minute, and you do it once."
+msgstr "La plupart des mods sont sur Nexus Mods, et le site ne donne les fichiers qu'à une application que vous reliez à votre compte. C'est gratuit, ça prend une minute, et vous ne le faites qu'une fois."
 
 msgid "Thunderstore and GameBanana work without it."
 msgstr "Thunderstore et GameBanana fonctionnent sans elle."

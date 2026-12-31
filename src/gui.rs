@@ -1218,9 +1218,11 @@ fn refresh_nexus_status(ui: &AppWindow) {
     let weak = ui.as_weak();
     std::thread::spawn(move || {
         let (txt, ok, premium) = match nexus::load_key() {
+            None if crate::nexus_login::available() => (tr!("Not signed in. Without it the website button can't download.", "Você não entrou. Sem isso o botão do site não consegue baixar."), false, false),
             None => (tr!("No key saved. Without it the website button can't download.", "Nenhuma chave salva. Sem ela o botão do site não consegue baixar."), false, false),
             Some(k) => match nexus::validate(&k) {
                 Ok((name, premium)) => (connected(&name, premium), true, premium),
+                Err(e) if crate::nexus_login::available() => (tr!("Not signed in: {e:#}", "Não conectado: {e:#}"), false, false),
                 Err(e) => (tr!("A key is saved, but it didn't work: {e:#}", "Há uma chave salva, mas não funcionou: {e:#}"), false, false),
             },
         };
@@ -1260,6 +1262,20 @@ fn use_key(weak: &slint::Weak<AppWindow>, key: &str) {
         },
         Err(e) => (tr!("Key not accepted: {e:#}", "Chave não aceita: {e:#}"), false),
     };
+    tell_account(weak, txt, ok);
+}
+
+/// Signs in with the browser, and says how it went. Off the UI thread.
+fn sign_in(weak: &slint::Weak<AppWindow>) {
+    let done = crate::nexus_login::run(open).and_then(|place| Ok((crate::nexus_login::account()?, place)));
+    let (txt, ok) = match done {
+        Ok(((name, premium), place)) => (tr!("{}. Kept {place}.", "{}. Guardado {place}.", connected(&name, premium)), true),
+        Err(e) => (tr!("Not signed in: {e:#}", "Não conectado: {e:#}"), false),
+    };
+    tell_account(weak, txt, ok);
+}
+
+fn tell_account(weak: &slint::Weak<AppWindow>, txt: String, ok: bool) {
     let _ = weak.upgrade_in_event_loop(move |ui| {
         ui.set_key_busy(false);
         ui.set_nexus_status(txt.into());
@@ -2031,15 +2047,7 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
             ui.set_key_busy(true);
             ui.set_nexus_status(tr!("Accept in the page that opened in your browser.", "Aceite na página que abriu no navegador.").into());
             let weak = weak.clone();
-            std::thread::spawn(move || match crate::nexus_login::run(open) {
-                Ok(key) => use_key(&weak, &key),
-                Err(e) => {
-                    let _ = weak.upgrade_in_event_loop(move |ui| {
-                        ui.set_key_busy(false);
-                        ui.set_nexus_status(tr!("Not signed in: {e:#}", "Não conectado: {e:#}").into());
-                    });
-                }
-            });
+            std::thread::spawn(move || sign_in(&weak));
         });
     }
     {
@@ -2050,7 +2058,8 @@ pub fn run(initial_nxm: Option<String>) -> anyhow::Result<()> {
                 ui.set_nexus_ok(false);
                 ui.set_nexus_premium(false);
                 ui.invoke_nexus_account_changed();
-                ui.set_nexus_status(tr!("Key deleted.", "Chave apagada.").into());
+                let gone = if crate::nexus_login::available() { tr!("Signed out.", "Você saiu.") } else { tr!("Key deleted.", "Chave apagada.") };
+                ui.set_nexus_status(gone.into());
             }
         });
     }

@@ -3310,6 +3310,66 @@ fn online(h: &Home, at: Vec<(String, Vec<u8>)>, args: &[&str]) -> (bool, String)
     (out.status.success(), text)
 }
 
+/// Signed in with the browser: the token goes in each request, a new one when it ended, and the old key stays out.
+#[test]
+fn the_session_of_the_nexus_renews_itself() {
+    let h = Home::new("session");
+    h.game(489830, "Skyrim Special Edition", &["SkyrimSE.exe", "Data/Skyrim.esm"]);
+    let z = h.zip("Sky-5-1-0-1600000000.zip", &[("textures/a.dds", "x")]);
+    h.ok(&["install", "skyrim", z.to_str().unwrap()]);
+    let at = h.0.join(".local/share/linmods/489830.json");
+    let mut v = h.records(489830);
+    v["mods"][0]["nexus"] = serde_json::json!({"domain": "skyrimspecialedition", "mod_id": 5, "file_id": 50, "version": "1.0"});
+    fs::write(at, v.to_string()).unwrap();
+    let kept = h.0.join(".config/linmods/nexus-session");
+    fs::create_dir_all(kept.parent().unwrap()).unwrap();
+    fs::write(h.0.join(".config/linmods/nexus-key"), "old-key").unwrap();
+    let endorse = |token: (u16, &str)| {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let (log, (n, body)) = (seen.clone(), (token.0, token.1.to_string()));
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                use std::io::Read;
+                let (mut s, mut got, mut b) = (s.unwrap(), String::new(), [0u8; 4096]);
+                // The body of these comes right after the head.
+                while !got.split_once("\r\n\r\n").is_some_and(|(head, body)| {
+                    head.to_lowercase().lines().find_map(|l| l.strip_prefix("content-length: ").map(|n| body.len() >= n.parse().unwrap())).unwrap_or(!body.is_empty())
+                }) {
+                    let n = s.read(&mut b).unwrap();
+                    if n == 0 {
+                        break;
+                    }
+                    got += &String::from_utf8_lossy(&b[..n]);
+                }
+                let (n, body) = if got.starts_with("POST /token ") { (n, body.as_str()) } else { (200, "{}") };
+                log.lock().unwrap().push(got);
+                let _ = write!(s, "HTTP/1.1 {n} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+            }
+        });
+        let mut c = h.command(&["endorse", "skyrim", "Sky", "on"]);
+        let out = c.env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent").env("LINMODS_NEXUS_API", &base).env("LINMODS_NEXUS_OAUTH", format!("{base} id")).output().unwrap();
+        let seen = seen.lock().unwrap().clone();
+        (out.status.success(), String::from_utf8_lossy(&out.stderr).to_string(), seen)
+    };
+    let session = |expires: u64| fs::write(&kept, format!(r#"{{"access":"first","refresh":"r1","expires":{expires}}}"#)).unwrap();
+    session(99_999_999_999);
+    let (ok, text, seen) = endorse((500, "{}"));
+    assert!(ok && seen.len() == 1 && seen[0].contains("Authorization: Bearer first\r\n") && !seen[0].contains("old-key") && !seen[0].to_lowercase().contains("apikey"), "{text} {seen:?}");
+    session(5);
+    let (ok, text, seen) = endorse((200, r#"{"access_token":"second","refresh_token":"r2","expires_in":3600}"#));
+    assert!(ok && seen.len() == 2 && seen[0].contains("refresh_token=r1") && seen[1].contains("Authorization: Bearer second\r\n"), "{text} {seen:?}");
+    let now = read(kept.clone());
+    assert!(now.contains("second") && now.contains("r2") && !now.contains("first"));
+    use std::os::unix::fs::PermissionsExt;
+    assert_eq!(fs::metadata(&kept).unwrap().permissions().mode() & 0o777, 0o600);
+    // The person took the app out of the account on the site.
+    session(5);
+    let (ok, text, seen) = endorse((400, r#"{"error":"invalid_grant"}"#));
+    assert!(!ok && seen.len() == 1 && text.contains("sign in again") && !text.contains("r1"), "{text}");
+}
+
 #[test]
 fn endorses_and_tracks_only_mods_of_the_nexus() {
     let h = Home::new("endorse");

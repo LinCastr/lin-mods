@@ -1464,13 +1464,13 @@ component Setup inherits VerticalLayout {
         font-size: 12px;
     }
     Text {
-        text: root.step == 0 ? @tr("Welcome to linmods") : root.step == 1 ? @tr("Your key of the Nexus") : @tr("Ready");
+        text: root.step == 0 ? @tr("Welcome to linmods") : root.step == 1 ? (root.can-sign-in ? @tr("Your account of the Nexus") : @tr("Your key of the Nexus")) : @tr("Ready");
         color: Theme.text;
         font-size: 19px;
         font-weight: 700;
     }
     if root.step == 0: Text {
-        text: @tr("Most mods are on Nexus Mods, and the site only gives files to an app that has a key of yours. It is free, takes a minute, and you do it once.");
+        text: @tr("Most mods are on Nexus Mods, and the site only gives files to an app that you connect to your account. It is free, takes a minute, and you do it once.");
         color: Theme.dim;
         font-size: 13px;
         wrap: word-wrap;
@@ -1487,15 +1487,16 @@ component Setup inherits VerticalLayout {
         Button {
             over: true;
             text: root.busy ? @tr("Waiting…") : @tr("Sign in with the browser");
+            primary: true;
             enabled: !root.busy;
             clicked => { root.sign-in(); }
         }
     }
-    if root.step == 1: Step {
+    if root.step == 1 && !root.can-sign-in: Step {
         number: "1";
         text: @tr("Open the page and sign in to the Nexus, or create an account.");
     }
-    if root.step == 1: HorizontalLayout {
+    if root.step == 1 && !root.can-sign-in: HorizontalLayout {
         alignment: start;
         padding-left: 22px;
         Button {
@@ -1504,15 +1505,15 @@ component Setup inherits VerticalLayout {
             clicked => { root.open-page(); }
         }
     }
-    if root.step == 1: Step {
+    if root.step == 1 && !root.can-sign-in: Step {
         number: "2";
         text: @tr("At the bottom of the page, under \"Personal API Key\", ask for a key and copy it.");
     }
-    if root.step == 1: Step {
+    if root.step == 1 && !root.can-sign-in: Step {
         number: "3";
         text: @tr("Paste it here:");
     }
-    if root.step == 1: HorizontalLayout {
+    if root.step == 1 && !root.can-sign-in: HorizontalLayout {
         padding-left: 22px;
         spacing: 8px;
         Rectangle {
@@ -1681,11 +1682,11 @@ component SettingsPage inherits VerticalLayout {
             clicked => { root.sign-in(); }
         }
     }
-    Text {
-        text: root.can-sign-in && !root.nexus-ok ? @tr("Or paste an API key") : @tr("API key");
+    if !root.can-sign-in: Text {
+        text: @tr("API key");
         color: Theme.text;
     }
-    HorizontalLayout {
+    if !root.can-sign-in: HorizontalLayout {
         spacing: 8px;
         alignment: start;
         Rectangle {
@@ -1723,7 +1724,7 @@ component SettingsPage inherits VerticalLayout {
         }
         Button {
             text: root.key-busy ? @tr("Checking…") : @tr("Save");
-            primary: !root.can-sign-in;
+            primary: true;
             clicked => {
                 if key.text != "" && !root.key-busy {
                     root.save-key(key.text);
@@ -1742,7 +1743,11 @@ component SettingsPage inherits VerticalLayout {
         font-size: 12px;
         wrap: word-wrap;
     }
-    if !root.nexus-ok: LinkText {
+    if root.can-sign-in && root.nexus-ok: LinkText {
+        text: @tr("Sign out");
+        clicked => { root.clear-key(); }
+    }
+    if !root.can-sign-in && !root.nexus-ok: LinkText {
         text: @tr("Get your key at nexusmods.com (Settings → API Keys, at the bottom of the page)");
         clicked => { root.open-key-page(); }
     }
