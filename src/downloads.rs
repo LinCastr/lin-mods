@@ -349,7 +349,7 @@ fn download(id: u64, changed: &dyn Fn()) -> Result<Downloaded> {
         let want = Expected { size: d.size, md5: d.md5, sha256: d.sha256, ..Default::default() };
         return bring(id, Found { name: d.mod_name, path, source, want, url: &|| Ok(d.url.clone()) }, changed);
     }
-    let key = nexus::load_key().ok_or_else(|| anyhow!("{}", tr!("the Nexus API key is missing: see Settings", "falta a chave da API do Nexus: veja em Configurações")))?;
+    let key = nexus::load_key().ok_or_else(|| anyhow!(nexus::missing()))?;
     let s = &item.source;
     let link = with(|l| l.links.get(&id).cloned()).filter(|l| !l.expired());
     let link = link.unwrap_or(NxmLink { domain: s.domain.clone(), mod_id: s.mod_id, file_id: s.file_id, key: None, expires: None });

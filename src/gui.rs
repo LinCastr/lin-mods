@@ -1234,20 +1234,26 @@ fn refresh_nexus_status(ui: &AppWindow) {
     });
 }
 
-/// The first time the app opens: helps with the key of the Nexus. Only once, and not when there is one.
+/// The first time the app opens: helps with the account of the Nexus. Only once, and not when there is one. Also
+/// when a key of before stopped being used, for the user to sign in.
 fn welcome(ui: &AppWindow) {
-    if config::load().welcomed || std::env::var_os("LINMODS_SNAPSHOT").is_some() {
+    if std::env::var_os("LINMODS_SNAPSHOT").is_some() {
         return;
     }
+    let first = !config::load().welcomed;
     let weak = ui.as_weak();
     std::thread::spawn(move || {
-        let has_key = nexus::load_key().is_some();
+        let dropped = nexus::drop_old_key();
+        if !first && !dropped {
+            return;
+        }
+        let connected = nexus::load_key().is_some();
         let _ = weak.upgrade_in_event_loop(move |ui| {
             let mut c = config::load();
             c.welcomed = true;
             config::save(&c);
-            if !has_key {
-                ui.invoke_show_setup(0);
+            if !connected {
+                ui.invoke_show_setup(if dropped { 1 } else { 0 });
             }
         });
     });

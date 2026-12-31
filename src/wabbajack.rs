@@ -515,7 +515,7 @@ fn download(a: &Archive, key: Option<&str>, step: &dyn Fn(u64)) -> Result<PathBu
     match &a.from {
         From::Nexus { domain, mod_id, file_id } => {
             let link = nexus::NxmLink { domain: domain.clone(), mod_id: *mod_id, file_id: *file_id, key: None, expires: None };
-            let key = key.with_context(|| tr!("the Nexus API key is missing: see Settings", "falta a chave da API do Nexus: veja em Configurações"))?;
+            let key = key.with_context(crate::nexus::missing)?;
             fetch::file(&nexus::address(&link, key)?, &at, &want, &|| true, &mut |n, _| step(n))?;
         }
         From::Http(url) if url.starts_with("https://") || url.starts_with("http://") => fetch::file(url, &at, &want, &|| true, &mut |n, _| step(n))?,

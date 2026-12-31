@@ -18,8 +18,8 @@ use std::time::{Duration, Instant};
 const SERVER: &str = "https://users.nexusmods.com/oauth";
 /// How long the user has to accept on the site.
 const PATIENCE: Duration = Duration::from_secs(300);
-/// The name and the kind of account come inside the token.
-const SCOPE: &str = "openid profile";
+/// Where the browser goes back to, at any port of this computer. It is the address that the Nexus registers.
+const BACK: &str = "/callback";
 
 /// What stays on the computer after signing in. Never log it.
 #[derive(Serialize, Deserialize, Clone, PartialEq)]
@@ -112,12 +112,13 @@ fn sign_in(app: &App, open: impl FnOnce(&str)) -> Result<Session> {
     let (verifier, state) = (random()?, random()?);
     let door = TcpListener::bind("127.0.0.1:0")?;
     door.set_nonblocking(true)?;
-    let back = format!("http://127.0.0.1:{}", door.local_addr()?.port());
+    let back = format!("http://127.0.0.1:{}{BACK}", door.local_addr()?.port());
     let page = ureq::get(&format!("{}/authorize", app.server)).query_pairs([
         ("response_type", "code"),
         ("client_id", &app.id),
         ("redirect_uri", &back),
-        ("scope", SCOPE),
+        // None: the name and the kind of account come inside the token anyway.
+        ("scope", ""),
         ("state", &state),
         ("code_challenge_method", "S256"),
         ("code_challenge", &BASE64.encode(Sha256::digest(&verifier))),
@@ -161,7 +162,7 @@ fn asked(s: &mut TcpStream) -> Option<String> {
 
 /// The code, or what the site says went wrong. `None`: not an answer to this sign-in.
 fn answer(path: &str, state: &str) -> Option<std::result::Result<String, String>> {
-    let url = ureq::get(&format!("http://127.0.0.1{path}")).request_url().ok()?;
+    let url = ureq::get(&format!("http://127.0.0.1{path}")).request_url().ok().filter(|u| u.path() == BACK)?;
     let pairs = url.query_pairs();
     let get = |k: &str| pairs.iter().find(|(n, _)| *n == k).map(|(_, v)| v.to_string());
     if get("state")? != state {
@@ -182,7 +183,8 @@ fn ask(app: &App, form: &[(&str, &str)], refresh: &str) -> Result<Session> {
         Err(ureq::Error::Status(n, r)) => {
             let v: serde_json::Value = r.into_json().unwrap_or_default();
             match v["error"].as_str() {
-                Some("invalid_grant") => bail!("{}", again()),
+                // Refused when renewing: the user took the app out of the account.
+                _ if !refresh.is_empty() && (400..429).contains(&n) => bail!("{}", again()),
                 e => bail!("Nexus ({n}): {}", e.unwrap_or("?")),
             }
         }
@@ -229,7 +231,7 @@ mod tests {
 
     /// What a browser gets from the app's own address.
     fn knock(back: &str, path: &str) -> String {
-        let mut s = TcpStream::connect(back.strip_prefix("http://").unwrap()).unwrap();
+        let mut s = TcpStream::connect(back.strip_prefix("http://").unwrap().split('/').next().unwrap()).unwrap();
         write!(s, "GET {path} HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
         let mut text = String::new();
         let _ = s.read_to_string(&mut text);
@@ -245,8 +247,8 @@ mod tests {
             let q = pairs(page.split_once("/authorize?").unwrap().1);
             let back = q["redirect_uri"].clone();
             assert!(knock(&back, "/favicon.ico").starts_with("HTTP/1.1 404"));
-            assert!(knock(&back, "/?code=evil&state=other").starts_with("HTTP/1.1 404"), "another program's");
-            assert!(knock(&back, &format!("/?code=c%2B1&state={}", q["state"])).starts_with("HTTP/1.1 200"));
+            assert!(knock(&back, "/callback?code=evil&state=other").starts_with("HTTP/1.1 404"), "another program's");
+            assert!(knock(&back, &format!("/callback?code=c%2B1&state={}", q["state"])).starts_with("HTTP/1.1 200"));
             q
         });
         let s = sign_in(&app, |u| tx.send(u.to_string()).unwrap()).unwrap();
@@ -265,7 +267,7 @@ mod tests {
         let (tx, rx) = std::sync::mpsc::channel::<String>();
         let t = std::thread::spawn(move || {
             let q = pairs(rx.recv().unwrap().split_once('?').unwrap().1);
-            knock(&q["redirect_uri"], &format!("/?error=access_denied&state={}", q["state"]))
+            knock(&q["redirect_uri"], &format!("/callback?error=access_denied&state={}", q["state"]))
         });
         let e = sign_in(&app, |u| tx.send(u.to_string()).unwrap()).err().unwrap();
         assert_eq!(e.to_string(), "Nexus: access_denied");

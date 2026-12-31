@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Signing in to the Nexus with the browser follows the site's guide. Once it is on, a key saved before is deleted, and the app asks
+  you to sign in.
+
 ## 0.2.7
 
 - The mods of Thunderstore for Lethal Company show up again: its list passed the limit that the app had. The lists are now read

@@ -114,8 +114,8 @@ msgstr "la ruta del programa tiene caracteres que no caben en un acceso directo:
 msgid "xdg-mime failed (is the xdg-utils package installed?)"
 msgstr "xdg-mime falló (¿está instalado el paquete xdg-utils?)"
 
-msgid "the Nexus API key is missing: see Settings"
-msgstr "falta la clave de la API de Nexus: mira en Ajustes"
+msgid "connect your Nexus account in the Settings first"
+msgstr "conecta antes tu cuenta de Nexus en los Ajustes"
 
 msgid "the app can't write in {}"
 msgstr "la app no puede escribir en {}"
@@ -2684,9 +2684,6 @@ msgstr "la aplicación no sabe dónde guarda este juego las partidas; ábrelo un
 
 msgid "File, with your saves"
 msgstr "Archivo, con tus partidas"
-
-msgid "save your Nexus API key in the Settings first"
-msgstr "guarda antes tu clave de la API de Nexus en los Ajustes"
 
 msgid "the Nexus only takes endorsements from who downloaded the mod there with this account"
 msgstr "Nexus solo acepta el aval de quien descargó el mod allí con esta cuenta"

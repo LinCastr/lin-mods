@@ -42,7 +42,7 @@ pub fn forget() {
 }
 
 fn key() -> Result<String> {
-    nexus::load_key().with_context(|| tr!("save your Nexus API key in the Settings first", "salve antes a sua chave da API do Nexus nas Configurações"))
+    nexus::load_key().with_context(nexus::missing)
 }
 
 fn pages(v: &serde_json::Value, want: impl Fn(&serde_json::Value) -> bool) -> Pages {

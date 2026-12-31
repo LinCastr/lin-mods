@@ -1068,7 +1068,7 @@ fn run(args: &[String]) -> Result<()> {
                 }
                 return Ok(());
             }
-            let key = nexus::load_key().context(tr!("the Nexus API key is missing: see Settings", "falta a chave da API do Nexus: veja em Configurações"))?;
+            let key = nexus::load_key().with_context(nexus::missing)?;
             let m = curated::fetch(&g, &c, &slug, &key)?;
             println!("{}", m.describe());
             let mut missing = missing;

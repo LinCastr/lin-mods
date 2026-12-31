@@ -106,9 +106,23 @@ pub fn adopt_old_key(old_service: &str) {
     }
 }
 
-/// The session of the browser, or the saved key.
+/// The session of the browser. Only a build without a client ID takes the user's own key instead: the
+/// rules of the Nexus don't accept those in an application for everybody.
 pub fn load_key() -> Option<String> {
-    if crate::nexus_login::signed_in() { Some(SIGNED_IN.into()) } else { stored(KEYRING_USER) }
+    if crate::nexus_login::available() { crate::nexus_login::signed_in().then(|| SIGNED_IN.into()) } else { stored(KEYRING_USER) }
+}
+
+/// Deletes the key saved by an older version, when this one signs in with the browser. Was there one?
+pub fn drop_old_key() -> bool {
+    let old = crate::nexus_login::available() && stored(KEYRING_USER).is_some();
+    if old {
+        forget(KEYRING_USER);
+    }
+    old
+}
+
+pub fn missing() -> String {
+    tr!("connect your Nexus account in the Settings first", "conecte antes a sua conta do Nexus nas Configurações")
 }
 
 /// Something secret that was saved: first the system keyring, then the fallback file.

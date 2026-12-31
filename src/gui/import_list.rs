@@ -396,7 +396,7 @@ pub fn collection(ui: &AppWindow, state: &mut State, link: Link) {
     std::thread::spawn(move || {
         let read = || -> anyhow::Result<Ready> {
             let c = collections::fetch(&link)?;
-            let key = nexus::load_key().ok_or_else(|| anyhow::anyhow!("{}", tr!("the Nexus API key is missing: see Settings", "falta a chave da API do Nexus: veja em Configurações")))?;
+            let key = nexus::load_key().ok_or_else(|| anyhow::anyhow!(nexus::missing()))?;
             let premium = nexus::validate(&key)?.1;
             let mut items = collections::missing(&game, &c);
             let mut text = describe(&c, items.len(), premium);

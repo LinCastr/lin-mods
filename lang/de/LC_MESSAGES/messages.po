@@ -114,8 +114,8 @@ msgstr "der Pfad des Programms hat Zeichen, die ein Menüeintrag nicht aufnehmen
 msgid "xdg-mime failed (is the xdg-utils package installed?)"
 msgstr "xdg-mime ist fehlgeschlagen (ist das Paket xdg-utils installiert?)"
 
-msgid "the Nexus API key is missing: see Settings"
-msgstr "der API-Schlüssel von Nexus fehlt: siehe Einstellungen"
+msgid "connect your Nexus account in the Settings first"
+msgstr "verbinde zuerst dein Nexus-Konto in den Einstellungen"
 
 msgid "the app can't write in {}"
 msgstr "die App kann nicht in {} schreiben"
@@ -2684,9 +2684,6 @@ msgstr "die App weiß nicht, wo dieses Spiel seine Spielstände ablegt; starte e
 
 msgid "File, with your saves"
 msgstr "Datei, mit deinen Spielständen"
-
-msgid "save your Nexus API key in the Settings first"
-msgstr "speichere zuerst deinen API-Schlüssel von Nexus in den Einstellungen"
 
 msgid "the Nexus only takes endorsements from who downloaded the mod there with this account"
 msgstr "Nexus nimmt Empfehlungen nur von denen an, die den Mod dort mit diesem Konto heruntergeladen haben"

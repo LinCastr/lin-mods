@@ -3364,6 +3364,10 @@ fn the_session_of_the_nexus_renews_itself() {
     assert!(now.contains("second") && now.contains("r2") && !now.contains("first"));
     use std::os::unix::fs::PermissionsExt;
     assert_eq!(fs::metadata(&kept).unwrap().permissions().mode() & 0o777, 0o600);
+    // A key of before isn't used.
+    fs::remove_file(&kept).unwrap();
+    let (ok, text, seen) = endorse((200, "{}"));
+    assert!(!ok && seen.is_empty() && text.contains("connect your Nexus account"), "{text} {seen:?}");
     // The person took the app out of the account on the site.
     session(5);
     let (ok, text, seen) = endorse((400, r#"{"error":"invalid_grant"}"#));
